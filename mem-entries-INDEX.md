@@ -8,9 +8,6 @@ The latest dated entry wins. Read the latest table first, then grep the ledger f
 
 | date | phase | title | line |
 | --- | --- | --- | --- |
-| 2026-11-27 |  | 2026-11-27 02:00 - THE FULL 0x2D ARMED PATTERN ACHIEVED (the sub-base's the stock's!) - THE BEACON's the STILL the (the TBTT's the remaining). | `mem-entries.md:28482` |
-| 2026-11-27 |  | 2026-11-27 02:30 - THE TBTT ATTACK: THE TIMER STARTED (0x401015CC = 1) + THE BEACON STATE PRESENT (+0x6C4=0x10/+0x6C6=1!) + THE ALL-ARMED - THE BEACON = STILL ABSENT (the definitive boundary). | `mem-entries.md:28487` |
-| 2026-11-27 |  | 2026-11-27 03:30 - THE COMPLETE BAND-vs-BAND DIFF (the 2.4GHz WORKING live vs the 5GHz A-rung): THE WORKING BAND's SMAC SUB-BASE = 0x106 (NOT the 0x2D!). | `mem-entries.md:28491` |
 | 2026-11-27 |  | 2026-11-27 04:00 - THE EXACT WORKING SUB-BASE PATTERN: 0x106 AT THE +0x0 ONLY (the other five regs = 0!) - NOT the 0x2D. | `mem-entries.md:28494` |
 | 2026-11-27 |  | 2026-11-27 04:30 - THE TRANSLATION TEST: THE WORKING 2.4GHz's EXACT OPERATIONAL STATE APPLIED TO THE 5GHz - THE BEACON = STILL ABSENT => THE 5GHz BEACON = THE FIRMWARE-INTERNAL TX SCHEDULER (the definitive host-side boundary). | `mem-entries.md:28497` |
 | 2026-11-27 |  | 2026-11-27 05:00 - LAUNCHED **tx-scheduler** (task-231): the firmware's band-1 beacon-TX scheduler - the 5GHz's LAST layer (the definitive host-side boundary reached!). | `mem-entries.md:28500` |
@@ -48,6 +45,9 @@ The latest dated entry wins. Read the latest table first, then grep the ledger f
 | 2026-11-27 |  | 2026-11-27 21:30 - THE F1 task-221 FIRE EXECUTED (the bench, read-only): the P0-P11 producer-attribution pass. | `mem-entries.md:28644` |
 | 2026-11-27 |  | 2026-11-27 22:00 - THE R7 SMAC-CONTEXT DIFFERENTIAL EXECUTED (the bench, read-only): the attach block IS present, the object+672 keeps the boot default, the TBTT block is ALL ZERO. | `mem-entries.md:28650` |
 | 2026-11-27 |  | 2026-11-27 22:30 - THE TBTT COMPARISON (the R7's the R8b follow-up): the TBTT block is ALL ZERO on BOTH bands - the honest the the. | `mem-entries.md:28656` |
+| 2026-11-27 |  | 2026-11-27 23:45 - THE EDCA F1-DISCRIMINATOR FIRE EXECUTED (the bench, the user present): the F-A frame consumed clean; the RX path faulted on the live auth stimulus; the EDCA class is NOT the gate. | `mem-entries.md:28663` |
+| 2026-11-27 |  | 2026-11-27 23:59 - THE R5 5GHz FIRE EXECUTED (the bench, the user present): the R5 order runs perfectly on the merged lineage but the 0x0065 start does NOT create the per-link beacon state - the order is not the last gap. | `mem-entries.md:28670` |
+| 2026-11-28 |  | 2026-11-28 00:20 - THE FOUR LANES INTEGRATED + THE SESSION CLOSE-OUT (the bench closed, the fires recorded). | `mem-entries.md:28676` |
 
 ## All dated entries
 
@@ -1129,3 +1129,6 @@ The latest dated entry wins. Read the latest table first, then grep the ledger f
 | 2026-11-27 |  | 2026-11-27 21:30 - THE F1 task-221 FIRE EXECUTED (the bench, read-only): the P0-P11 producer-attribution pass. | `mem-entries.md:28644` |
 | 2026-11-27 |  | 2026-11-27 22:00 - THE R7 SMAC-CONTEXT DIFFERENTIAL EXECUTED (the bench, read-only): the attach block IS present, the object+672 keeps the boot default, the TBTT block is ALL ZERO. | `mem-entries.md:28650` |
 | 2026-11-27 |  | 2026-11-27 22:30 - THE TBTT COMPARISON (the R7's the R8b follow-up): the TBTT block is ALL ZERO on BOTH bands - the honest the the. | `mem-entries.md:28656` |
+| 2026-11-27 |  | 2026-11-27 23:45 - THE EDCA F1-DISCRIMINATOR FIRE EXECUTED (the bench, the user present): the F-A frame consumed clean; the RX path faulted on the live auth stimulus; the EDCA class is NOT the gate. | `mem-entries.md:28663` |
+| 2026-11-27 |  | 2026-11-27 23:59 - THE R5 5GHz FIRE EXECUTED (the bench, the user present): the R5 order runs perfectly on the merged lineage but the 0x0065 start does NOT create the per-link beacon state - the order is not the last gap. | `mem-entries.md:28670` |
+| 2026-11-28 |  | 2026-11-28 00:20 - THE FOUR LANES INTEGRATED + THE SESSION CLOSE-OUT (the bench closed, the fires recorded). | `mem-entries.md:28676` |

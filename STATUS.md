@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-27 17:30 +07
+**Updated:** 2026-11-28 00:10 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,50 +1158,45 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-27 17:30): IMAGE #3 IS FLASHED + ACCEPTED.** The flashed image boots 6.18.60
-with the fixed cfg80211 (the US/DFS-FCC regdomain), the ax hostapd, the merged module and the
-WPA3-SAE + Wi-Fi 6 HE on air; the rate control works (the SET + the GET + the firmware replies);
-the TWT is enabled; the BA TX core passed B2; the BSS COLOR is LIVE (the first feature decoded
-from the vendor H2D capture). The 5 GHz beacon is DEFINITIVELY CLOSED: every host-visible element
-is at the working 2.4 GHz band exact values and the vendor own H2D has no beacon-enable
-message (the firmware-internal 0x40101220 gate). The RX gate is host-clean; the rxdisp2 +0xCC1
-lever is the pending bench fire. The objective remaining work = the owner decisions + the
-bench-attended consumer install path B.
+**Current phase (2026-11-28 00:10): TWO FIRES EXECUTED with a bench root cause found.** The
+C2 ctx-create **type 3** (the loader default) leaves the firmware mask 0x12 and kills the H2D
+dispatch after the C2 pair (4/4 boots, both modules - user_add/vap_add announces hang);
+**type 1** keeps mask 0/golden and everything consumes. The lone interface-add `user_add`
+must stay pre-ACTIVE (a clean refusal); in ACTIVE phase it faults the firmware (mask
+0x12/0x18). Both lessons are folded into `opensource/docs/incoming/wifi-fire-prep/`
+RUNBOOK-EDCA.md + RUNBOOK-R5.md.
 
-Next, in order:
-
-1. **band1-start-send (task-206, in flight)** - build the g0-id1 **key 0x0242 "set_green_ap"**
-   post into the driver (fail-closed param + host tests + fire recipe) and then the Lead fires the
-   **R3b-extension** ladder from `opensource/docs/incoming/wifi-band1-start/FIRE-RECIPE.md`:
-   **P1 read-only probe pack first** (re-probe CA 0x4010C220 at its correct phys **0x404C4220**;
-   the 2.4 GHz AP must be beaconing as the reference), then F1 (fresh band-1 ctx bind: key
-   0x0064, `body[4]`=N, `body[0x12]`=1) -> F2 (key 0x0242, field B=N, body
-   `{01,00,01,00,00}`; fallback F3 body `{02,00,00,00,00}` / F4 key 0x0243). **PASS =
-   0x4010C220 gains 0x1029 and a 5200 MHz scan sees the beacon; page golden / mask 0.** Abort
-   rules are in the recipe.
-2. **fw-f1-capture (task-198, in flight)** - decode the unmatched captured families into the
-   missing RX-delivery/config message (the ASCII HEARTBEAT g4 id4, g0 id29, the g2 key 0xD8,
-   g4/g12 first), implement it fail-closed, then the RX fire: our AP up, the laptop auth/assoc,
-   expect **host frames>0** (and no page golden-loss), then the BA/rate-control end-to-end rungs.
-3. **Image #3 flash (Lead, attended; runbook = image-flash-prep task-201, in flight)** - the
-   strict path is **rootfs-only**: stock pair A active -> `ubiformat /dev/mtd14` with the
-   image's root UBI (`90ae340c...`, 4,456,448 B; the kernel slot 1794a531 is untouched) -> env
-   `bootflag b` + selector `0x11` -> reboot. Preconditions: recovery card READY, read-only
-   UART capture running, human at the bench, stock pair A active, `tools/bench-link.sh` PASS;
-   the write wipes rootfs_data (overlay loss accepted). Post-boot receipts: `uname -a`; cmdline
-   `ubi.mtd=rootfsb`; `iw reg get` = country US + 5G IR; `hostapd -v`; the image **loads
-   nothing** (`autoload=0`) - run `hi5622-load` with the rung's gate set; re-push the PD4
-   firmware + `wifi_block.bin` by hand (never packaged); page/gates reads. Rollback: stock
-   pair A stays bootable and the previous rootfs UBI can be rewritten. Exact sequence:
-   `opensource/docs/incoming/wifi-image-3/FLASH-FEASIBILITY.md` section 3; the delivery plan is
-   named here (AGENTS rule) and in the handover.
-4. **Host-only lanes in flight (no bench):** rc-impl (task-200, the corrected C2 type 1 +
-   ctx190!=0 readback for the rate-control SET), ax-twt-impl (task-199), dfs-160 (task-205),
-   upstream-v2-folds (task-202).
-5. **Not achievable today:** an on-air client association / RX end-to-end (blocked by 2), the
-   external-observer air test (needs a peer), a 5 GHz AP in service (blocked by 1), and any
-   upstream Wi-Fi driver - the stack needs the PD4 research firmware (bench-only, never ships)
-   and the vendor GPL source request is still unanswered. Bench gates are not upstream progress.
+1. **EDCA F1-discriminator fire: EXECUTED (verdict: NOT the gate).** The stock-shaped EDCA
+   frame (72 B, 20x00+40xff) posted and CONSUMED in 0 polls with page golden/mask 0. The RX
+   test (live client auth) produced the firmware RX-path exception (mask 0x04000010, vector
+   0x10) with host frames=0. **F1 is firmware-internal in the RX path** - the next lane is the
+   PD4 RX dispatch/handler decode, not a host message.
+2. **R5 5 GHz fire: EXECUTED (verdict: the order is not the last gap).** The R5-merged module
+   `e0f3a2df` (68 params, 442/442 host checks) ran the full 9-step plan perfectly (all frames
+   0 polls, AP-ENABLED cudy-ap-test-5g40, page golden/mask 0, band1 published). P1 = 0x1039
+   (the healthy value - the macmask decode corrected the old 0x1029 expectation); P13 = **no
+   5200 MHz beacon**. The per-link beacon state is ALL ZERO (+0x6B8/+0x6C0/+0x6C4) and the P9
+   counter is static: **the 0x0065 start does not create the beacon state** (state4=0xff until
+   the 0x0242; vap+0x10=0xffffffff). Next lane: decode what the 0x0065 builder reads from
+   ctx+0x4AC vs what the 0x0127 ap_cfg stages - not another reorder.
+3. **macmask lane delivered (2026-11-27):** P8/P9 are MAC interrupt-enable words; **0x1039 is
+   the healthy boot value** (bit4 = SMAC self-test residue, not a start write); the MAC-mask
+   hypothesis is REFUTED for the band0 RX failure. Probe pack + FIRE-RECIPE in
+   `opensource/docs/incoming/wifi-mac-enable-mask/`.
+4. **genseries lane delivered:** gen-series.py `--v2` generates the 30-patch review form from
+   the 11 composed fold descriptors (compose --check 11/11 MATCH; v1 26/26 unchanged). Honest
+   gap: **18/30** composed entries apply to pristine 6.18.60 - the 9 failing folds need
+   re-contextualization + the descriptor drop lists are empty. Report:
+   `opensource/docs/incoming/upstream-v4/V2-COMPOSED-GENERATION.md`.
+5. **beacon-driver-id lane (task in flight):** identify the real 2.4 GHz beacon cadence driver
+   (the TBTT block is all-zero on both bands). Deliverables land in
+   `opensource/docs/incoming/wifi-beacon-driver-id/`.
+6. **Bench state:** box healthy on the R5-merged module (golden:1/mask 0, the 5G AP up;
+   per-fire modules are loaded by hand). The shipped image module `a717c86d` is backed up on
+   the box at `/tmp/hi5622_wifi.ko.a717c86d` (the squashfs copy is also untouched). Recovery
+   armed, UART capture running, bench link PASS.
+7. **Owner decisions still open (unchanged):** MAINTAINERS/DCO identity, curated-repos sync,
+   the history purge, the upstream submission.
 
 ## 5. Reading the console (read-only)
 
