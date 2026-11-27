@@ -40,6 +40,13 @@ start)
     sleep 1
     ip link set wlan0 up
     sleep 1
+    # the C2 context create MUST follow the interface add and precede the AP start
+    D=/sys/bus/pci/devices/0000:00:00.0
+    if [ -w "$D/h2d_ctx_create" ]; then
+        echo 1 > "$D/h2d_ctx_create" 2>/dev/null || echo "note: h2d_ctx_create write refused"
+        echo 1 > "$D/h2d_txq_sync72" 2>/dev/null || echo "note: h2d_txq_sync72 write refused"
+        sleep 2
+    fi
     : > "$LOG"
     /usr/sbin/hostapd -B -t -f "$LOG" -P "$PIDF" "$CONF"
     sleep 5
