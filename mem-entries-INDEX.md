@@ -8,7 +8,6 @@ The latest dated entry wins. Read the latest table first, then grep the ledger f
 
 | date | phase | title | line |
 | --- | --- | --- | --- |
-| 2026-11-27 |  | 2026-11-27 17:30 - GOAL ROUND 66: THE FINAL VERIFICATION SWEEP - ALL GUARDS PASS + THE OPENSOURCE'S THE 9 COMMITS PUSHED. | `mem-entries.md:28590` |
 | 2026-11-27 |  | 2026-11-27 18:00 - GOAL ROUND 68: THE V2 REVIEW FORM'S THE HONEST STATUS (the the fold's the COMMITTED, the the generation's the BLOCKED!). | `mem-entries.md:28597` |
 | 2026-11-27 |  | 2026-11-27 18:30 - GOAL ROUND 70: THE COMPOSITION SCAFFOLD (the Option B fold mechanism's descriptor format + the generator contract!). | `mem-entries.md:28603` |
 | 2026-11-27 |  | 2026-11-27 19:00 - GOAL ROUND 78: THE V2 REVIEW FORM'S 16-FOLD SET COMPLETE (the 11 composed entries carry all 16 source patches, ALL MATCH!) + the final verification sweep. | `mem-entries.md:28609` |
@@ -48,6 +47,7 @@ The latest dated entry wins. Read the latest table first, then grep the ledger f
 | 2026-11-28 |  | 2026-11-28 17:40 - THE PD9 FIRE ATTEMPT 1 (the bench, the user present): the instrument is BOOT-SAFE (golden:1/mask 0, the counters readable at 0/0) but the AP did not beacon this boot => the stimulus could not fire; INCONCLUSIVE (no instrument failure). The next = a re-roll boot with the beaconing AP. | `mem-entries.md:28766` |
 | 2026-11-28 |  | 2026-11-28 18:00 - THE PD9 FIRE VERDICT (the bench, the user present): the frames ARRIVE (P24 0x0b0b = 11/11) but the DELIVERY ROUTE IS NEVER ENTERED (all PD9 counters 0) => the frames take the split-8/vendor local-management path. THE SPLIT HYPOTHESIS IS CONFIRMED. The next fire = PD8B (the safe conditional, 55de6153: force only the split-8 frames the vendor D2 gate rejects, log 0x6FC->drop, onto delivery). | `mem-entries.md:28768` |
 | 2026-11-28 |  | 2026-11-28 18:20 - THE PD8B FIRES: BOTH VARIANTS UNSAFE AT THE AP PHASE - the split-8 path carries the AP's OWN frames, so no forced delivery redirect works. THE F1's remaining host-reachable path is exhausted; the next = a frame-discriminating firmware redirect (a much deeper patch). | `mem-entries.md:28770` |
+| 2026-11-28 |  | 2026-11-28 18:45 - THE PD10 FIRE (the bench, the user present): THE 5G BEACON GENERATION CHAIN NOW RUNS - the wheel re-arms (state[0xd] +10/s), the sub-3 build/submit executes (state[0x60] +7/s), the MAC enable intact (0x1039), the cadence fires - but NO 5200 beacon on air. The last barrier = the MAC's on-air emission path. | `mem-entries.md:28774` |
 
 ## All dated entries
 
@@ -1159,3 +1159,4 @@ The latest dated entry wins. Read the latest table first, then grep the ledger f
 | 2026-11-28 |  | 2026-11-28 17:40 - THE PD9 FIRE ATTEMPT 1 (the bench, the user present): the instrument is BOOT-SAFE (golden:1/mask 0, the counters readable at 0/0) but the AP did not beacon this boot => the stimulus could not fire; INCONCLUSIVE (no instrument failure). The next = a re-roll boot with the beaconing AP. | `mem-entries.md:28766` |
 | 2026-11-28 |  | 2026-11-28 18:00 - THE PD9 FIRE VERDICT (the bench, the user present): the frames ARRIVE (P24 0x0b0b = 11/11) but the DELIVERY ROUTE IS NEVER ENTERED (all PD9 counters 0) => the frames take the split-8/vendor local-management path. THE SPLIT HYPOTHESIS IS CONFIRMED. The next fire = PD8B (the safe conditional, 55de6153: force only the split-8 frames the vendor D2 gate rejects, log 0x6FC->drop, onto delivery). | `mem-entries.md:28768` |
 | 2026-11-28 |  | 2026-11-28 18:20 - THE PD8B FIRES: BOTH VARIANTS UNSAFE AT THE AP PHASE - the split-8 path carries the AP's OWN frames, so no forced delivery redirect works. THE F1's remaining host-reachable path is exhausted; the next = a frame-discriminating firmware redirect (a much deeper patch). | `mem-entries.md:28770` |
+| 2026-11-28 |  | 2026-11-28 18:45 - THE PD10 FIRE (the bench, the user present): THE 5G BEACON GENERATION CHAIN NOW RUNS - the wheel re-arms (state[0xd] +10/s), the sub-3 build/submit executes (state[0x60] +7/s), the MAC enable intact (0x1039), the cadence fires - but NO 5200 beacon on air. The last barrier = the MAC's on-air emission path. | `mem-entries.md:28774` |
