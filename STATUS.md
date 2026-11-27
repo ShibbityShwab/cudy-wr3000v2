@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 02:30 +07
+**Updated:** 2026-11-29 06:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,32 +1158,30 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-29 02:30): THE F1 IS CLOSED - THE RX DELIVERY WORKS. The client
-frames arrive AND are delivered to the host (D2H g1 id13, tag/len OK, zero exceptions).**
+**Current phase (2026-11-29 06:30): THE AP IS LIVE AND RESPONDING - the association ladder is at
+the AUTH rung; the unicast-auth filter fix is built and deployed.**
 
-1. **RX - THE F1 IS CLOSED (proven live).** The fix fire produced FOUR validated
-   `D2H DIRECT` `hdr g=1 id=13` messages (len=375, tag=0x5a5a tag=OK len=OK, 363-byte
-   payloads) with the page golden `0x86807FEF` and mask 0. THE COMPLETE FIX CHAIN (all
-   found this session): (a) the missing vendor message `g0 id1 key 0x0000 set_mac_addr`
-   (the VAP identity - the SMAC chain words `0x00000200/0x68693501` = the posted MAC);
-   (b) `ctx_create_band=1` (the C2 boot frame hardcodes band 0 -> the count=2 blocker);
-   (c) `chan_tx_cali=1` (the missing per-channel TX-cali sync - THE BEACON EMITTER: the
-   2.4 AP beacons on air); (d) the W-PD12C slot zero (write 0 to phys 0x407D0AEC = CA
-   0x118AEC: the boot prelude stamps the channel-expiry service slot with a BUG stub
-   0xC19D7; the first expiry tail-calls it and fatally NULL-stores (the mask
-   0x04000010/vector 4 data abort)) - zeroing it makes the ISR take its acked no-service
-   path; (e) the mode/state phase (set_mode_event=1 vap_start_fsm_mode=1
-   vap_state_syn=1). The firmware-patch route (PD5/PD5C/PD9/PD11/PD12) was SUPerseded by
-   the host-message fixes; PD10/PD12-A are held; the PD12-C twin (slot->0 in the image,
-   sha 50fb7ab7/2b7d814e) is built if a flashless-free persistent form is wanted.
-2. **The next rung: the driver's g1 id13 payload parsing** (the delivered frames currently
-   log "unknown payload"). That unblocks the association completion (auth/assoc response
-   -> the 4-way -> DHCP) and then the feature rungs.
-3. **5G - at the hardware boundary** (the TRX triplet open 0x33/0xFF/0xFF, the firmware
-   builds/submits beacons; the residual is the SMAC hard-MAC TBTT/descriptor fetch).
-4. **The durable fire-pack** (/home/shibbityshwab/firepack/): 9 modules + 9 controls + 8
-   base trees, verify.sh 18/18, the feature FIRE-ORDER.
-5. **Upstream v2 form: fully host-accepted**; the curated sync is staged + rehearsed.
+1. **RX: THE F1 IS CLOSED** (D2H g1 id13 deliveries, tag/len OK, zero faults) - see the
+   2026-11-29 02:20 ledger entry for the five-part fix chain.
+2. **The AP management path is LIVE**: the client's probe requests are delivered to hostapd
+   (`mgmt RX delivered subtype 0x04 len 315`) and hostapd's probe responses are transmitted
+   (`mgmt TX posted subtype 0x05 len 192`) - 4/4 at scale, zero faults. The AP start is
+   reliable via `tools/apstart-guard.sh` (wpad stop -> wlan0 -> C2 type 1 -> one hostapd;
+   the stock wpad service was the intermittent-failure cause).
+3. **The AUTH rung: the gate decoded + the fix built.** The client's unicast auth frames were
+   filtered at the firmware RX (the broadcast probes passed). The filter = a real host message
+   `g0 id1 key 0x02EA` (a u16 mgmt-subtype bitmap; the vendor sets it via a private ioctl, not
+   the cfg80211 op). Implemented as `.update_mgmt_frame_registrations` behind the `mgmt_filter`
+   param; the combined artifact `2d7287df...` (77 params, gates 174/174) is DEPLOYED. The next
+   fire = the F1-closed line + `mgmt_tx=1 mgmt_rx=1 mgmt_filter=1` + the slot zero + the guard
+   AP + the client auth (PASS = the filter-programmed line + `mgmt RX delivered subtype 0x0b`
+   + the mgmt_tx auth post + hostapd `authenticated`).
+4. **Then R2** (`+sta_ops=1` -> AP-STA-CONNECTED) **and R3** (dnsmasq on wlan0 -> the DHCP
+   lease = the live client; the RX data path vs the MAC TX path split is documented in the
+   association ladder).
+5. **5G: the hardware boundary** (the TRX open; the firmware builds/submits; the residual is
+   the SMAC hard-MAC TBTT/descriptor fetch). **Feature rungs:** the firepack
+   (/home/shibbityshwab/firepack/, verify 18/18) is ready for Phase B.
 6. **Owner decisions still open:** MAINTAINERS/DCO identity, the curated sync, the history
    purge, the upstream submission, the attended v4 target boot.
 
