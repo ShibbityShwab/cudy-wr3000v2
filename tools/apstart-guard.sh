@@ -16,7 +16,10 @@ CONF=${2:-/etc/hi5622/hostapd-open-ax.conf}
 PIDF=/var/run/hi5622-hostapd.pid
 LOG=/var/log/hostapd-ap.log
 
-stop_all() {
+/etc/init.d/wpad stop 2>/dev/null
+    wifi down 2>/dev/null
+    sleep 1
+    stop_all() {
     for p in $(pidof hostapd 2>/dev/null); do kill "$p" 2>/dev/null; done
     sleep 2
     for p in $(pidof hostapd 2>/dev/null); do kill -9 "$p" 2>/dev/null; done
@@ -55,7 +58,7 @@ stop)
     ;;
 status)
     echo "instances: $(pidof hostapd 2>/dev/null | wc -w)"
-    ip -br link show wlan0 2>/dev/null
+    ip addr show wlan0 2>/dev/null | head -3
     grep -E "AP-ENABLED|AP-DISABLED|authenticated|associated|STA" "$LOG" 2>/dev/null | tail -6
     ;;
 *)
