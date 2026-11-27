@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-28 00:10 +07
+**Updated:** 2026-11-28 02:10 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,45 +1158,31 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-28 00:10): TWO FIRES EXECUTED with a bench root cause found.** The
-C2 ctx-create **type 3** (the loader default) leaves the firmware mask 0x12 and kills the H2D
-dispatch after the C2 pair (4/4 boots, both modules - user_add/vap_add announces hang);
-**type 1** keeps mask 0/golden and everything consumes. The lone interface-add `user_add`
-must stay pre-ACTIVE (a clean refusal); in ACTIVE phase it faults the firmware (mask
-0x12/0x18). Both lessons are folded into `opensource/docs/incoming/wifi-fire-prep/`
-RUNBOOK-EDCA.md + RUNBOOK-R5.md.
+**Current phase (2026-11-28 10:45): the 5 GHz host side is COMPLETE (the residual is
+firmware-internal); the RX fix = the key-0x64 create-landing; the upstream v2 form is
+compile-accepted, the image chain is building.**
 
-1. **EDCA F1-discriminator fire: EXECUTED (verdict: NOT the gate).** The stock-shaped EDCA
-   frame (72 B, 20x00+40xff) posted and CONSUMED in 0 polls with page golden/mask 0. The RX
-   test (live client auth) produced the firmware RX-path exception (mask 0x04000010, vector
-   0x10) with host frames=0. **F1 is firmware-internal in the RX path** - the next lane is the
-   PD4 RX dispatch/handler decode, not a host message.
-2. **R5 5 GHz fire: EXECUTED (verdict: the order is not the last gap).** The R5-merged module
-   `e0f3a2df` (68 params, 442/442 host checks) ran the full 9-step plan perfectly (all frames
-   0 polls, AP-ENABLED cudy-ap-test-5g40, page golden/mask 0, band1 published). P1 = 0x1039
-   (the healthy value - the macmask decode corrected the old 0x1029 expectation); P13 = **no
-   5200 MHz beacon**. The per-link beacon state is ALL ZERO (+0x6B8/+0x6C0/+0x6C4) and the P9
-   counter is static: **the 0x0065 start does not create the beacon state** (state4=0xff until
-   the 0x0242; vap+0x10=0xffffffff). Next lane: decode what the 0x0065 builder reads from
-   ctx+0x4AC vs what the 0x0127 ap_cfg stages - not another reorder.
-3. **macmask lane delivered (2026-11-27):** P8/P9 are MAC interrupt-enable words; **0x1039 is
-   the healthy boot value** (bit4 = SMAC self-test residue, not a start write); the MAC-mask
-   hypothesis is REFUTED for the band0 RX failure. Probe pack + FIRE-RECIPE in
-   `opensource/docs/incoming/wifi-mac-enable-mask/`.
-4. **genseries lane delivered:** gen-series.py `--v2` generates the 30-patch review form from
-   the 11 composed fold descriptors (compose --check 11/11 MATCH; v1 26/26 unchanged). Honest
-   gap: **18/30** composed entries apply to pristine 6.18.60 - the 9 failing folds need
-   re-contextualization + the descriptor drop lists are empty. Report:
-   `opensource/docs/incoming/upstream-v4/V2-COMPOSED-GENERATION.md`.
-5. **beacon-driver-id lane (task in flight):** identify the real 2.4 GHz beacon cadence driver
-   (the TBTT block is all-zero on both bands). Deliverables land in
-   `opensource/docs/incoming/wifi-beacon-driver-id/`.
-6. **Bench state:** box healthy on the R5-merged module (golden:1/mask 0, the 5G AP up;
-   per-fire modules are loaded by hand). The shipped image module `a717c86d` is backed up on
-   the box at `/tmp/hi5622_wifi.ko.a717c86d` (the squashfs copy is also untouched). Recovery
-   armed, UART capture running, bench link PASS.
-7. **Owner decisions still open (unchanged):** MAINTAINERS/DCO identity, curated-repos sync,
-   the history purge, the upstream submission.
+1. **RX (the critical path).** The create-landing bug is confirmed live (body4 = 0 post-C2 on
+   two boots; the key-0x64 create's {4,0,0,0} write never lands in the pool body the builder
+   reads - the nibbles resolve to the pointer bytes 7/7/4/7 -> the silent drop). The
+   `createland2` lane decodes the write path (the free-check 0x44A08-0x44A10 vs the arena) and
+   produces the fix + the next fire. All prior RX decodes are committed in
+   `wifi-rx-dest-nibble/` (96/96) and `wifi-rx-idx-field/` (38/38).
+2. **5 GHz beacon: the host side is CLOSED.** Fire 3 (beaconfix3 32b1655c) passed every gate:
+   G15c (band+0xDB8 == 100 at 0 ms), the single 0x0065 (the double-post teardown fixed), G16
+   (the per-link beacon state 16/1 CREATED at the ctx+0x4B0 record), G17 (the template
+   published), the band started, the resume bit set, the band1 common timer firing ~10/s
+   (CB9 0x6E->0x77) - and no 5200 MHz beacon. The residual is firmware-internal in the band1
+   emission path (the beaconid2 lane's "no host fix exists" answer now proven with the host
+   side fully closed). The 5 GHz AP stays off-air with the PD4-patched research firmware.
+3. **Upstream v2 form.** Compile-accepted: 30/30 apply + RC=0 (W=1, WERROR, zero series
+   warnings), dt_binding_check 0 errors, the board DTS byte-identical, 133/133 hashes. The
+   `genimage2` lane is running the v2 image chain (`make world`); the attended v4 target boot
+   stays pending by design.
+4. **Bench state.** Box healthy (golden:1/mask 0; the beaconfix3 module deployed; the shipped
+   a717c86d backed up at /tmp/hi5622_wifi.ko.a717c86d). Recovery armed, bench link PASS.
+5. **Owner decisions still open (unchanged):** MAINTAINERS/DCO identity, curated-repos sync,
+   the history purge, the upstream submission, the attended v4 target boot.
 
 ## 5. Reading the console (read-only)
 
