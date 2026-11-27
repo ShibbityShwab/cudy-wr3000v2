@@ -30,6 +30,7 @@ Read `../BENCH-FACTS.md` and `../STATUS.md` before touching a device.
 | Broker provision | `box-provision.sh` | `--stage base|lab|fire`; `--cmd` for one read-only command; serves only `build/linux-kbuild/http-root/`; host firewall must allow TCP 8000 |
 | SSH transport | `rsh.sh`, `rscp.sh` | project key `.omo-secrets/router_ed25519` |
 | Fix-fire verifier | `fixfire-check.sh` | the combined-module fix-fire (`ctx_create_band`/`vap_set_mac`) one-shot PASS-marker checker: `pre` after AP-ENABLED (`count=1 entry0=0` + the `vap_set_mac` line), `post` after the auth burst (`g1 id13 > 0` with page golden/mask 0); read-only, on-device |
+| AP-start guard | `apstart-guard.sh` | runs ON THE BOX: ensures exactly ONE hostapd (kills stacked daemons - they wedge the driver AP state), recreates wlan0 `type __ap` once, starts with `-f /var/log/hostapd-ap.log`, verifies AP-ENABLED; `start/stop/status`; a wedged state needs a fresh boot, never a retry loop |
 | Teardown | `bench-teardown.sh` | find/kill stale fire-log writers and broker HTTP servers; `--all` also stops TFTP/capture |
 | Snapshot sync / check | `sync-lab-src.sh`, `check-lab-src.sh`, `check-lab-src-complete.sh` | tracked kernel mirror vs live tree |
 | Evidence packing | `pack-evidence.sh` | inventory a directory into `PACKED.txt` |
