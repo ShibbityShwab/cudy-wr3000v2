@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-28 14:25 +07
+**Updated:** 2026-11-28 20:55 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,33 +1158,37 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-27 14:50): the firmware-patch diagnostics are firing - PD5 (class stamp)
-landed but no delivery; PD6 (interval+drive) ran but no beacon; PD5B (mgmt class check) is
-staged on the box awaiting the next boot; PD7 (combined) is built and verified.**
+**Current phase (2026-11-28 20:55): both Wi-Fi tracks are at named boundaries; the next
+bench block = the deterministic 2.4 beacon (beaconvar2g) then the PD5C RX verdict.**
 
-1. **RX (the critical path).** The F1's host side is complete and the class diagnostics are
-   narrowing the firmware-internal gate: PD5 stamped the template class byte to 1 (PPD5-1 =
-   0x01 live) but the frames still do not deliver (0 g1 id13) - the template stamp does not
-   propagate to the live per-frame class. **PD5B (the mgmt class==1 compares rewritten to
-   accept the live class 7) is STAGED on the box** (`FIRMWARE.PD5B-MGMT.bin`, 8cbcb8fd) -
-   the next boot's decisive read = the host g1 id13 count. If frames deliver -> the class
-   check IS the gate; if not -> it is not, and the drop is downstream (fwd/post) or at the
-   Gclass drop.
-2. **5 GHz beacon.** PD6_5G (the interval data fix + the band-drive branch) ran cleanly
-   (golden/mask 0, AP-ENABLED) but the 5200 MHz beacon is still absent - the emission path has
-   more than those two gates; the next 5G decode re-ranks the candidates (the P15b interval
-   slot mapping vs the MAC hardware TBTT enable).
-3. **The durable fire-pack** (/home/shibbityshwab/firepack/): 9 modules + 9 controls + 8 base
-   trees, verify.sh 18/18, the commanded FIRE-ORDER for the feature rungs (monitor2, dfs160b,
-   app-ie, rc2, twt, ba-tx, ba-skeleton). **The combined PD7 image** (`9c8865ea`) carries the
-   PD5+PD6 segments for the block's two gate rungs.
-4. **Upstream v2 form: fully host-accepted** (apply 30/30 + compile RC=0 + bindings 0 errors +
-   the image chain RC=0 byte-reproducible). The curated sync is staged and rehearsed
-   (publication-status/SYNC-STAGING.md; the MAC redaction + the .dtb exclusions + the
-   sanitizations done). Remaining: the attended v4 target boot + the owner decisions.
-5. **Owner decisions still open (unchanged):** MAINTAINERS/DCO identity, the curated sync, the
-   history purge, the upstream submission, the attended v4 target boot.
-
+1. **RX (the critical path) - one boot from the class verdict.** The chain is fully mapped
+   live: the create lands (W2 preconditions), the descriptors start, the frames ARRIVE
+   (P24 11/11 on a client auth) and the PD9 funnel proved the DELIVERY ROUTE IS NEVER
+   ENTERED - the frames take the vendor's split-8 local-management path. Forcing it is
+   unsafe (PD8/PD8B degrade the AP: the route carries the AP's own frames). PD11's armed
+   witness showed the frames never reach the split at all => they die at the upstream
+   Gclass gate (0xB9864, the class 0/3 drop) => the LIVE class is 0/3, not the
+   register-decoded 7. **PD5C** (470dfd53: two arm-gated class caves + the PD9 funnel
+   counters; unarmed = exact PD4 behaviour, boot-safe) is STAGED - the fire either
+   delivers or names the next gate. The gating operational blocker is the 2.4 beacon
+   variance (below).
+2. **2.4 beacon variance - FIX BUILT.** The AP beacons on only some boots because the
+   legacy 2.4 start is ungated (it never posts the vendor green_ap/MAC arm for band 0 and
+   verifies no interval/per-link state). **beaconvar2g** (88efb005; the band-generic
+   beaconfix gates + the band-0 green_ap; 68 params, KAT 21/21, gates 62/62, deployed on
+   the box) makes it deterministic; the B/A/C boot classifier + probe pack are committed.
+   PASS = the AP beacons on 3 consecutive boots.
+3. **5G - at the hardware boundary.** Every host/firmware layer is now proven open: the
+   wheel re-arms (PD10), the build/submit chain runs, the TRX triplet reads
+   0x33/0xFF/0xFF (the band1 TX enable RAN). The residual is the SMAC hard-MAC
+   TBTT/descriptor fetch - beyond the firmware's code (the PD-series ceiling).
+4. **The durable fire-pack** (/home/shibbityshwab/firepack/): 9 modules + 9 controls + 8
+   base trees, verify.sh 18/18, the commanded FIRE-ORDER for the feature rungs.
+5. **Upstream v2 form: fully host-accepted** (apply 30/30, compile RC=0, bindings 0 errors,
+   image chain byte-reproducible). Curated sync staged + rehearsed (publication-status).
+   Remaining: the attended v4 target boot + the owner decisions.
+6. **Owner decisions still open:** MAINTAINERS/DCO identity, the curated sync, the history
+   purge, the upstream submission, the attended v4 target boot.
 
 ## 5. Reading the console (read-only)
 
