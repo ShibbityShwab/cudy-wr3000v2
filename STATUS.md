@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 08:30 +07
+**Updated:** 2026-11-29 14:55 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,28 +1158,29 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-29 08:30): the AP is live and responding; the AUTH is at the FINAL gate -
-the unicast admission record - fixed by the PD13 firmware patch, deployed and awaiting the cycle.**
+**Current phase (2026-11-29 14:55): every host-side piece of the AP path is proven live;
+ONE firmware-internal conflict remains: the unicast-admission record apply vs the beacon.**
 
-1. **RX: THE F1 IS CLOSED** (D2H g1 id13 deliveries, tag/len OK, zero faults).
-2. **The AP management path is LIVE**: probe requests delivered to hostapd, probe responses
-   transmitted on air (re-verified on a fresh boot: 5 deliveries + 5 responses, guard PASS,
-   slot zero, golden/mask clean).
-3. **The AUTH gate chain, decoded and being closed section by section:**
-   - the mgmt-subtype bitmap `g0 id1 key 0x02EA` - decoded and implemented (`mgmt_filter`);
-     proven to program (bitmaps 0x1c15 -> 0x3c15) but NOT the last gate;
-   - the real gate = the **12-byte unicast MAC admission table** at CA 0x01067260 (phys
-     0x4023F260), written by the set_mac worker only when [vap+0x4B0] != 0; it is EMPTY
-     (probe-confirmed on two boots). The published words are fine (0x2.4 = 0x174BF0,
-     0x5G = 0x175A18); the [vap+0x4B0]=0 read is an out-of-window artifact.
-   - **PD13-ADMIT** (d08d8c5e, 928,920 B, 53/53 KAT): the create worker's gate cbnz -> b +
-     the store str.w r3 -> r0 at CA 0x44BBC, forcing [vap+0x4B0] = the band object so the
-     set_mac worker writes the admission record. DEPLOYED on the box.
-   - THE FIRE: the F1-closed line with fw_path=hi_wifi/FIRMWARE.PD13-ADMIT.bin + the slot
-     zero + the guard AP + the client auth; PASS = the entry `00 02 01 35 69 68` at
-     0x4023F260+6..11 + subtype 0x0b delivered + hostapd authenticated.
-4. **Then R2** (+sta_ops=1 -> AP-STA-CONNECTED) **and R3** (dnsmasq -> the DHCP lease).
-5. **5G: the hardware boundary.** **Feature rungs:** the firepack (verify 18/18) for Phase B.
+THE PROVEN PIECES (all live, all golden/mask-clean):
+1. THE F1 CLOSED - the received frames reach the host (D2H g1 id13).
+2. THE MANAGEMENT PATH - the probe exchange at scale + the corrected g0 id6 TX carrier.
+3. THE UNICAST ADMISSION RECORD - written from the HOST with no firmware patch:
+   the double-set_mac route (module f2d277e9, set_mac_twice=1: the first set_mac for the
+   chain-A + u8[mctx+0x3E9]=2 + the second set_mac for the admission record + the restore)
+   + the role write (0x4082CBF0 = the per-link role byte = 1) + the band-0 chain-A write
+   (0x403FA0EC/F0 = 0x00000200/0x68693501). The rows: +4..5 = 0x0200000B, the MAC 00 02 01
+   35 69 68. The record persists after the mode restore.
+4. THE AP START is reliable (tools/apstart-guard.sh: wpad stop -> wlan0 -> C2 -> one hostapd)
+   and the beacon emits on the body6=0 configurations (the R1 fire).
+
+THE CONFLICT (measured, 2 boots): the admission-record apply (CA 0xF4744) suppresses the
+beacon. Every configuration tested: body6=0 (the beacon, no record); the host record route
+(the record, no beacon); PD10 + the record + the chain-A (the record, no beacon). The
+firmware patches that tried to reconcile them (PD13/PD15/PD16) broke the boot/H2D because
+they touch the create/set_mac path that executes during boot. The recordapply lane is decoding
+the 0xF4744 side effects for a boot-safe fix or, preferred, a HOST-SIDE compensation (the
+pattern that has worked: the role and chain-A writes).
+5. **5G: the hardware boundary.** **Feature rungs:** the firepack (verify 18/18).
 6. **Owner decisions still open:** MAINTAINERS/DCO identity, the curated sync, the history
    purge, the upstream submission, the attended v4 target boot.
 
