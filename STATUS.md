@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-28 02:10 +07
+**Updated:** 2026-11-28 14:25 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,31 +1158,34 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-28 10:45): the 5 GHz host side is COMPLETE (the residual is
-firmware-internal); the RX fix = the key-0x64 create-landing; the upstream v2 form is
-compile-accepted, the image chain is building.**
+**Current phase (2026-11-28 14:25): the F1 has been walked to the hardware boundary - the
+host can do no more for RX delivery; the 5 GHz host side is closed; the upstream v2 form is
+fully host-accepted.**
 
-1. **RX (the critical path).** The create-landing bug is confirmed live (body4 = 0 post-C2 on
-   two boots; the key-0x64 create's {4,0,0,0} write never lands in the pool body the builder
-   reads - the nibbles resolve to the pointer bytes 7/7/4/7 -> the silent drop). The
-   `createland2` lane decodes the write path (the free-check 0x44A08-0x44A10 vs the arena) and
-   produces the fix + the next fire. All prior RX decodes are committed in
-   `wifi-rx-dest-nibble/` (96/96) and `wifi-rx-idx-field/` (38/38).
-2. **5 GHz beacon: the host side is CLOSED.** Fire 3 (beaconfix3 32b1655c) passed every gate:
-   G15c (band+0xDB8 == 100 at 0 ms), the single 0x0065 (the double-post teardown fixed), G16
-   (the per-link beacon state 16/1 CREATED at the ctx+0x4B0 record), G17 (the template
-   published), the band started, the resume bit set, the band1 common timer firing ~10/s
-   (CB9 0x6E->0x77) - and no 5200 MHz beacon. The residual is firmware-internal in the band1
-   emission path (the beaconid2 lane's "no host fix exists" answer now proven with the host
-   side fully closed). The 5 GHz AP stays off-air with the PD4-patched research firmware.
-3. **Upstream v2 form.** Compile-accepted: 30/30 apply + RC=0 (W=1, WERROR, zero series
-   warnings), dt_binding_check 0 errors, the board DTS byte-identical, 133/133 hashes. The
-   `genimage2` lane is running the v2 image chain (`make world`); the attended v4 target boot
-   stays pending by design.
-4. **Bench state.** Box healthy (golden:1/mask 0; the beaconfix3 module deployed; the shipped
-   a717c86d backed up at /tmp/hi5622_wifi.ko.a717c86d). Recovery armed, bench link PASS.
-5. **Owner decisions still open (unchanged):** MAINTAINERS/DCO identity, curated-repos sync,
-   the history purge, the upstream submission, the attended v4 target boot.
+1. **RX (the critical path) - the host-side line is COMPLETE with the honest verdict.** Live
+   and reproducible across the fires: the key-0x64 create LANDS with the W1/W2 preconditions
+   (body4 = {4,0,0,0}, the nibbles resolve 0 = the host path); the dest0 wiring is correct
+   (the map/queue/group live-confirmed); the builder RUNS on the stimulus (+0xCC0/+0xCC1
+   12/12); and the final gate - the class nibble - is HOST-UNWRITABLE: the class field u32
+   @ 0x400002CC reads 0x4F2E (nibble 7, not the required 1) and NEITHER /dev/mem nor the
+   driver's own iATU window can change it (the read view stays; the write disturbs the
+   firmware). The class nibble is a firmware-side state the vendor's own init sets through
+   no host-reachable path. The remaining answer is firmware-internal - the documented
+   ceiling with the PD4-patched research firmware. All decodes committed:
+   wifi-rx-create-landing/ (39/39), wifi-rx-dest-nibble/ (96/96), wifi-rx-idx-field/ (38/38),
+   wifi-rx-class-gate/ (49/49 + the W3-KNOB knob), wifi-rx-pool-writer/ (32/32).
+2. **5 GHz beacon: the host side is CLOSED** (fire 3: every gate passes, the per-link beacon
+   state 16/1 created, the band1 common timer fires - no beacon = firmware-internal).
+3. **Upstream v2 form: fully host-accepted** (apply 30/30 + compile RC=0 + bindings 0 errors +
+   the image chain RC=0 byte-reproducible). Remaining: the attended v4 target boot + the
+   owner decisions.
+4. **The curated sync is staged** (publication-status/SYNC-STAGING.md): stale-by-442; the
+   fail-closed findings (the 10 tracked .dtb/.dtbo artifacts, the per-unit MACs in 8
+   retained-lane files, the host-path sanitization) must be cleared before the owner's go.
+5. **Bench state.** The box needs a power-cycle to clear the last fire's fault; the module on
+   disk = the w3knob build (0e237c62). Recovery armed, bench link PASS.
+6. **Owner decisions still open (unchanged):** MAINTAINERS/DCO identity, the curated sync, the
+   history purge, the upstream submission, the attended v4 target boot.
 
 ## 5. Reading the console (read-only)
 
