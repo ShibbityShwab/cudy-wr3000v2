@@ -1158,34 +1158,33 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-28 14:25): the F1 has been walked to the hardware boundary - the
-host can do no more for RX delivery; the 5 GHz host side is closed; the upstream v2 form is
-fully host-accepted.**
+**Current phase (2026-11-27 14:50): the firmware-patch diagnostics are firing - PD5 (class stamp)
+landed but no delivery; PD6 (interval+drive) ran but no beacon; PD5B (mgmt class check) is
+staged on the box awaiting the next boot; PD7 (combined) is built and verified.**
 
-1. **RX (the critical path) - the host-side line is COMPLETE with the honest verdict.** Live
-   and reproducible across the fires: the key-0x64 create LANDS with the W1/W2 preconditions
-   (body4 = {4,0,0,0}, the nibbles resolve 0 = the host path); the dest0 wiring is correct
-   (the map/queue/group live-confirmed); the builder RUNS on the stimulus (+0xCC0/+0xCC1
-   12/12); and the final gate - the class nibble - is HOST-UNWRITABLE: the class field u32
-   @ 0x400002CC reads 0x4F2E (nibble 7, not the required 1) and NEITHER /dev/mem nor the
-   driver's own iATU window can change it (the read view stays; the write disturbs the
-   firmware). The class nibble is a firmware-side state the vendor's own init sets through
-   no host-reachable path. The remaining answer is firmware-internal - the documented
-   ceiling with the PD4-patched research firmware. All decodes committed:
-   wifi-rx-create-landing/ (39/39), wifi-rx-dest-nibble/ (96/96), wifi-rx-idx-field/ (38/38),
-   wifi-rx-class-gate/ (49/49 + the W3-KNOB knob), wifi-rx-pool-writer/ (32/32).
-2. **5 GHz beacon: the host side is CLOSED** (fire 3: every gate passes, the per-link beacon
-   state 16/1 created, the band1 common timer fires - no beacon = firmware-internal).
-3. **Upstream v2 form: fully host-accepted** (apply 30/30 + compile RC=0 + bindings 0 errors +
-   the image chain RC=0 byte-reproducible). Remaining: the attended v4 target boot + the
-   owner decisions.
-4. **The curated sync is staged** (publication-status/SYNC-STAGING.md): stale-by-442; the
-   fail-closed findings (the 10 tracked .dtb/.dtbo artifacts, the per-unit MACs in 8
-   retained-lane files, the host-path sanitization) must be cleared before the owner's go.
-5. **Bench state.** The box needs a power-cycle to clear the last fire's fault; the module on
-   disk = the w3knob build (0e237c62). Recovery armed, bench link PASS.
-6. **Owner decisions still open (unchanged):** MAINTAINERS/DCO identity, the curated sync, the
+1. **RX (the critical path).** The F1's host side is complete and the class diagnostics are
+   narrowing the firmware-internal gate: PD5 stamped the template class byte to 1 (PPD5-1 =
+   0x01 live) but the frames still do not deliver (0 g1 id13) - the template stamp does not
+   propagate to the live per-frame class. **PD5B (the mgmt class==1 compares rewritten to
+   accept the live class 7) is STAGED on the box** (`FIRMWARE.PD5B-MGMT.bin`, 8cbcb8fd) -
+   the next boot's decisive read = the host g1 id13 count. If frames deliver -> the class
+   check IS the gate; if not -> it is not, and the drop is downstream (fwd/post) or at the
+   Gclass drop.
+2. **5 GHz beacon.** PD6_5G (the interval data fix + the band-drive branch) ran cleanly
+   (golden/mask 0, AP-ENABLED) but the 5200 MHz beacon is still absent - the emission path has
+   more than those two gates; the next 5G decode re-ranks the candidates (the P15b interval
+   slot mapping vs the MAC hardware TBTT enable).
+3. **The durable fire-pack** (/home/shibbityshwab/firepack/): 9 modules + 9 controls + 8 base
+   trees, verify.sh 18/18, the commanded FIRE-ORDER for the feature rungs (monitor2, dfs160b,
+   app-ie, rc2, twt, ba-tx, ba-skeleton). **The combined PD7 image** (`9c8865ea`) carries the
+   PD5+PD6 segments for the block's two gate rungs.
+4. **Upstream v2 form: fully host-accepted** (apply 30/30 + compile RC=0 + bindings 0 errors +
+   the image chain RC=0 byte-reproducible). The curated sync is staged and rehearsed
+   (publication-status/SYNC-STAGING.md; the MAC redaction + the .dtb exclusions + the
+   sanitizations done). Remaining: the attended v4 target boot + the owner decisions.
+5. **Owner decisions still open (unchanged):** MAINTAINERS/DCO identity, the curated sync, the
    history purge, the upstream submission, the attended v4 target boot.
+
 
 ## 5. Reading the console (read-only)
 
