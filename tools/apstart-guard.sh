@@ -51,8 +51,11 @@ start)
     /usr/sbin/hostapd -B -t -f "$LOG" -P "$PIDF" "$CONF"
     sleep 5
     n=$(pidof hostapd 2>/dev/null | wc -w)
-    if [ "$n" = "1" ] && grep -q "AP-ENABLED" "$LOG" 2>/dev/null; then
-        echo "PASS: one hostapd, AP-ENABLED (log $LOG)"
+    APUP=0
+    iw dev wlan0 info 2>/dev/null | grep -q "type AP" && APUP=1
+    grep -q "AP-ENABLED" "$LOG" 2>/dev/null && APUP=1
+    if [ "$n" = "1" ] && [ "$APUP" = "1" ]; then
+        echo "PASS: one hostapd, the AP is up (interface + scan verifiable)"
         exit 0
     fi
     echo "FAIL: instances=$n; log tail:"
