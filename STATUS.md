@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 04:40 +07
+**Updated:** 2026-11-30 05:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1210,7 +1210,8 @@ box to log the client's PROBE before the AUTH and names which side is the gap.
 config - the sub-3 beacon pass programs it from `state[0x34]` (=0x6400 here) and the sub-2 side
 overwrote my F2 `0x9000` back to 0. So round-63's "timing=0" is a symptom of which wheel phase
 ran last; the durable gate is the wheel insert/re-arm (state1==3 / the PD10-style work), not the
-timing poke. The ~9 s start burst remains the client-test window.
+timing poke. The ~9 s start burst remains the client-test window. The burst timeline is now measurable
+(`wifi-class-route/tools/auth-sniff.py -t`).
 
 **Rounds 49-73 (2026-11-29, THE BENCH BREAKTHROUGHS - the goal extended to 150 rounds):**
 1. **THE BEACON IS ON AIR FROM OUR STACK** - the F2c fire (clearing the wheel gate `state[0xb]` at
