@@ -1167,6 +1167,17 @@ the beacon-staging gate G2 (`ctx+0x4B0 != 0`) and the laptop's scan finds `bench
 (BSSID 02:00:68:69:35:01, the rates IE, the DS channel IE). The campaign's long-standing
 "no on-air beacon proof" question is CLOSED POSITIVE.
 
+**Round-39 facts (2026-11-29 04:40):** the data-path prime now RUNS end-to-end (`dp_probe` ->
+`dp_setup` (rings verified) -> `dp_txq_sync` (txq_sent=1) -> `data_tx_probe` PR=0, "data-tx tx:
+posts=1 probes=1") - **and the gate read after is STILL unchanged** (`+0x40=0`, `+0x115=1`).
+So NEITHER host TX path (the g0/id6 mgmt carrier nor the data MSDU-ring path) writes the SMAC
+lever table: the `+0x40`/`+0x115` staging is **firmware-side only** (the CPU0's CA `0x9810A`
+chain / the `+0x115` indirect store at CA `0x531B0`), consistent with the bootpath lane's own
+negative census. The next target is the static caller-chain re-derivation of those two sites
+(the bootpath lane's `fwdis.py` at `/home/shibbityshwab/bootpath/fwdis.py`) to find the exact
+firmware condition - that condition is the real remaining gate for the client's auth ACK. Also
+recorded: the MAC band0 +0x00 probe reads `0x00000020`, not the vendor boot's `0x00000100`.
+
 **Round-38 facts (2026-11-29 04:00):** the bootpath lane's `smac_gate` read-only probe is
 BUILT (entry0/1 +0x40/0x44/0x48, the +0x114/115/116 bytes, the band0 MAC timing word; all via
 `hi5622_reg_read_ca`) and its baseline read on the two-cycle beacon boot matches the campaign's
