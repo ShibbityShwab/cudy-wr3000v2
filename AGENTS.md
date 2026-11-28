@@ -52,9 +52,12 @@ purge; `PUBLISH.md` states that, and "public" never means "safe to paste a secre
   no `screen`/`minicom`/`picocom`, no U-Boot abort-key floods, no read-write tty open
   (the `3<>` form). Capture with
   `tools/uart-capture.sh` (read-only) and to an absolute path.
-- **Bench link:** router LAN port `eth2` <-> host USB-Ethernet `enp195s0f3u1`; keep it
+- **Bench link:** router LAN port `eth2` <-> the host's bench USB-Ethernet. **Identify it by
+  MAC `00:e0:4c:68:02:14`, not by name** - the current name is `enp103s0u1u3` and it changes
+  across boots (the phone tether is a DIFFERENT adapter and must never carry the 192.168.1.x /
+  192.168.10.x addresses - a fire on the tether has no recovery door). Keep it
   NetworkManager-unmanaged with `192.168.1.88/24` (TFTP recovery) and `192.168.10.44/24`
-  (vendor LAN). Check/fix with `tools/bench-link.sh`.
+  (vendor LAN). Check/fix with `tools/bench-link.sh` (it detects the MAC).
 - **Recovery is physical:** power-off + RESET held through the counter + TFTP
   (`tools/recovery-card.sh`). An agent cannot recover alone; every fire is human-attended with
   the recovery door armed first.

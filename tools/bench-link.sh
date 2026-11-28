@@ -27,7 +27,9 @@ detect_bench_iface() {
 		d=$(basename "$(readlink -f "$n/device/driver" 2>/dev/null)" 2>/dev/null)
 		case "$d" in r8152|ax88179_178a|cdc_ncm) basename "$n"; return;; esac
 	done
-	echo enp195s0f3u1
+	# NEVER fall back to the tether; the bench adapter is identified by MAC above.
+	echo "NO-BENCH-ADAPTER (MAC $BOX_ADAPTER_MAC not present)" >&2
+	return 1
 }
 IFACE=${BENCH_IFACE:-$(detect_bench_iface)}
 APPLY=0

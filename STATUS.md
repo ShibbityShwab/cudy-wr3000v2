@@ -29,7 +29,8 @@ invariants live in `BENCH-FACTS.md`; the procedure is `RUNBOOK.md`.
   transport lane is opensource/docs/incoming/wifi-transport-port/. **Timing lesson:** the chip
   posts DEVICE READY about 3 s after release; start the D2H poll after that (the module now has
   a 2 s initial poll delay; polling during chip boot can disturb it).
-- **Host bench link:** enp195s0f3u1 UP at 1 Gbps, NetworkManager-unmanaged, carrying
+- **Host bench link:** the bench USB-Ethernet (MAC `00:e0:4c:68:02:14`, currently
+  `enp103s0u1u3`; NOT the phone tether `enp195s0f3u1`) UP at 1 Gbps, NetworkManager-unmanaged, carrying
   192.168.1.88/24 (TFTP) and 192.168.10.44/24 (stock LAN/broker). Re-applied 2026-11-21 after an
   overnight carrier/IP loss looked like a box hang - the box was alive (UART heartbeat); bench
   rule: check carrier/bench-link.sh before attributing a hang to the kernel.

@@ -7,7 +7,8 @@ ledger is the long form and the newest dated entry wins. Physical invariants: `B
   host-to-router TX path is dead (burnt resistor). Never transmit: no typing, no
   a read-write tty open (`3<>`), no key floods. Capture read-only with
   `tools/uart-capture.sh`.
-- **Bench link:** router LAN port `eth2` is cabled to host USB-Ethernet `enp195s0f3u1`.
+- **Bench link:** router LAN port `eth2` is cabled to the host bench USB-Ethernet
+  (MAC `00:e0:4c:68:02:14`, currently `enp103s0u1u3`; the phone tether is a different adapter).
   Keep it NetworkManager-unmanaged with `192.168.1.88/24` (TFTP recovery) and
   `192.168.10.44/24` (vendor LAN), or the board's ARP fails. `tools/bench-link.sh`.
 - **Recovery is physical:** power-off, hold RESET through the counter

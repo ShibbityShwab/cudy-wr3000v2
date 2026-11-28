@@ -112,7 +112,8 @@ host-side only (never flashed). Receipts are in the lane directories under
 
 - **UART is READ-ONLY** (host->router TX dead, burnt resistor). Capture read-only with
   `tools/uart-capture.sh`; never transmit, never `exec 3<>`, never chase the U-Boot prompt.
-- **Bench link:** router `eth2` <-> host USB-Ethernet `enp195s0f3u1`; keep it unmanaged with
+- **Bench link:** router `eth2` <-> the host bench USB-Ethernet (identify by MAC
+  `00:e0:4c:68:02:14` / currently `enp103s0u1u3`; the tether is a different adapter); keep it unmanaged with
   `192.168.1.88/24` + `192.168.10.44/24` (`tools/bench-link.sh`).
 - **Recovery is physical** (RESET counter + TFTP) and every fire is human-attended, after
   `tools/fire-preflight.sh` and with the recovery door armed.
