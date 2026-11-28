@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 03:00 +07
+**Updated:** 2026-12-02 03:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 03:30) - THE SMAC-DTCM LEVER FIRE NEEDS A WRITER TOOL (round 163):** /root/devmem on the box dies
+with "Illegal instruction"; there is no busybox/other devmem on the image; only the read-only
+/root/bar0read3 exists (it still reads the SMAC entry 0x401D64A8 = 0). The old bar0write3 is not on
+the box and its source was never kept. NEXT (host-only): build a minimal bar0write3 from the committed
+`opensource/docs/incoming/wifi-bench-tooling/tools/bar0read.c` pattern - an aligned u32/u8 mmap write
+with readback, hard-capped to the SMAC-DTCM viewport 0x401C0000..0x401D7FFF and the allowlisted device
+ranges - cross-compile with the 6.18.60 toolchain, stage in tftp/, add it to the fire wrapper's deploy
+list, then run the attended SMAC-DTCM lever fire (0x401D6595<-0, 0x401D6596<-0x64, 0x401D199E<-1).
+Box pair B, AP up, one load (PD10 boot); recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-02 03:00) - THE SMAC-DTCM BEACON GATES ARE READ (round 162, live):** the SMAC per-link entry for band 0
 (host 0x401D6480 = DTCM local 0x16480 via BAR0 viewport 0x401C0000+local) has the staged
