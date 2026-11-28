@@ -2,7 +2,8 @@
 
 **Updated:** 2026-11-18
 **Read first:** `BENCH-FACTS.md` (physical invariants), `STATUS.md` (only live state),
-`RUNBOOK.md` (procedure), `LESSONS.md` (rules that cost fires).
+`RUNBOOK.md` (procedure), `LESSONS.md` (rules that cost fires), `TOOLING.md` (RE tools —
+**read before any static analysis**; Ghidra/rizin exist and are fast).
 **This file holds no volatile state.** If a state claim appears here, it is a bug: fix the
 doc instead of acting on it.
 
@@ -35,9 +36,12 @@ purge; `PUBLISH.md` states that, and "public" never means "safe to paste a secre
 
 1. `tools/session-brief.sh` - one-screen git/doc/bench state, including warnings.
 2. Read `BENCH-FACTS.md`, then `STATUS.md` (only `## Next action`), then `LESSONS.md`.
-3. If the task touches the device: `tools/bench-link.sh` must PASS and the recovery door
+3. If the task is reverse-engineering/static analysis: read `TOOLING.md` first — Ghidra
+   headless (the 36 s firmware decompiler dump) and rizin (instant xrefs) are installed;
+   never hand-write a whole-image disassembly walker without checking them.
+4. If the task touches the device: `tools/bench-link.sh` must PASS and the recovery door
    must be READY (`tools/recovery-card.sh`). No human at the bench = no fire.
-4. Never trust memory, chat history, or a doc's stale paragraph over a live check. The newest
+5. Never trust memory, chat history, or a doc's stale paragraph over a live check. The newest
    dated `mem-entries.md` entry wins over any older claim; `STATUS.md` wins over
    `CURRENT-TRUTHS.md`, `README.md`, and `PLAN-FULL-REVERSAL.md`.
 
@@ -94,6 +98,7 @@ purge; `PUBLISH.md` states that, and "public" never means "safe to paste a secre
 | Live state, gates, blocker, next action | `STATUS.md` |
 | Build, fire, readout, recover | `RUNBOOK.md` |
 | Durable rules | `LESSONS.md` |
+| RE/static-analysis tooling | `TOOLING.md` (Ghidra headless, rizin, the lane tools) |
 | Claim -> artifact -> regeneration | `EVIDENCE-INDEX.md` |
 | Bench reversal plan | `PLAN-FULL-REVERSAL.md` |
 | Publication policy, curated repos, licenses | `PUBLISH.md` |
