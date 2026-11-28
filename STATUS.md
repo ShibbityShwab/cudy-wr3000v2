@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 08:15 +07
+**Updated:** 2026-12-01 08:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 08:45) - THE STALL BOUNDARY IS PINPOINTED (round 148, UART analysis):** the last D2H
+(g1 id3 "frame_unknown") arrives at t=46.17; the start_ap sequence then begins, and the FIRST host post
+that goes un-consumed is the **AP config**: "ap_cfg staged - G18 timeout after 300 ms (out0=0)" at
+t=46.33; the later posts (0x0006 bcn_interval, 0x0065 vap_start, 0x0242 band_start) are posted at the
+ring but the firmware no longer consumes/responds (no D2H/g2-id9/OAM through t=859). The firmware's
+message machinery stops exactly at the AP-config post - before the VAP start and before any beacon
+work. NEXT: decode the 0x0127 ap_cfg worker (the G18 staging response) for a blocking wait/loop; the
+pair-A differential should confirm the stock consumes its 0x0127 and keeps D2H flowing. Box pair B,
+AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 08:15) - THE D2H SILENCE IS CONFIRMED AT THE DRIVER (round 147, live):** `rd_status`
 polls=44008 nodes=64 frames=64 and `rd_catalog` frames=64/other=0 => the firmware->host D2H path
