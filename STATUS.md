@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 04:15 +07
+**Updated:** 2026-12-01 04:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,15 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 04:45) - THE DISPATCHER STRUCTURES EXIST AND ARE INITIALIZED (round 140, live):** the
+node pool is populated (pool[0] at host 0x405302B8 = {next = CA 0x01058CB8, 0x00060001}); the
+group7/type1 record reads R+0x520=0xFF, R+0x5C0=0/R+0x5C4=0, and the group6/type3 records read
+zero - no busy build state at the live moment, consistent with the handler simply not running
+after the fire (the frozen counter). The remaining question is the event DELIVERY from the expiry
+action to the handler. NEXT: walk the node chain from CA 0x010582B8 through the ACP window and the
+dispatcher's queue heads/consumer, and compare against the pair-A working boot (attended flip). Box
+pair B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 04:15) - CORRECTION: THE DISPATCHER RECORDS ARE POPULATED (round 139, live):** the
 dispatcher record/node space is readable through the **ACP alias window** `BAR0 0x4D8000 +
