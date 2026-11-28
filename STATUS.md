@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 09:10 +07
+**Updated:** 2026-11-30 10:10 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1211,7 +1211,14 @@ pre-armed timing, wpa/iw and a PCI-level card reset all gave the same result - t
 hears the host's frames - and on the last two boots the station could not even find the AP
 because **the beacon did not radiate**. The unstable factor is the box's RF/beacon emission
 (the wheel start-burst/stop), not the client. Next: the wheel re-arm firmware work; the client
-test needs a boot with confirmed beacons. **Round 103 (2026-11-30 09:10, the PD10 fire):** the wheel re-arm WORKS (`state[0x60]` +181,
+test needs a boot with confirmed beacons. **Round 105 (2026-11-30 10:10, the static re-check):** another mis-addressed probe found - the
+sub-3 handler writes the TBTT timing to host phys **`0x4004C8C4`** (`[[bandobj+0x2B8]+0x8C4]`,
+the same base as the arm word), which reads **`0x4652d013` (nonzero)**; the campaign's F2 lever
+and `smac_gate` used `0x404248C4` (a different word, reads 0). So round-63's "timing=0 root
+cause" is invalid and the correct F2 target is `0x4004C8C4`. Next: decode the real word's
+writers, fix the driver probe, and fire the corrected F2.
+
+**Round 103 (2026-11-30 09:10, the PD10 fire):** the wheel re-arm WORKS (`state[0x60]` +181,
 the insert-counter word +~200 in 30 s, `state1=3`, node advancing) - **but the beacon still does
 not radiate**: monitor ch6 = 0 frames (the same monitor captured 176 on ch40), three scans found
 no `bench-ap`. The wheel is necessary but not sufficient; the emission gate is beyond it (the
