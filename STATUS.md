@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 06:15 +07
+**Updated:** 2026-12-01 06:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 06:45) - THE DISPATCHER QUEUE OBJECT IS LOCATED (round 144):** table CA 0x171FB4,
+entry 0 = {+4 = CA 0x103FB8 (depth/provider), +8 = CA 0x171B70 (the 0xE4-byte record array),
++0x10 = CA 0x171F54 (the 0xC-entry table)}; the post CA 0x102760 selects the entry by the node byte 9
+(`0x171B6C + 0x448 + byte9*0x18`), so the event-0x1F path's index still needs identifying. Live: the
+entry-0 record array (host 0x4082DB70) holds patterned values, the depth candidate reads 0. NEXT: the
+event path's queue index + that entry's records, then the pair-A working-boot differential. Box pair B,
+AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 06:15) - THE DISPATCHER QUEUE PRIMITIVE IS IDENTIFIED (round 143, host-only):**
 `FUN_001024ce(q,index) = index*0xE4 + *(q+8)`, bounded by the depth `u32[*(q+4)+8]`; the queue object
