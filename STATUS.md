@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 03:15 +07
+**Updated:** 2026-12-01 03:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,18 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 03:45) - SESSION CLOSE-OUT (context budget exhausted; NOT the work):** the
+round-132..137 chain proved (1) the sub-3 build path is NOT running (1/5777 arm samples vs
+state[0x60]=653 - the counter is the busy-skip path), (2) the dispatch-record resolver is decoded
+(CA 0x409EA -> FUN_000408F8; PKTRAM tables CA 0x0102ABA8/0x684, CA 0x01001108/0x654), (3) the
+wheel mailbox callbacks + RAM dispatch table are installed (0x407D0AE4=0x461B7,
+0x407D0AE8=0x467D9, 0x40838844=0xB208D), (4) the dispatcher node pool CA 0x010582B8 is all-zero on
+the failing boot while the wheel advances - the event posts are not populating the pool (the
+event-0x1F post is rejected at the node validation). NEXT (fresh context): the pair-A differential
+(attended flip: same reads on the stock beaconing boot); the driver-side D2H OAM-log decode for the
+post-rejection ids 0x643/0x17f and the build-return ids 0x370/0x11c/0x103; then the build-failure
+cause. Box pair B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 03:15) - STABLE FAILING-BOOT SIGNATURE (round 137):** the dispatcher node pool at CA 0x010582B8 is still zero, the RAM dispatch entry still holds CA 0xB208D, and state[0x60] is still frozen at 653 while the wheel node advances. The node-pool/post-rejection hypothesis stands; the decisive next step is the pair-A (stock, beaconing) differential on the same reads - attended flip. Box pair B, AP up, one load; recovery READY; no flash/rmmod.
 
