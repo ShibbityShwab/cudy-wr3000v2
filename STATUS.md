@@ -1167,6 +1167,29 @@ the beacon-staging gate G2 (`ctx+0x4B0 != 0`) and the laptop's scan finds `bench
 (BSSID 02:00:68:69:35:01, the rates IE, the DS channel IE). The campaign's long-standing
 "no on-air beacon proof" question is CLOSED POSITIVE.
 
+**Rounds 49-73 (2026-11-29, THE BENCH BREAKTHROUGHS - the goal extended to 150 rounds):**
+1. **THE BEACON IS ON AIR FROM OUR STACK** - the F2c fire (clearing the wheel gate `state[0xb]` at
+   CA `0x15DEE3`) made the firmware's deadline wheel insert and fire: `state1` 2->3, the wheel node
+   advanced (`0x5d3e -> 0x6907 -> 0x151e6`), `state8` 0->3 (the event-0x1F sub-3 beacon pass), and
+   the MONITOR captured 15/15 frames with OUR BSSID (`02:00:68:69:35:01`).
+2. **THE CLIENT HEARS US AND WE HEAR IT**: the laptop authenticates toward us and its 4 probe
+   requests are received/delivered (`rx_parse g1 id13 subtype 0x04, rssi -32..-39`).
+3. **THE INSTRUMENT SET IS COMPLETE**: `smac_gate` (the CA lever table + the TBTT/wheel/admission
+   groups), the deliver-gates counters, the in-path sampler, the `mac_timing`/`tbtt_arm`/`wheel_arm`/
+   `mode_words` write levers, and the documented monitor-mode raw on-air test.
+4. **THE CHAIN ADDRESS TABLE CONTAINS OUR BSSID** (slots 0/1: `0x00000200/0x68693501` both pairs) -
+   the MAC's own-address match IS programmed.
+5. **THE LAST OBJECT**: the RX admission/delivery of the *unassociated* client's UNICAST auth (the
+   probes are delivered; the unicast is not; `entry0 +0x115=1`). The admission record/hash DB (the
+   `wifi-macrx-admit`/`wifi-macadmit-final` object) and the firmware's host-list enqueue for a
+   unicast from an unassociated source are the remaining decode; the stock's working band-0 is the
+   reference. The host-posted mgmt frames are well-formed and posted (the carrier's `band==dst`
+   constraint satisfied) but do not RADIATE (only the firmware-built beacon does) - the firmware's
+   frame-submission path for host posts is the parallel last question.
+6. **THE F2/F2b/F2c WRITE LEVERS EXIST** (`mac_timing` +0x8C4 = 0x9000 verified; `tbtt_arm`
+   0x10290d5c->0x10290d7c; `wheel_arm` state[0xb]=0; `mode_words` (0xffffffff is hardware-masked to
+   0xf3ff03ff) - all RAM/register-only, restored by a reboot.
+
 **Round-48 facts (2026-11-29 10:30) - THE ROUND-47 DEFINITIVE RESULT AND THE FULL CHAIN:**
 a raw monitor-mode capture on the laptop (ch 6, 60 frames captured = the neighbours' traffic)
 found **ZERO frames with our BSSID / SSID** - the box radiates NOTHING. Combined with the same
