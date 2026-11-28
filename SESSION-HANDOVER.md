@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-30 after the F2r/F2m/dp campaign)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-30 23:00, after the F2r/F2m/dp campaign + the arm-parity lane)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
@@ -9,7 +9,7 @@ over any older claim. Refresh this file instead of appending to it.
 > **Reading the ledger (the tail rule).** `mem-entries.md` is append-only and its dates are
 > clock-skewed; read the **last-appended** block for state. Never reorder or edit the ledger.
 
-## 1. State (verified; last ledger block 2026-11-30 15:30; ledger 1,264)
+## 1. State (verified; last ledger block 2026-11-30 23:00; ledger 1,279)
 
 - **Bench box.** pair B = our 6.18.60 image (bench image, not a release); pair A = stock 2.4.15.
   The AP line fires to a **golden boot** (page `0x86807fef`, `+8==2`) with the full 89-param
@@ -53,8 +53,18 @@ over any older claim. Refresh this file instead of appending to it.
 - **Recovery.** Door READY: TFTP UDP 69, `tftp/recovery.bin` = the 2.5.24 image (md5
   `bc405809…`, 22,024,351 B). Trigger is physical (power-off + RESET hold + TFTP). A soft reboot
   does not reset the Wi-Fi chip; the driver itself says a power-cycle is the only reset.
-- **Repo.** root `ddfdcd3`; `opensource` submodule at its latest round commit; tree clean;
-  `tools/check-repo.sh` PASS.
+- **Repo.** root and `opensource` at the round-130 commits; tree clean; `tools/check-repo.sh` PASS.
+- **The arm parity (round 130, host-only + a read-only live probe).** The wheel's halves are
+  self-cancelling on the base firmware: the sub-3 handler arms the per-slot beacon
+  (`[slot+0x14] |= 0x20`, `[slot+0x8c4] low16 = state[0x34]`, CA `0x4C2B8/0x4C2CE`) and then
+  disables the band MAC (CA `0xBE294`), while the sub-2 MAC start (CA `0x4AF0C`) re-enables the
+  MAC and **clears exactly those two words** (CA `0x4B028/0x4B03E`, verified in the Ghidra
+  decompile). A base-firmware boot therefore never has armed+enabled at a TBTT. The candidate
+  patch **PD20-ARMKEEP** (PD4 + 6 bytes: nop those two stores; sha `6e9c544c…536b53`) is built,
+  KAT-verified (46/46) and staged in `tftp/`; the attended fire is `build/bench-armparity-fire.sh
+  --attended` with the new arm/enable sampler. The live post-fire read also found the probe gap:
+  band-0 MAC enable `0x404C0214 = 0` (the AP is band 0) while every fire sampled the band-1 word
+  `0x404C4220 = 0x1039`. Lane: `opensource/docs/incoming/wifi-fw-arm-parity/`.
 
 ## 1b. The stock reference (2026-11-30, the pair-A expedition)
 
@@ -79,10 +89,10 @@ over any older claim. Refresh this file instead of appending to it.
 
 ## 2. Open items (ranked)
 
-1. **The emission gate** (blocks everything below): decode the MAC TX enable/RF path - the
-   `CA 0xA6F14` submit chain's deeper callees (`CA 0xB0C50`, `CA 0xA3C4C`, `CA 0xB9450`) and the
-   MAC descriptor/queue programming, or compare the stock's emission state on pair A, or recover
-   the exact round-89 image/module artifact.
+1. **The emission gate** (blocks everything below): fire **PD20-ARMKEEP + the arm/enable
+   sampler** (attended) to decide whether the sub-3/sub-2 arm parity is the gate; if it is not,
+   decode the `CA 0xA6F14` submit chain's deeper callees (`CA 0xB0C50`, `CA 0xA3C4C`,
+   `CA 0xB9450`) and the MAC descriptor/queue programming against that sampler data.
 2. **The admission test** with a known-good 2.4 GHz client (`client-test.sh <mac>`), once a
    beacon is on air; the table is nominal, M2 stands.
 3. **Sustain the beacon**: PD10 proves the wheel re-arms, but the emission does not follow from
@@ -97,7 +107,9 @@ over any older claim. Refresh this file instead of appending to it.
 
 ```sh
 tools/session-brief.sh && tools/bench-link.sh && tools/recovery-card.sh && tools/uart-capture.sh start
-# the current full AP line + F2r + F2m + F2c, capture-first:
+# round 130: PD20-ARMKEEP + the arm/enable sampler, capture-first (attended):
+bash build/bench-armparity-fire.sh --attended
+# the previous full AP line + F2r + F2m + F2c (the not-beaconing working boot):
 bash build/bench-f2m-fire.sh
 # a client test once a beacon is on air:
 opensource/docs/incoming/wifi-class-route/tools/client-test.sh <client-mac> 90

@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 21:40 +07
+**Updated:** 2026-11-30 23:05 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,27 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-30 23:00) - THE ARM-PARITY HYPOTHESIS + THE CANDIDATE PATCH (round 130,
+host-only decode + a read-only live probe):** the wheel's two halves are self-cancelling on the
+base firmware. The event-0x1F sub-3 handler arms the per-slot beacon (`[slot+0x14] |= 0x20`, the
+TBTT word `[slot+0x8c4] = state[0x34]` at CA `0x4C2B8`/`0x4C2CE`) and then disables the band MAC
+(CA `0xBE294`); the sub-2 handler's MAC start (CA `0x4AF0C`) re-enables the MAC but **clears
+exactly those two arm words** (CA `0x4B028`/`0x4B03E`, confirmed in the Ghidra decompile of
+`FUN_0004af0c`). A base-firmware boot therefore never has armed+enabled at a TBTT - the concrete
+mechanical candidate for "the staged frames do not radiate". **PD20-ARMKEEP** (PD4 + 6 bytes: nop
+those two stores; sha256 `6e9c544c93c3e8ad40e6ebba04ebeb3160f13bb62bb0e08c2924c1fb4c536b53`) is
+built, KAT-verified (46/46, lane `opensource/docs/incoming/wifi-fw-arm-parity/`), staged in
+`tftp/` and packaged as the attended fire `build/bench-armparity-fire.sh --attended` with a new
+~50-100 Hz arm/enable sampler (`build/arm-sample.sh`: band-0 enable `0x404C0214`, band-0 start
+`0x404C880C`, slot arm `0x4004C014`, TBTT `0x4004C8C4`, `state[0x60]`, band-1 control
+`0x404C4220`). The read-only live post-fire probe also closed a campaign probe gap: the AP runs
+on **band 0** (`vap_add: band=0`) but every fire sampled the **band-1** enable word
+(`0x404C4220 = 0x1039`); band-0's enable is `0x404C0214 = 0x0` (stopped) with the slot arm bit
+clear and the wheel stopped at `state1=3, state7=4, state8=2, s60=0x27C`. **PASS of the fire =
+beacons beyond the start burst AND one sampler row with arm bit5 set + `band0_enable & 0xF ==
+0xF`**; a clean FAIL (armed+enabled seen, 0 frames) names the submit/descriptor path as the next
+decode. The fire is attended: human at the bench, recovery READY, UART capture running.
 
 **Current phase (2026-11-30 21:40) - the emission differential is resolved to OUR stack:** the
 beacon does not radiate on our image even though PD10's wheel re-arm works and every host lever
