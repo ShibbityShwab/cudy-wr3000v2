@@ -1167,6 +1167,24 @@ the beacon-staging gate G2 (`ctx+0x4B0 != 0`) and the laptop's scan finds `bench
 (BSSID 02:00:68:69:35:01, the rates IE, the DS channel IE). The campaign's long-standing
 "no on-air beacon proof" question is CLOSED POSITIVE.
 
+**Round-48 facts (2026-11-29 10:30) - THE ROUND-47 DEFINITIVE RESULT AND THE FULL CHAIN:**
+a raw monitor-mode capture on the laptop (ch 6, 60 frames captured = the neighbours' traffic)
+found **ZERO frames with our BSSID / SSID** - the box radiates NOTHING. Combined with the same
+boot's `mgmt TX posted (subtype 0x05 cookie 1)` and the staged beacon descriptor (`+0x48`), the
+failure is at the **MAC's transmit stage** - the host posting, the hostapd template, the RX and
+the client are all proven working. The inversion is now:
+
+`receive OK -> deliver OK -> claim OK -> post OK -> RADIATE FAIL (the one remaining step)`
+
+The remaining lever is the firmware TX-submit staging (`CA 0x9810A` `+0x40` / `CA 0x531B0`
+`+0x115`, FUN_000974c0 / FUN_00052fb4), reachable only from the firmware's own RX-handler branch
+(FUN_0008f77c sites 0x8fcca/0x908bc) - i.e. the firmware must submit the frame itself. The
+permanent instruments: `smac_gate` (the CA lever read), the `ap-mlme deliver-gates` counters,
+the in-path sampler; the rigorous on-air test (monitor-mode raw capture) is documented. The
+earlier "beacon seen in rounds 36/38" was a client-scan result and is now suspect (stale/cached);
+only the monitor capture proves radiation. The bench: our 6.18.60 from pair B, gold boot, AP
+MLME up, the four-gate diagnostics loaded.
+
 **Round-39 facts (2026-11-29 04:40):** the data-path prime now RUNS end-to-end (`dp_probe` ->
 `dp_setup` (rings verified) -> `dp_txq_sync` (txq_sent=1) -> `data_tx_probe` PR=0, "data-tx tx:
 posts=1 probes=1") - **and the gate read after is STILL unchanged** (`+0x40=0`, `+0x115=1`).
