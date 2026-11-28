@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 05:20 +07
+**Updated:** 2026-11-30 05:50 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1205,6 +1205,14 @@ test is confounded** - the air-validity precondition did its job. Next: a known-
 45 s), so the "RX dies after the start" question is inconclusive, not confirmed. The clean
 client procedure is staged: `wifi-class-route/tools/client-test.sh <client-mac>` requires the
 box to log the client's PROBE before the AUTH and names which side is the gap.
+
+**Round 95 (2026-11-30 05:50, the host-radio client test):** with `wlan0` released from NM and
+the internet on the USB tether, the station scan found `bench-ap` repeatedly and the connect was
+issued - but the box logged **zero** frames from the host MAC while receiving a neighbour's
+probes in the same window. The host hears the AP; the box's RX works; the host's 2.4 GHz TX is
+the blocker (it delivered probes at -32..-39 in the 2026-11-29 campaign, so this is a
+host-radio state/antenna issue, not an admission result). **The M1/M2 test needs a different
+known-good client (phone or second laptop).**
 
 **Round 92 (2026-11-30 04:40, host-only):** the F2 timing word is a **phase indicator**, not a
 config - the sub-3 beacon pass programs it from `state[0x34]` (=0x6400 here) and the sub-2 side
