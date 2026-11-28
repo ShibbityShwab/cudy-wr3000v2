@@ -26,7 +26,9 @@ over any older claim. Refresh this file instead of appending to it.
   the data plane + TXQ table (`dp_probe/dp_setup/dp_txq_sync`: `setup_done=1 txq_sent=1
   mac_regs=14 table_entries=8`), a golden firmware and the beacon descriptor staged (`+0x48`).
   With all of that, the sub-3 handler ran **~460 beacon build/submit passes** in 60 s and the
-  capture-first monitor still saw **0 frames on ch 6**. The gate is in the MAC TX enable/RF
+  capture-first monitor still saw **0 frames on ch 6** - and the same holds on a **TRUE COLD
+  BOOT** (wall-power-cycled chip, uptime 0, no module): golden page, C2=0, D2/F2r/F2m/F2c, ~531
+  sub-3 passes, still 0 frames (round 128). So the failure is not chip state. The gate is in the MAC TX enable/RF
   state or the frame descriptor/rate programming - the campaign's "staged frames do not
   radiate" asymmetry.
 - **The admission decode (unchanged).** The "second chain" (`ctx+0x2A4` = `0x40044000`) is the
