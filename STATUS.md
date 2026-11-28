@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 08:30 +07
+**Updated:** 2026-11-30 09:10 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1211,7 +1211,14 @@ pre-armed timing, wpa/iw and a PCI-level card reset all gave the same result - t
 hears the host's frames - and on the last two boots the station could not even find the AP
 because **the beacon did not radiate**. The unstable factor is the box's RF/beacon emission
 (the wheel start-burst/stop), not the client. Next: the wheel re-arm firmware work; the client
-test needs a boot with confirmed beacons. **PD10 (the wheel re-arm) is KAT-verified and staged**
+test needs a boot with confirmed beacons. **Round 103 (2026-11-30 09:10, the PD10 fire):** the wheel re-arm WORKS (`state[0x60]` +181,
+the insert-counter word +~200 in 30 s, `state1=3`, node advancing) - **but the beacon still does
+not radiate**: monitor ch6 = 0 frames (the same monitor captured 176 on ch40), three scans found
+no `bench-ap`. The wheel is necessary but not sufficient; the emission gate is beyond it (the
+sub-3 stage/reset pair / the TX-submit path). Next: sample the MAC enable + descriptor staging
+during the PD10 wheel and compare with the start burst.
+
+**PD10 (the wheel re-arm) is KAT-verified and staged**
 (`/lib/firmware/hi_wifi/FIRMWARE.PD10.bin`, sha `b9642722…`); the one-command attended fire is
 `build/bench-pd10-fire.sh` (preflight, D2+F2c, 30 s beacon timeline, wheel counters).
 
