@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 02:30 +07
+**Updated:** 2026-12-02 03:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 03:00) - THE SMAC-DTCM BEACON GATES ARE READ (round 162, live):** the SMAC per-link entry for band 0
+(host 0x401D6480 = DTCM local 0x16480 via BAR0 viewport 0x401C0000+local) has the staged
+descriptor (+0x48 = 0x0201D1A8), +0x115 = 0x01, +0x116 = 0x19 (25 -> MAC word +0x8C4 low16 = 0x6400),
+but the beacon-builder gate **ctx[0x29] = 0**. Per the wifi-smac-rev lane: the +0x48 builder
+FUN_00006148 is gated ctx[0x29]==1; the pre-TX +0xEE==1 branch is dead code; the host-writable
+SMAC-DTCM fixes are u8[entry+0x115]=0 (the 2.4 ACK gate), u8[entry+0x116]=0x64, u8[bandctx+0xEE]=1.
+Band-0 host addresses: +0x115 = 0x401D6595, +0x116 = 0x401D6596, bandctx+0xEE = 0x401D199E. NEXT: stage
+the attended SMAC-DTCM lever fire (/root/devmem writes + the standard line + samplers + ch6 monitor);
+the pair-A differential. Box pair B, AP up, one load (PD10 boot); recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-02 02:30) - CORRECTION: THE SMAC ACKS THE BEACON-STATE COMMAND (round 161):** round 160 read the wrong
 per-channel ack word. The command's mailbox channel index is msg[9] = 2 (F5E74's message: bytes at +8 =
