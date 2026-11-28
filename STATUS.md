@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 23:50 +07
+**Updated:** 2026-12-01 00:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,26 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 00:30) - THE FIRED ARM TEST REFUTED ITS PREMISE AND FOUND A BIGGER GATE: THE
+FIRMWARE IS NOT BUILDING BEACON FRAMES (round 132, attended):** PD20-ARMKEEP booted golden and
+was the running image (the upload line), but the arm/enable sampler (73.1 Hz, 79 s, 5777 rows)
+saw the slot arm bit set in **1 sample (0.017%)** while `state[0x60]` ran to **653** and the
+band-0 MAC was enabled 76.8% of the time (armed+enabled overlap: **0**). The arm store is the
+sub-3 **build path**'s only writer, so the build path ran ~once; the 653 increments were the
+**busy-skip path** (`u8[dispatch+0x5C0]==2 -> CA 0xBE294 + counter++`) - the macair lane's
+warning that `state[0x60]` is not a build/submit proof is now directly confirmed. **The
+campaign's 460-531 "build/submit passes" never happened as builds; the emission failure is
+upstream of the arm parity and the MAC TX engine, in the sub-3 build state.** PD20-ARMKEEP is
+retired as an emission fix (kept as a diagnostic base). Next: the busy flag `u8[R+0x5C0]` of the
+sub-3 dispatch record R (CA 0x409EA resolver, PKTRAM tables; the driver-known mctx is NOT R) and
+the build-failure reason (builder CA 0xA3A00 / enqueue CA 0xBFE54; log ids 0x370/0x11c/0x103).
+Two instrument fixes: the queue sampler now reads the aligned `+0xDFC` word (byte1), and the
+fire wrapper aborts unless the host wlan0 is verified in monitor mode (the ch6 0-frame capture
+this round had no positive control). Lane `opensource/docs/incoming/wifi-fw-arm-parity/REPORT.md`
+section 5; evidence `build/linux-kbuild/waves/round132-armparity-fire/`. Box: pair B, our image,
+AP up, wheel stopped, one module load; recovery READY; no flash/rmmod. Next fire is
+attended-only (human at the bench, recovery READY, UART capture running).
 
 **Current phase (2026-11-30 23:45) - THE SUBMIT CHAIN'S DEEPER CALLEES DECODED (round 131):** the
 CA 0xA6F14 submit is a SMAC-message + software-queue operation that **never writes a device

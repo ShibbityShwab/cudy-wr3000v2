@@ -9,7 +9,7 @@ over any older claim. Refresh this file instead of appending to it.
 > **Reading the ledger (the tail rule).** `mem-entries.md` is append-only and its dates are
 > clock-skewed; read the **last-appended** block for state. Never reorder or edit the ledger.
 
-## 1. State (verified; last ledger block 2026-11-30 23:45; ledger 1,280)
+## 1. State (verified; last ledger block 2026-12-01 00:30; ledger 1,281)
 
 - **Bench box.** pair B = our 6.18.60 image (bench image, not a release); pair A = stock 2.4.15.
   The AP line fires to a **golden boot** (page `0x86807fef`, `+8==2`) with the full 89-param
@@ -91,10 +91,11 @@ over any older claim. Refresh this file instead of appending to it.
 
 ## 2. Open items (ranked)
 
-1. **The emission gate** (blocks everything below): fire **PD20-ARMKEEP + the arm/enable
-   sampler** (attended) to decide whether the sub-3/sub-2 arm parity is the gate; if it is not,
-   decode the `CA 0xA6F14` submit chain's deeper callees (`CA 0xB0C50`, `CA 0xA3C4C`,
-   `CA 0xB9450`) and the MAC descriptor/queue programming against that sampler data.
+1. **The emission gate** (blocks everything below): **the sub-3 build state** - decode which
+   group the event-0x1F dispatch uses, read `u8[R+0x5C0]`/`u32[R+0x5C4]` of the dispatch record R
+   live (PKTRAM window), and find the build-failure reason (builder CA 0xA3A00's 600-B alloc /
+   the enqueue CA 0xBFE54; the log ids 0x370/0x11c/0x103). The arm parity / submit-chain decode is
+   done and documented (`wifi-fw-arm-parity/REPORT.md`).
 2. **The admission test** with a known-good 2.4 GHz client (`client-test.sh <mac>`), once a
    beacon is on air; the table is nominal, M2 stands.
 3. **Sustain the beacon**: PD10 proves the wheel re-arms, but the emission does not follow from
@@ -109,8 +110,11 @@ over any older claim. Refresh this file instead of appending to it.
 
 ```sh
 tools/session-brief.sh && tools/bench-link.sh && tools/recovery-card.sh && tools/uart-capture.sh start
-# round 130: PD20-ARMKEEP + the arm/enable sampler, capture-first (attended):
-bash build/bench-armparity-fire.sh --attended
+# the next fire = the build-state probe (R+0x5C0) - staged after the decode; the round-132
+# PD20 fire is retired (arm premise refuted):
+#   bash build/bench-armparity-fire.sh --attended   (PD20 diagnostic base only)
+# the working (non-beaconing) AP line:
+bash build/bench-f2m-fire.sh
 # the previous full AP line + F2r + F2m + F2c (the not-beaconing working boot):
 bash build/bench-f2m-fire.sh
 # a client test once a beacon is on air:
