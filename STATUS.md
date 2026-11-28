@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 10:15 +07
+**Updated:** 2026-12-01 10:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,17 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 10:45) - DECISIVE CONFOUND: THE CURRENT FIRE BASE LACKS THE PD10 WHEEL PATCHES (round 152):** PD13R
+(= PD4) and PD20-ARMKEEP (PD4 + arm nops) are missing ALL FOUR PD10 wheel-re-arm bytes (verified:
+S1 0x1F556 198a vs 6421; S2 0xC750 12d1 vs 00bf; S5a 0xC77E a0b1 vs 00bf; S5b 0xC784 11d0 vs 00bf).
+So the post-round-112 "every host lever exhausted, 0 frames" evidence (F2r/F2m/dp/cold-boot/PD20) was
+collected without the wheel patches the campaign had established were needed - the frozen sub-3
+counter with state[1]=2 and the callback's state[1]==3 gate is exactly the un-patched behaviour.
+NEXT (the corrected experiment): (a) re-fire on `fw_path=hi_wifi/FIRMWARE.PD10.bin` (on the box) with
+the samplers + capture-first - the clean wheel-patched baseline; (b) build PD20b = PD10 + the two
+arm-preserve nops; (c) confirm the wheel alternation under PD10 (state[0x60]/state[1]). Box pair B, AP
+up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 10:15) - THE "FIRMWARE STALL" FRAMING IS REFINED (round 151, UART re-read):** the
 driver's post-readbacks prove the firmware KEPT PROCESSING the AP-start H2D after the last D2H at
