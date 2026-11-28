@@ -1,7 +1,21 @@
-# Current truths (2026-11-17)
+# Current truths (2026-11-17) - snapshot, NOT the live state
 
-Curated summary. `STATUS.md` is the only live status page and wins over this file; the
-ledger is the long form and the newest dated entry wins. Physical invariants: `BENCH-FACTS.md`.
+> **Snapshot 2026-11-17; do not act on this file's state claims.** The live page is
+> [`STATUS.md`](STATUS.md) section 4. The authoritative newest evidence is the
+> **append-latest ledger block (2026-11-28 11:45-16:40)**: the ledger's tail dates are
+> clock-skewed, so read the tail by **append order**, not by date (the newest-dated entry is
+> 2026-11-29 20:00 and appears earlier in the file - this is the one exception to "the newest
+> dated entry wins", made because the tail dates are corrupted). Verification of the campaign's
+> claims, artifact hashes and KATs is
+> [`opensource/docs/incoming/audit/AUDIT.md`](opensource/docs/incoming/audit/AUDIT.md) - 44
+> campaign artifacts re-hashed with 0 mismatches and 9 lane KATs reproduced at their claimed
+> counts; the campaign record is
+> [`opensource/docs/incoming/campaign-summary/README.md`](opensource/docs/incoming/campaign-summary/README.md).
+> `BENCH-FACTS.md` remains the physical-invariant source of truth.
+
+Curated 2026-11-17 summary, kept as history. `STATUS.md` section 4 is the only live status page
+and wins over this file; the ledger tail is read by append order (see the banner). Physical
+invariants: [`BENCH-FACTS.md`](BENCH-FACTS.md).
 
 - **UART is READ-ONLY.** Router console output reaches the host with the swapped pins; the
   host-to-router TX path is dead (burnt resistor). Never transmit: no typing, no
