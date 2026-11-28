@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 00:00 +07
+**Updated:** 2026-12-02 00:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 00:30) - TWO DISTINCT SMAC/MAC ROUTES DECODED (round 157):** the SMAC mailbox post CA 0xBF3BC
+has exactly three callers - CA 0x7D2D0, CA 0xF4AA4 (admission-record-apply family) and CA 0xF5E74 (the
+beacon-update builder used by the sub-3 submit); the TX-descriptor fan-out consumers (0x73C80/
+0xE5BB4/0x55CD8) do NOT call the mailbox - they go through FUN_000E38DC/0xE3904/0xE3A50 -> FUN_00058E2C
+/ FUN_000A4FC8 / FUN_000BC524. So the beacon path and the generic TX drain are separate routes: (a) the
+beacon's SMAC command (0xF5E74 -> 0xBF3BC) and (b) the descriptor drain (the three consumers -> the MAC
+TX ring?). NEXT: the three SMAC commands' types + whether the beacon command is posted at burst time (a
+live mailbox counter/OAM log); the pair-A differential. Box pair B, AP up, one load (PD10 boot);
+recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-02 00:00) - THE TX HAND-OFF'S CONSUMERS ARE IDENTIFIED (round 156, host-only):** the 29-callback
 fan-out after the TX descriptor has exactly THREE installed consumers - G+0x80 = CA 0x73C80, G+0xC0
