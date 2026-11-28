@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 09:45 +07
+**Updated:** 2026-12-01 10:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 10:15) - THE "FIRMWARE STALL" FRAMING IS REFINED (round 151, UART re-read):** the
+driver's post-readbacks prove the firmware KEPT PROCESSING the AP-start H2D after the last D2H at
+t=46.17: band+0xDB8=0x64 (interval applied), mctx[0x0E]=1, band_start post state[1]=2 counter=1 at
+t=47.0. So the D2H posting stopping (64 frames total) is NOT proof of a firmware stall - it may be
+benign (boot-window RX/heartbeat traffic only). The round-147/148 stall hypothesis is UNPROVEN; the
+proven facts remain: the sub-3 build path never runs (round 132) and the AP-config worker prologue is
+clean (round 150). NEXT: the pair-A differential (does the stock's D2H stop after its AP start too?) and
+the wheel/event proof semantics (is node[+0x10] a free-running clock?). Box pair B, AP up, one load;
+recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 09:45) - THE AP-CONFIG WORKER'S PROLOGUE IS CLEAN (round 150):** CA 0x84DA4 validates
 the body pointers ([r2+4]/[r2] must be 0 -> error paths), clears VAP+0x64 bits 0/1/3/4, calls
