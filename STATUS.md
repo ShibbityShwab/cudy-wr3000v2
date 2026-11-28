@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 11:15 +07
+**Updated:** 2026-12-01 22:55 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 22:55) - THE CORRECTED PD10 FIRE: VALID MONITOR, 0 FRAMES; THE WHEEL STILL FREEZES AFTER THE
+START WINDOW (round 154, attended):** PD10 booted golden (verified on the box); the monitor check
+passed (type monitor, ch6) and the 90 s capture-first window saw **0 frames**; the arm sampler saw the
+arm bit in 1/5744 samples, enable==0xF 77.3%, BOTH=0, and `state[0x60]` stayed 672 after the ladder
+(frozen); the per-AC queue sampler caught **15 submits into queue 8** (max pending 1) - the submit
+path enqueues occasionally but nothing radiates. So PD10's wheel patches alone do not restore the
+wheel/emission (honest negative; the round-152 confound is closed). NEXT: why the wheel freezes even
+with S2/S5a/S5b nop'd (compare round 103's PD10 run +181/30 s vs this fire line's D2/F2r/F2c), then
+the PD20B arm test. Box pair B, AP up, one load (PD10 boot); recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 11:15) - THE CORRECTED EXPERIMENT IS BUILT AND STAGED (round 153):** PD20B-WHEELARM = PD10 +
 the two arm-preserve nops, sha256 `5cea926b…fe637f`, built and staged (fwpatch20/ + tftp/); the fire
