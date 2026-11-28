@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 03:45 +07
+**Updated:** 2026-12-01 04:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 04:15) - CORRECTION: THE DISPATCHER RECORDS ARE POPULATED (round 139, live):** the
+dispatcher record/node space is readable through the **ACP alias window** `BAR0 0x4D8000 +
+(CA-0x02000000)` (the D2H g4 id0 OAM frames arrive at node addresses in that 0x02xxxxxx alias
+range); CA 0x01001108 (the group7/type1 record base) holds `0x0F`/`0xFF` live (host 0x404E9108),
+while the PKTRAM 0x1D8000 window used in rounds 136/137 reads zero - so the earlier "node pool
+really empty" conclusion was a **window error, not a finding**. NEXT: read the sub-3 build state
+(R+0x5C0/R+0x5C4) through the ACP window - group7/type1 host `0x404E96C8` (R+0x5C0) and the
+group6/type3 table `0x40502BA8+0x684*k+0x5C0` - plus the node pool CA 0x010582B8 (host
+`0x405302B8`). Box pair B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 03:45) - SESSION CLOSE-OUT (context budget exhausted; NOT the work):** the
 round-132..137 chain proved (1) the sub-3 build path is NOT running (1/5777 arm samples vs
