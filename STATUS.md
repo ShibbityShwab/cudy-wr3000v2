@@ -1167,6 +1167,18 @@ the beacon-staging gate G2 (`ctx+0x4B0 != 0`) and the laptop's scan finds `bench
 (BSSID 02:00:68:69:35:01, the rates IE, the DS channel IE). The campaign's long-standing
 "no on-air beacon proof" question is CLOSED POSITIVE.
 
+**Round-38 facts (2026-11-29 04:00):** the bootpath lane's `smac_gate` read-only probe is
+BUILT (entry0/1 +0x40/0x44/0x48, the +0x114/115/116 bytes, the band0 MAC timing word; all via
+`hi5622_reg_read_ca`) and its baseline read on the two-cycle beacon boot matches the campaign's
+F1 probe exactly (`+0x40=0, +0x48=0x0201d1a8, +0x115=0x01`). **THE BOOTPATH TX-PRIME HYPOTHESIS
+IS REFUTED AT THE BENCH:** the corrected g0/id6 mgmt carrier posted THREE 152-B probe responses
+(cookies 3/4/5) while the gate read after was IDENTICAL (`+0x40` still 0, `+0x115` still 1) -
+the carrier consumes a provider slot but never touches the SMAC per-link gate. The R1b data
+prime (`data_tx_probe`) was refused rc -19 at the dp TX gate/peer decision (`peer_required=1`,
+no admitted peer). So the `+0x40` staging route is neither the mgmt carrier nor the un-admitted
+data path; the next targets are an ADMITTED peer + the CPU0 image's CA `0x9810A` caller-chain
+re-derivation.
+
 **Round-37 facts (2026-11-29 03:15):** the TX PRIME IS CONFIRMED FIRING - a 152-B probe
 response (subtype 0x05) posted via the corrected `g0 id6` carrier ("cfg80211: mgmt TX posted
 (subtype 0x05 len 152 ch 6 cookie 1 user 0x0000, corrected g0 id6 carrier)") - and the state4
