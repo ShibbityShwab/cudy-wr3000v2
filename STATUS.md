@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 00:30 +07
+**Updated:** 2026-12-02 01:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 01:00) - THE SMAC BEACON-STATE COMMANDS ARE IDENTIFIED (round 158, host-only):** the
+mailbox post CA 0xBF3BC's three call sites resolve to TWO sibling beacon-state builders - FUN_000F5E74
+(command word 0x40201) and FUN_000F4AA4 (0x40605), both carrying band (u8[ctx+1]) and interval 100;
+the third site (CA 0x7D2D0/0x7D718) is a thunk of F5E74. F5E74 also clears u8[ctx+0x125] on success.
+NEXT: confirm the sub-3 submit's caller chain into F5E74 and look for a live SMAC command counter/OAM log
+at burst time; the pair-A differential as the control. Box pair B, AP up, one load (PD10 boot); recovery
+READY; no flash/rmmod.
 
 **Current phase (2026-12-02 00:30) - TWO DISTINCT SMAC/MAC ROUTES DECODED (round 157):** the SMAC mailbox post CA 0xBF3BC
 has exactly three callers - CA 0x7D2D0, CA 0xF4AA4 (admission-record-apply family) and CA 0xF5E74 (the
