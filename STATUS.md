@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-28 23:55 +07
+**Updated:** 2026-11-29 00:20 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1159,47 +1159,45 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-28 23:55, SESSION CLOSED): the research is COMPLETE; the bench
-demonstration is blocked by the vendor's 2.5.24 firmware wall.**
+**Current phase (2026-11-29 00:20): THE DELIVERY PIPELINE IS PROVEN END-TO-END. The box now
+BOOTS OUR 6.18.60 IMAGE from pair B (SSH at 192.168.1.1, OpenWrt SNAPSHOT r0-27663a0
+hisilicon/luofu); pair A holds the 2.4.15 stock with MQTT 1883 + root telnet.**
 
-WHAT THIS SESSION ESTABLISHED (all committed; ledger 2026-11-28 23:15, 23:30, 23:55):
-- **THE STOCK REFERENCE IS PROVEN WORKING**: the vendor 5.10 stack on this box associates the
-  laptop client with the SAME `FIRMWARE.bin` and the SAME Hi5622 silicon (Cudy-1C73 WPA2,
-  `wpa_state=COMPLETED`, live RX/TX traffic). Our 6.18 stack with byte-exact stock CPU0 setup +
-  the MLME + the beacon + both pairs + the record still gets no ACK.
-- **THE ROOT CAUSE IS FOUND (the `wifi-boot-path` lane)**: the SMAC response builder's
-  `u8[entry+0x115]` gate is a **CPU0 TX handshake** - set at boot (CA `0xD3BF2`) and at staging
-  (CA `0x5308A`), **cleared on submit success by the indirect store at CA `0x531B0`** (missed by
-  the earlier census); `entry+0x40` is staged by the same CPU0 path (CA `0x9810A`). The vendor
-  host modules never touch the SMAC DTCM (negative census). So our `+0x40=0/+0x115=1` simply
-  means **no host frame was ever submitted**: the stock's probe response (raw HCC `g0/id6` mgmt
-  TX) is the first submission that opens the gate; our `mgmt_tx=0` boot never primed it.
-- **THE FIX (designed, staged)**: **the TX-prime** - after AP start transmit one mgmt frame (the
-  probe response) via the corrected `g0/id6` carrier (`mgmt_tx=1` + the channel-less fix), then
-  read-only verify `entry0+0x40 != 0` and `entry0+0x115 == 0`; plus the `0x02EA` mgmt filter
-  (incl. auth/assoc). Recipe: `opensource/docs/incoming/wifi-boot-path/FIRE-RECIPE.md`.
-- **THE VENDOR WALL (the blocker)**: the box is on stock **2.5.24** (the recovery.bin IS the
-  2.5.24 image), where EVERY campaign access route is patched: telnet 23 closed, the MQTT broker
-  1883 closed, no dropbear; the stock's own local-upgrade **rejects the 2.4.15 downgrade**
-  (anti-rollback / the "2.4.15 left a broken setup wizard" note in `BENCH-FACTS.md`). The TFTP
-  recovery works but re-flashes the stock. `bench-install.sh` needs telnet (a 2.4.15-era
-  transport) and the install script's telnet runner (an untracked helper) is absent from the tree.
-- **THE BROWSER AUTOMATION DID WORK**: headless Chrome (DevTools :9222) passed the stock's
-  first-boot wizard (admin password `Cudy-78424982!` set by this session), logged into LuCI, and
-  found/drove the vendor firmware page (`/cgi-bin/luci/admin/setup?active=autoupgrade`) - the
-  2.4.15 image attached and POSTed, then refused by the vendor's flash validation.
+HOW WE GOT HERE (this session; the full chain is ledger 2026-11-28 23:55 + 2026-11-29 00:20):
+- 2.5.24 closes the campaign's access tools (telnet/MQTT/ssh) and its own upgrade path
+  refuses the 2.4.15 downgrade.
+- **The unlock:** serve the 2.4.15 VENDOR image as `tftp/recovery.bin` (same hboot1tag
+  format; the recovery-card's 2.5.24 digest is only a pin) + reset-hold => the loader
+  flashes 2.4.15 => MQTT 1883 is open => `box-provision.sh --stage base --telnetd` gives
+  root telnet.
+- **The pair-A trick (the vendor's own OTA):** from the running 2.4.15 (pair B, bootflag=b),
+  `sysupgrade -n /tmp/sysupgrade.img` with the 2.4.15 image PRE-PLACED at that path writes
+  the INACTIVE PAIR A and switches `bootflag=a` (image_demux -> /upgrade = mtd16 jffs2;
+  hi_do_upgrade via /usr/bin/hi_ipc + /home/cmd/upgrade helpers). Pair B then FREE.
+- Wrote our image to pair B: `mtd write kernelb` (sha `1794a531...` = the expected KSLOT)
+  + `ubiformat /dev/mtd14 -y -f rootfs.ubi` (UBI_RC=0).
+- **The handover is ONE command:** `ln -sf /bin/fw_printenv /tmp/fw_setenv;
+  /tmp/fw_setenv bootflag b; echo 0x11 > /sys/devices/platform/sysenv/boot_reg; sync;
+  reboot -f` (RUNBOOK rule: no window for the vendor pair recorder; splitting the set from
+  the reboot reverts it and boots pair A).
+- Booted our image: `192.168.1.1`, SSH with `.omo-secrets/router_ed25519`, kernel 6.18.60.
 
-THE ONLY REMAINING ROUTE to the demo: get the box onto the **2.4.15 vulnerable build** (where the
-campaign's telnet/MQTT tools work) - not possible through the vendor's own upgrade path, so it
-needs a **physical/U-Boot-level flash** (a custom `recovery.bin` served over TFTP is a candidate
-BUT the loader validates the vendor image format and the 2.4.15 wizard is known-broken), or a
-future 2.5.24 access trick. Then: telnet -> `bench-install.sh` -> boot our stack -> the TX-prime
-fire -> the client association.
-
-BENCH STATE AT CLOSE: the stock 2.5.24 is UP (192.168.10.1, LuCI 200, the APs on air, the admin
-password set by this session); the recovery door is READY; the laptop client works; the box's
-pair A = stock 2.5.24. Backups: 124 MB under `~/BACKUPS/` (the root+submodule bundles + the
-artifacts tarball).
+THE TX-PRIME FIRE (the `wifi-boot-path` root cause: the SMAC's `+0x115` gate is a CPU0 TX
+handshake, cleared on submit; the stock's probe response is the prime) IS TEED UP:
+1. Deploy `/home/shibbityshwab/stockparity/artifacts/hi5622_wifi.stockparity.strip-debug.ko`
+   (7e0b1209, 498,464 B, loadable) over `/lib/modules/6.18.60/hi5622_wifi.ko`; deploy
+   `FIRMWARE.PD13R.bin` (`/home/shibbityshwab/admitpatch/`) to `/lib/firmware/hi_wifi/`.
+2. Load ONCE with the ap-mlme H2 line + `stock_parity=1 ap_mlme=1 mgmt_tx=1 mgmt_filter=1
+   rx_parse=2 allow_frames=64` (recipe chain: `wifi-ap-mlme/FIRE-RECIPE.md` H2-H4,
+   `wifi-state4/FIRE-RECIPE.md` H3/H3b, `wifi-stock-parity/FIRE-RECIPE.md`,
+   `wifi-boot-path/FIRE-RECIPE.md` R1).
+3. The state4 H3 golden boot ladder + the slot-zero write `0x407D0AEC = 0` + the hostapd
+   guard AP + the client. **Read `entry0+0x40 != 0` and `+0x115 == 0` after the probe
+   response (R1 pass) — that opens the ACK.**
+GAP before the fire: the OLD overlay carried `/root/bar0read3`, `/root/bar0write3`,
+`/root/apstart-guard.sh`; the new image's overlay is fresh. `bar0read3` survives at
+`tftp/bar0read3`; `bar0write3` + `apstart-guard.sh` are NOT on the host (only ever on the
+box) => rebuild/relocate them first.
 
 THE PUBLICATION TRACK remains parked per the owner.
 
