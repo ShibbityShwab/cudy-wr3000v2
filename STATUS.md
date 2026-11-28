@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 07:15 +07
+**Updated:** 2026-12-01 07:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 07:45) - THE D2H PATH GOES SILENT AT THE AP START (round 146, UART analysis):** the
+D2H DIRECT frames stop at t=46 s (all boot-time, incl. the 13 g4 id0 OAM log frames); from the AP
+start (t=47.0) to t=859 s only the console heartbeat appears. So (1) the macair M5 proof (a g2/id9
+receipt inside the per-slot dispatch block) was never seen - the sub-3 callback is not dispatched;
+(2) the "wheel node[+0x10] keeps advancing" may be a free-running counter, not a tick proof; (3) no
+OAM log frames for the post path, so the rejection id was never emitted. NEXT: confirm the D2H
+silence via rd_status consumed, decode the node/counter semantics, and run the pair-A working-boot
+differential (attended) to see whether the stock's D2H traffic continues after its AP start. Box
+pair B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 07:15) - THE EVENT-0x1F MESSAGE LAYOUT IS CONFIRMED (round 145):** byte 9 is not set by
 the publisher (24-B message: msg[6]=0x1F, msg[0xc]=2/3, msg[0xd]/[0xe]=band, msg[0xf]=state[8]), so
