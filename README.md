@@ -42,6 +42,12 @@ files). See [`PUBLISH.md`](PUBLISH.md).
 
 ## Current capability matrix (2026-11-28)
 
+> **Reading the ledger:** `mem-entries.md` is append-ordered but its *dates* are not monotonic
+> at the tail - the newest **appended** block (2026-11-28, the SMAC-boundary work) outranks the
+> numerically-later 2026-11-29 entries that describe the campaign's earlier close. The
+> campaign-summary and the audit explain both lines; `STATUS.md` section 4 has the final state.
+
+
 Hardware-proven means on this unit, on our 6.18 image; host-verified means built and verified
 host-side only (never flashed). Receipts are in the lane directories under
 `opensource/docs/incoming/` and the newest ledger entries.
@@ -49,14 +55,21 @@ host-side only (never flashed). Receipts are in the lane directories under
 | capability | state | receipt / remaining |
 | --- | --- | --- |
 | 6.18 kernel + Wi-Fi transport | **hardware-proven** | firmware upload+verify (928,920 B, diffs=0), CPU release, D2H gate, ETE SR/DR rings, full-duplex HCC |
-| 2.4 GHz AP, clean-room stack | **live on air** | AP-ENABLED and beaconing, clients hear it; persists across the session |
+| **F1: received frames reach the host** | **hardware-proven** | D2H `g1 id13` full-frame delivery (four frames, page golden) - the campaign's first gate, closed 2026-11-29 02:20 |
+| **RX delivery + our parser** | **hardware-proven** | `rx_parse` decodes and hands real client frames to `cfg80211_rx_mgmt` (the probe exchange at scale); the channel/unset-cache fix (`rx_chan_check`) is committed |
+| 2.4 GHz AP, clean-room stack | **live on air (per-boot variance)** | AP-ENABLED + beaconing verified by an **independent host observer**; the variance diagnosis + `beaconvar2g` are in `wifi-beacon-variance/` |
 | 802.11ax (Wi-Fi 6) | **live on air** | HE AP `cudy-ap-test-he`: HE Capabilities + HE Operation IEs, BSS Color 25; hostapd rebuilt with ax support |
-| 5 GHz RF | **programmed** | F2: mode 3 on band 1 + the exact ch36-64 RF image (R+0x3A8=0x01800060, R+0x3AC=0x03E6138A) |
-| 5 GHz beacon | **pending** | all per-band state present; the last gap is the band-1 MAC start arming (WAL key 0x0242) |
-| RX / live-client association | **open** | MAC receives but host frames=0; the vendor H2D trace is captured (586 messages / 18 families) and the F1-from-capture decode is in flight |
-| BA A-MPDU / rate control / AX advanced | **decoded, fail-closed** | BA skeleton `ba_enable=0` (bench-safe); rate_mode auto (corrected-C2 retry in flight); TWT/AX sends in flight; 5 GHz 160 MHz/DFS decode in flight |
+| 5 GHz RF + AP | **programmed + AP-ENABLED** | ch40 hostapd AP-ENABLED; the **beacon staging is now crossed** (the two-cycle fix: `entry+0x48` non-zero, the record present, the arm registers host-writable) - the on-air emission remains the SMAC's own descriptor fetch |
+| **Unicast admission record + address pairs** | **host-written, verified** | the 12-byte admission row (the hash-table bucket links to it), both SMAC address pairs (PD18-PAIRB), the role/band index - all live-verified; the client's **unicast auth admission** is the remaining SMAC-side gate |
+| BA A-MPDU / rate control / AX advanced | **decoded, fail-closed** | BA skeleton `ba_enable=0` (bench-safe); rate_mode auto; TWT/AX sends; 5 GHz 160 MHz/DFS decode - the durable `firepack/` |
 | images | **#1 flashed; #2/#3 host-verified** | #1 = self-contained `ae5e28bf` (flashed + validated); #2 = `8ba1ad22` (84/84); #3 = `4cd85b5d` 7,843,840 B (129/129, 3x reproducible, not flashed) |
 | upstream OpenWrt target | **host-only, not submitted** | target skeleton + kernel series + image build exist; Wi-Fi + switch drivers and the GPL request remain the blockers |
+
+**The campaign's final boundary (2026-11-28):** every host-reachable link is proven live; the
+remaining state on both bands lives inside the SMAC hard-MAC (the 2.4 unicast comparator, the
+5G descriptor fetch). The authoritative record is
+[`opensource/docs/incoming/campaign-summary/README.md`](opensource/docs/incoming/campaign-summary/README.md)
+with the claim audit in [`opensource/docs/incoming/audit/AUDIT.md`](opensource/docs/incoming/audit/AUDIT.md).
 2. **Upstream OpenWrt submission** ([`opensource/docs/TARGET-DESIGN.md`](opensource/docs/TARGET-DESIGN.md),
    [`ROADMAP-OPENWRT.md`](opensource/docs/ROADMAP-OPENWRT.md)): own target, clean-room drivers,
    accepted upstream. **Still not on track as a submission**: the concrete target/DTS/image design
