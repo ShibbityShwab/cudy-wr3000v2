@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 07:00 +07
+**Updated:** 2026-12-02 07:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,17 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 07:30) - THE EMISSION PICTURE IS NOW PRECISE (round 171, session close-out):** the SMAC-DTCM levers
+(+0x115=0, +0x116=0x64, +0xEE=1, +0x29=1) are VALIDATED and stay in the fire line: they unlock the
+build/submit path (per-AC queue 0.4-0.7% -> 64-75% filling) but the frames still never reach the air,
+so the gate is the drain/TX-engine/MAC route (flush CA 0xB9450 -> 0x91BB4 -> 0xB8820 -> TX scheduler
+CA 0xB8528 -> descriptor 0xBF128/0xB7208 -> fan-out consumers -> MAC TX/RF; the two other fan-out
+consumers contain no device literals in their first 90 instructions, so a deeper walk is needed). The
+decisive next step is the **pair-A (stock) differential** on the same read set (per-AC queue occupancy,
+entry+0x29/+0x115/+0x116/+0x48, D2H traffic, MAC TX registers) - the handover documents the pair-A
+procedure. Instruments staged: bar0write3min (no-libc writer) and the fire wrapper (--fw/--levers/
+--ctx29). Box pair B, AP up, one load (PD10 + levers + ctx29); recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-02 07:00) - ALL FOUR SMAC-DTCM GATES OPEN, QUEUE 64.5%, STILL NO AIR (round 170, attended):** the ctx29
 fire applied F1/F2 + entry+0x29=1 (all VERIFY OK; readback 0x00000100) on top of the round-168 levers.
