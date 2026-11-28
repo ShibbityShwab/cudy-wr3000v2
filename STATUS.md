@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 05:00 +07
+**Updated:** 2026-12-02 05:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 05:30) - THE NO-LIBC WRITER WORKS ON THE BOX (round 167):** new tracked `bar0write_min.c` (freestanding
+raw-syscall, -mgeneral-regs-only -> no FP/NEON) builds to a 2,432 B static binary and RUNS on the box
+(the hard-float/NEON bar0write3 SIGILLed); verified "refused" (exit 3) on an out-of-viewport address
+and usage (exit 2) on bad args; staged tftp/bar0write3min and the fire scripts now use it. NEXT: re-run
+the attended lever fire (--attended --fw FIRMWARE.PD10.bin --levers) so the F1/F2 SMAC-DTCM writes
+actually execute with readbacks. Box pair B, AP up, one load (PD10 boot); recovery READY; no
+flash/rmmod.
 
 **Current phase (2026-12-02 05:00) - THE LEVER FIRE RAN BUT THE WRITES DID NOT EXECUTE (round 166):** bar0write3 SIGILLs on the box
 (hard-float/NEON build vs the A9/userland; the working bar0read3 has no FP/SIMD attrs), so the
