@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 00:30 +07
+**Updated:** 2026-12-01 01:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,20 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 01:15) - THE EVENT PATH IS STALLED ABOVE THE BUILD (round 133, host-only + live
+reads):** the sub-3 dispatch-record resolver is decoded (CA 0x409EA -> FUN_000408F8: node pool CA
+0x010582B8, record tables PKTRAM, group 6/7/8, the qualifying records at CA 0x0102ABA8/stride
+0x684 and CA 0x01001108/stride 0x654; R+0x5C0 = the build state). Live on the round-132 PD20 boot:
+those records read all-zero (window valid), **the wheel keeps ticking (state[8] 2->3->4, node
+advancing) while `state[0x60]` is frozen at 653 and the arm bit stays 0** - after the fire the
+sub-3 handler does not run, and each unhandled tick burns the `state[7]` budget. So the break is at
+the event-post/dispatch + build-state layer, not the MAC and not the arm parity. Next: the
+dispatcher node pool/queue (CA 0x010582B8 / RAM 0x18083C) and the firmware log (g4 id0 OAM / D2H
+catalogue) for the post-rejection ids 0x643/0x17f and the build-return ids 0x370/0x11c/0x103; then
+read R+0x5C0 once R's table is identified from a live message. Lane
+`opensource/docs/incoming/wifi-fw-arm-parity/REPORT.md` section 6. Box: pair B, our image, AP up,
+wheel stopped (state8=4), one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 00:30) - THE FIRED ARM TEST REFUTED ITS PREMISE AND FOUND A BIGGER GATE: THE
 FIRMWARE IS NOT BUILDING BEACON FRAMES (round 132, attended):** PD20-ARMKEEP booted golden and
