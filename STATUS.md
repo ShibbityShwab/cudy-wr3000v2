@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 01:40 +07
+**Updated:** 2026-11-30 02:10 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1177,6 +1177,14 @@ correct). The real 16-slot PKTRAM admission table is **fully nominal** on the cu
 exonerated; M2 (the hard MAC comparator) stands**. Also fixed this round: the TFTP door was
 serving the stale 2.4.15 image - the 2.5.24 recovery image is armed and the card PASSES. The
 M1/M2 falsifier still needs the client's auth in flight = a human-attended fire.
+
+**Round 87 (2026-11-30 02:10, host-only):** provenance and the copy are settled - the driver
+pokes `gate3e9=2` for the second set_mac post and restores 0, so the live 0 is not a skipped
+branch (its own readback shows the record built), and the 0x0065 worker's MAC copy is correct at
+`mctx+0x494` (`0x407D1BEC` = the BSSID; the old `vap+0x494` P14 was mis-addressed). The driver's
+dmesg probe lines (`fw_mac=06:05…`, `ctx494=0`, chain idx0 word1=0) are **mis-addressed** - trust
+`bar0read3`, not them. The next fire gains a precondition: capture the client's unicast auth
+**on air** with a second observer before concluding anything from box-side silence.
 
 **Rounds 49-73 (2026-11-29, THE BENCH BREAKTHROUGHS - the goal extended to 150 rounds):**
 1. **THE BEACON IS ON AIR FROM OUR STACK** - the F2c fire (clearing the wheel gate `state[0xb]` at
