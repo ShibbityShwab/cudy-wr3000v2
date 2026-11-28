@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 05:45 +07
+**Updated:** 2026-12-01 06:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,13 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 06:15) - THE DISPATCHER QUEUE PRIMITIVE IS IDENTIFIED (round 143, host-only):**
+`FUN_001024ce(q,index) = index*0xE4 + *(q+8)`, bounded by the depth `u32[*(q+4)+8]`; the queue object
+has +4 = depth/provider, +8 = record-array base, records 0xE4 bytes. This is the structure CA 0x102760's
+list calls use, so the event record array can now be located and sampled live. NEXT: locate the
+event-0x1F queue object and read its head/consumer live, then the pair-A working-boot differential.
+Box pair B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 05:45) - THE DISPATCHER BLOCK IS STATIC AND THE SMAC MAILBOX IS HOST-UNREADABLE (round 142, live):**
 the control block (11 words) and state[0x60]=0x28D are identical 5 s apart; 0x400360xx reads
