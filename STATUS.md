@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 04:45 +07
+**Updated:** 2026-12-01 05:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,15 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 05:15) - THE DISPATCHER NODE/RECORD STRUCTURE IS STATIC WHILE THE WHEEL TICKS (round 141, live):**
+pool head host 0x405302B8 = {0x01058CB8, 0x00060001}; the node at CA 0x01058CB8 = {next 0x01059438,
+0x0a060201}; identical at T1/T2 5 s apart while the wheel node advances and state[0x60] stays
+0x28D. The 0x01058xxx area is a static node/record table (D2H frames use the 0x01003xxx nodes);
+the transient event queue heads in the control block at 0x40838800 (+0x10=1, +0x14=0x13, +0x18=4,
++0x1C=perlink, +0x30=band1) are the next thing to sample twice. NEXT: the producer/consumer words
+across samples + the pair-A working-boot differential (attended). Box pair B, AP up, one load;
+recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 04:45) - THE DISPATCHER STRUCTURES EXIST AND ARE INITIALIZED (round 140, live):** the
 node pool is populated (pool[0] at host 0x405302B8 = {next = CA 0x01058CB8, 0x00060001}); the
