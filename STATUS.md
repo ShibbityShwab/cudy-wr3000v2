@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 01:15 +07
+**Updated:** 2026-12-01 01:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,8 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 01:45) - THE SMAC DISPATCHER IS INSTALLED; THE STALL IS AT THE POST/NODE LAYER (round 134, live reads):** the wheel mailbox callbacks (`0x407D0AE4=0x461B7`, `0x407D0AE8=0x467D9`) match the macair lane's expected installs, and the RAM dispatch table holds CA `0xB208D` (`0x40838844`); the dispatcher node pool probe (CA `0x010582B8` via PKTRAM) reads zero while the wheel keeps advancing (node `0x64cb3`, `state[8]` cycling) and `state[0x60]` stays 653. So the stalled-event path is the POST/NODE validation (CA `0x102760` -> CA `0x409EA`) or the dispatcher queue consumer, not a missing callback. Next: verify the node-pool host window (the dispatcher pointers CA `0x180814`/`0x18083C` read 0x13/0), re-read the pool at its verified alias, and get the firmware log ids (`0x643`/`0x17f` post-rejection, `0x370`/`0x11c`/`0x103` build-return). Lane `opensource/docs/incoming/wifi-fw-arm-parity/REPORT.md` section 6; box pair B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 01:15) - THE EVENT PATH IS STALLED ABOVE THE BUILD (round 133, host-only + live
 reads):** the sub-3 dispatch-record resolver is decoded (CA 0x409EA -> FUN_000408F8: node pool CA
