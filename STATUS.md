@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 03:10 +07
+**Updated:** 2026-11-30 03:40 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1198,6 +1198,8 @@ the box received **none** of it, but it also never heard that station's scan pro
 delivering another device's probe), so the **client-side TX is unverified and the admission
 test is confounded** - the air-validity precondition did its job. Next: a known-good client
 (phone) during the burst, with the box required to log its probe request first.
+
+**Round 90 (2026-11-30 03:40):** round-89's client-side test was partly invalid - NM had `wlan0` on the phone hotspot (5 GHz ch 40) for some of it. Released from NM and re-tested on ch 6: the host's 2.4 GHz probes still never reach the box (while a neighbour's probe did), so the client-side 2.4 GHz TX is unverified and the admission test stays confounded. **The next fire needs a known-good 2.4 GHz client (phone or second laptop).**
 
 **Rounds 49-73 (2026-11-29, THE BENCH BREAKTHROUGHS - the goal extended to 150 rounds):**
 1. **THE BEACON IS ON AIR FROM OUR STACK** - the F2c fire (clearing the wheel gate `state[0xb]` at
