@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 02:15 +07
+**Updated:** 2026-12-01 02:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,8 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 02:45) - THE NODE POOL IS REALLY EMPTY ON THIS BOOT (round 136):** the PKTRAM mapping is verified correct (the D2H node CA 0x01060440 reads 0x02048C8C through the same window), so the dispatcher node pool at CA 0x010582B8 reading all-zero means no event nodes populate it - consistent with every event-0x1F post being rejected at the node validation. The differential is a working boot (stock pair A or a round-89-style emitting boot): read CA 0x010582B8 + the dispatcher block + the g4 id0 log there. The wheel keeps advancing with state[0x60] frozen at 653. Box pair B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 02:15) - THE RAM DISPATCHER CONTROL BLOCK IS POPULATED (round 135, live):** CA 0x180800 (host 0x40838800) holds both bands' objects (perlink 0x00174BF0, band-1 0x00175A18) and two code entries (CA 0xB208D, CA 0xB2079) - the dispatcher's per-band table exists; the node-pool probe (CA 0x010582B8 via the PKTRAM 0x1D8000 window) still reads zero, so the node-pool host alias must be settled before the post-rejection cause (ids 0x643/0x17f) can be read. The wheel keeps advancing while state[0x60] stays 653. Next: the node-pool alias / the dispatcher's own pool pointer, then the firmware log. Box pair B, AP up, one load; recovery READY; no flash/rmmod.
 
