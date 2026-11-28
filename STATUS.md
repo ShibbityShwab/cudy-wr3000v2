@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 23:30 +07
+**Updated:** 2026-12-02 00:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 00:00) - THE TX HAND-OFF'S CONSUMERS ARE IDENTIFIED (round 156, host-only):** the 29-callback
+fan-out after the TX descriptor has exactly THREE installed consumers - G+0x80 = CA 0x73C80, G+0xC0
+= CA 0xE5BB4, G+0xC4 = CA 0x55CD8 (from the boot initializer CA 0x5B424); 0xE5BB4 opens into the SMAC
+message-processor cluster (FUN_000E05D8/0xE38DC), i.e. the descriptor is handed to the SMAC side -
+the hardware-facing path. NEXT: walk 0xE5BB4 -> 0xE05D8 -> 0xE38DC to the SMAC mailbox post (the
+0x40036xxx doorbell) and its message type; a live SMAC post counter/OAM log; the pair-A differential as
+the control. Box pair B, AP up, one load (PD10 boot); recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 23:30) - THE QUEUE HOLDS THE FRAMES: THE GATE IS THE DRAIN/MAC TX PATH (round 155):** the
 start-window timeline reconciles the old counter deltas (the wheel runs during the post-AP-start burst,
