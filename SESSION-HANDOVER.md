@@ -9,7 +9,7 @@ over any older claim. Refresh this file instead of appending to it.
 > **Reading the ledger (the tail rule).** `mem-entries.md` is append-only and its dates are
 > clock-skewed; read the **last-appended** block for state. Never reorder or edit the ledger.
 
-## 1. State (verified; last ledger block 2026-12-02 01:30; ledger 1,308)
+## 1. State (verified; last ledger block 2026-12-02 02:00; ledger 1,309)
 
 - **Bench box.** pair B = our 6.18.60 image (bench image, not a release); pair A = stock 2.4.15.
   The AP line fires to a **golden boot** (page `0x86807fef`, `+8==2`) with the full 89-param

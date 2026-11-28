@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 01:30 +07
+**Updated:** 2026-12-02 02:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 02:00) - THE SMAC NEVER ACKS THE BEACON-STATE COMMAND (round 160, live + decode):** the post's
+completion ack word [perlink+0xC04] (host 0x4082D7F4) = **0** on the failing boot; FUN_000BF3BC returns
+success only when that word becomes 1, so the beacon-update command is rung but the SMAC core never
+completes it - matching the submit flag perlink+0x125=1. The mailbox post's failure modes are decoded
+(invalid msg, no channel >7, timer-arm fail, doorbell fail, completion-wait log 0xff) and the channel
+object base is DAT_000BF4E4 = CA 0x171F00 (host 0x40829F00, +ch*0x70). NEXT: read the channel object
+live; decode the SMAC-side dispatcher/processor for the beacon command (type 1 / word 0x40201, the SMAC
+RAM dispatch table CA 0x18083C); the pair-A differential (stock ack word = 1 while beaconing). Box pair
+B, AP up, one load (PD10 boot); recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-02 01:30) - THE M4 SUBMIT FLAG IS SET: THE BEACON-STATE SMAC POST DID NOT DELIVER (round 159, live):** perlink
 0x00174BF0+0x125 = **1** (host 0x4082CD14 word 0x00000100); per FUN_000F5E74 the flag is cleared
