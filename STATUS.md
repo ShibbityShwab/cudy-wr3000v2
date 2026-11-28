@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 02:40 +07
+**Updated:** 2026-11-30 03:10 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1190,6 +1190,14 @@ dmesg probe lines (`fw_mac=06:05…`, `ctx494=0`, chain idx0 word1=0) are **mis-
 address is `0x40865A40` (`CA 0x001ADA40 + 0x406B8000`, live `0x0003` = slots 0+1); the published
 `0x40863A40` reads 0 and drifts. Corrected in the fire recipe. The laptop-side observer
 (`wifi-class-route/tools/auth-sniff.py`) is staged for the next stimulus.
+
+**Round 89 (attended bench, 2026-11-30 03:10):** the AP line fires clean on fresh boots, and the
+beacon is a **start burst** (~9 s, 89 frames) that stops at `state7=4`; F2 (`+0x8C4=0x9000`) and
+F2b's arm bit do not sustain it. A station racing the burst found the BSS and sent the AUTH 3x -
+the box received **none** of it, but it also never heard that station's scan probes (while
+delivering another device's probe), so the **client-side TX is unverified and the admission
+test is confounded** - the air-validity precondition did its job. Next: a known-good client
+(phone) during the burst, with the box required to log its probe request first.
 
 **Rounds 49-73 (2026-11-29, THE BENCH BREAKTHROUGHS - the goal extended to 150 rounds):**
 1. **THE BEACON IS ON AIR FROM OUR STACK** - the F2c fire (clearing the wheel gate `state[0xb]` at
