@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 23:05 +07
+**Updated:** 2026-11-30 23:50 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,24 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-30 23:45) - THE SUBMIT CHAIN'S DEEPER CALLEES DECODED (round 131):** the
+CA 0xA6F14 submit is a SMAC-message + software-queue operation that **never writes a device
+register**: CA 0xB0C50 = the SMAC event-bitmap dispatch (band callback `[bandobj+0xCA0]`), CA
+0xA3C4C = a per-slot object update, CA 0xB9450 = the 10-per-AC-queue flush (kick CA 0x91BB4 until
+CA 0x77324 says empty; the kick chain 0x91BB4 -> 0xB8820 -> 0xB8528 is the TX scheduler), tail CA
+0xB20EC (internal message 9). So the campaign's 460-531 `state[0x60]` sub-3 passes cannot
+distinguish "handed to the MAC" from "lost in the firmware queue". **New read-only probe:** the
+flush's per-AC pending bytes at `0x40000000+bandobj+0x6B8000+0xDFD+0x14*i` (i=0..9);
+`build/q-sample.sh` samples them (the box script derives the live bandobj from `smac_gate`), and
+the staged PD20 fire now runs it alongside the arm/enable sampler. All-zero during a running wheel
+=> the frame dies before any per-AC queue (deeper than the MAC); nonzero => the flush/drain or the
+MAC TX engine is the gate. **Start-burst model [I]:** the only armed+enabled window is the AP-start
+path before the wheel's first sub-3 tick, so the per-boot burst length = the wheel phase at the AP
+start (round-89's ~9 s burst vs 0 frames); PD20-ARMKEEP keeps the arm across the sub-2 start,
+which should emit after the first full cycle. Lane `opensource/docs/incoming/wifi-fw-arm-parity/`
+(README + the new REPORT.md; KAT 58/58). The fire is attended-only: human at the bench, recovery
+READY, UART capture running.
 
 **Current phase (2026-11-30 23:00) - THE ARM-PARITY HYPOTHESIS + THE CANDIDATE PATCH (round 130,
 host-only decode + a read-only live probe):** the wheel's two halves are self-cancelling on the

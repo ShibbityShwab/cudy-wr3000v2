@@ -9,7 +9,7 @@ over any older claim. Refresh this file instead of appending to it.
 > **Reading the ledger (the tail rule).** `mem-entries.md` is append-only and its dates are
 > clock-skewed; read the **last-appended** block for state. Never reorder or edit the ledger.
 
-## 1. State (verified; last ledger block 2026-11-30 23:00; ledger 1,279)
+## 1. State (verified; last ledger block 2026-11-30 23:45; ledger 1,280)
 
 - **Bench box.** pair B = our 6.18.60 image (bench image, not a release); pair A = stock 2.4.15.
   The AP line fires to a **golden boot** (page `0x86807fef`, `+8==2`) with the full 89-param
@@ -61,8 +61,10 @@ over any older claim. Refresh this file instead of appending to it.
   MAC and **clears exactly those two words** (CA `0x4B028/0x4B03E`, verified in the Ghidra
   decompile). A base-firmware boot therefore never has armed+enabled at a TBTT. The candidate
   patch **PD20-ARMKEEP** (PD4 + 6 bytes: nop those two stores; sha `6e9c544c…536b53`) is built,
-  KAT-verified (46/46) and staged in `tftp/`; the attended fire is `build/bench-armparity-fire.sh
-  --attended` with the new arm/enable sampler. The live post-fire read also found the probe gap:
+  KAT-verified (58/58) and staged in `tftp/`; the attended fire is `build/bench-armparity-fire.sh
+  --attended` with the arm/enable sampler **and the per-AC queue sampler** (round 131: the submit
+  chain's deeper callees decoded - CA 0xB0C50 dispatch, CA 0xA3C4C per-slot update, CA 0xB9450 the
+  10-queue flush; the flush's per-AC pending bytes at `bandobj+0xDFD+0x14*i` are the new probe). The live post-fire read also found the probe gap:
   band-0 MAC enable `0x404C0214 = 0` (the AP is band 0) while every fire sampled the band-1 word
   `0x404C4220 = 0x1039`. Lane: `opensource/docs/incoming/wifi-fw-arm-parity/`.
 
