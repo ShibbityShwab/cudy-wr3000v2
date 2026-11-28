@@ -54,6 +54,27 @@ over any older claim. Refresh this file instead of appending to it.
 - **Repo.** root `ddfdcd3`; `opensource` submodule at its latest round commit; tree clean;
   `tools/check-repo.sh` PASS.
 
+## 1b. The stock reference (2026-11-30, the pair-A expedition)
+
+- The stock 2.4.15 was booted (selector `next_pair=a`), accessed as **root over its MQTT
+  channel** (the campaign's CVE chain, output via `/www` + HTTP), read with the campaign's
+  CI-built `barsnap.ko` (md5 `c5229f0b...`) and the stock's own `/sbin/devmem`, and restored
+  to pair B (`bootflag=b` + `0x11`, verified).
+- **Every comparable MAC register matches ours** (the stock beacons with these values):
+  mask `0x403FA0E8 = 0xC6000002` (bit31 SET - the mask is not the gate), mode words
+  `0xF3BD027B/0x00000002`, MAC enable `0x404C4220 = 0x1039`, RX-mode `0x403FC054 = 0x14000809`,
+  rxctx `0x403FC004 = 0x01066A60`, the real timing `0x4004C8C4 = 0x4652D013`; the chain pairs
+  differ only by BSSID. The one difference (the arm word `0x4C0014`: stock 0, ours
+  `0x10290D5C`) is NOT an enable (the stock beacons with 0).
+- The stock's firmware is the vendor base `7fc87e20...` (the campaign's PD4). Our line + that
+  base firmware reaches a golden page but **C2 times out** - the vendor firmware does not
+  complete our clean-room driver's boot ladder (the research PD patches are required for our
+  stack), so the base firmware cannot A/B the emission with our driver.
+- **The differential is therefore in our stack's firmware/driver interaction, not the compared
+  registers.** CAVEAT: the round-89 module artifact (which DID emit) was overwritten by later
+  builds in `~/stockparity/artifacts`; it is not preserved, so an artifact bisect is not
+  possible without reconstructing that driver source.
+
 ## 2. Open items (ranked)
 
 1. **The emission gate** (blocks everything below): decode the MAC TX enable/RF path - the
