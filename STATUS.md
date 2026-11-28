@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 00:20 +07
+**Updated:** 2026-11-30 00:20 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1186,7 +1186,11 @@ the beacon-staging gate G2 (`ctx+0x4B0 != 0`) and the laptop's scan finds `bench
    reference. The host-posted mgmt frames are well-formed and posted (the carrier's `band==dst`
    constraint satisfied) but do not RADIATE (only the firmware-built beacon does) - the firmware's
    frame-submission path for host posts is the parallel last question.
-6. **THE F2/F2b/F2c WRITE LEVERS EXIST** (`mac_timing` +0x8C4 = 0x9000 verified; `tbtt_arm`
+6. **THE CHAIN2 FIRE (round 77)**: the second chain base (ctx+0x2A4 = device `0x40044000`, host phys
+   `0x403FC000`) is ALL ZEROS and the host write is LOST (readback 0) - not host-writable via the
+   direct map; the next approaches are the vendor's radio-init/self-address message (the H2D
+   census), the SMAC's own chain init, or the first chain's pair-B semantics.
+7. **THE F2/F2b/F2c WRITE LEVERS EXIST** (`mac_timing` +0x8C4 = 0x9000 verified; `tbtt_arm`
    0x10290d5c->0x10290d7c; `wheel_arm` state[0xb]=0; `mode_words` (0xffffffff is hardware-masked to
    0xf3ff03ff) - all RAM/register-only, restored by a reboot.
 
