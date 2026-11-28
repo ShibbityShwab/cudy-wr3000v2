@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 05:30 +07
+**Updated:** 2026-12-02 06:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,17 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 06:00) - THE F1/F2 SMAC-DTCM GATES ARE OPEN; THE QUEUE FILLS 74.7%, STILL NO AIR (round 168, attended):** the
+working no-libc writer applied the wifi-smac-rev F1/F2 bytes with VERIFY OK (entry+0x115 1->0,
+entry+0x116 0x19->0x64, bandctx+0xEE 0->1). Result: the per-AC queue sampler jumped from 0.4-0.7% to
+**2682/3590 rows (74.7%) nonzero pending** (all q8) - the beacon build/submit path is UNLOCKED - but
+the valid ch6 monitor still sees **0 frames**. So the SMAC-DTCM gates were upstream of the build; the
+remaining emission gate is definitively downstream: the drain (CA 0xB9450 -> 0x91BB4 -> 0xB8820 -> TX
+scheduler 0xB8528 -> descriptor 0xBF128/0xB7208) and the MAC TX engine/RF (goal's ranked front 2),
+plus possibly the SMAC ctx[0x29] frame context (live 0, not written). NEXT: the drain/MAC TX decode and
+the next lever fire (ctx[0x29] + the TX-ring state). Box pair B, AP up, one load (PD10 + levers);
+recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-02 05:30) - THE NO-LIBC WRITER WORKS ON THE BOX (round 167):** new tracked `bar0write_min.c` (freestanding
 raw-syscall, -mgeneral-regs-only -> no FP/NEON) builds to a 2,432 B static binary and RUNS on the box
