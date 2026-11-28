@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 14:55 +07
+**Updated:** 2026-11-28 13:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,31 +1158,34 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-29 14:55): every host-side piece of the AP path is proven live;
-ONE firmware-internal conflict remains: the unicast-admission record apply vs the beacon.**
+**Current phase (2026-11-28 13:00): the Wi-Fi RE frontier is CLOSED at the instruction level on
+both bands; the remaining work is the publication/upstream track (owner-gated) and the docs.**
 
-THE PROVEN PIECES (all live, all golden/mask-clean):
-1. THE F1 CLOSED - the received frames reach the host (D2H g1 id13).
-2. THE MANAGEMENT PATH - the probe exchange at scale + the corrected g0 id6 TX carrier.
-3. THE UNICAST ADMISSION RECORD - written from the HOST with no firmware patch:
-   the double-set_mac route (module f2d277e9, set_mac_twice=1: the first set_mac for the
-   chain-A + u8[mctx+0x3E9]=2 + the second set_mac for the admission record + the restore)
-   + the role write (0x4082CBF0 = the per-link role byte = 1) + the band-0 chain-A write
-   (0x403FA0EC/F0 = 0x00000200/0x68693501). The rows: +4..5 = 0x0200000B, the MAC 00 02 01
-   35 69 68. The record persists after the mode restore.
-4. THE AP START is reliable (tools/apstart-guard.sh: wpad stop -> wlan0 -> C2 -> one hostapd)
-   and the beacon emits on the body6=0 configurations (the R1 fire).
+THE WI-FI RESULT (all committed; the campaign summary in
+`opensource/docs/incoming/campaign-summary/README.md`):
+- PROVEN LIVE: the F1 (the received frames reach the host), the full management path (probes
+  delivered by our own parser, `cfg80211_rx_mgmt`), the corrected g0 id6 TX carrier, the 2.4
+  beacon on air (an independent host scan), the unicast admission record (`0x02000009`) written
+  from the host with no firmware patch, both SMAC address pairs (`0x00000200/0x68693501`)
+  programmed by the firmware (PD18), the class stamp, the band index - all golden/mask-clean.
+- THE TWO BOUNDARIES (both SMAC-internal): (a) the 2.4 unicast auth - the mode/status word
+  `+0x50` = `0xF3BD027B` and its accept-all write is HARDWARE-MASKED (`0xFFFFFFFF` ->
+  `0xF3FF03FF`), so the client's auth is never admitted; (b) the 5G emission - the beacon
+  staging (`entry+0x48 = 0`) is skipped at a 0x0065-worker gate EARLIER than the allocation
+  hooks (the PD19 armed cave reported 0/0 = unreached).
+- THE LESSONS + TOOLING are codified: `TOOLING.md` (Ghidra headless = the 36 s firmware
+  decompiler dump; rizin; the lane tools) is now a START-OF-SESSION read.
 
-THE CONFLICT (measured, 2 boots): the admission-record apply (CA 0xF4744) suppresses the
-beacon. Every configuration tested: body6=0 (the beacon, no record); the host record route
-(the record, no beacon); PD10 + the record + the chain-A (the record, no beacon). The
-firmware patches that tried to reconcile them (PD13/PD15/PD16) broke the boot/H2D because
-they touch the create/set_mac path that executes during boot. The recordapply lane is decoding
-the 0xF4744 side effects for a boot-safe fix or, preferred, a HOST-SIDE compensation (the
-pattern that has worked: the role and chain-A writes).
-5. **5G: the hardware boundary.** **Feature rungs:** the firepack (verify 18/18).
-6. **Owner decisions still open:** MAINTAINERS/DCO identity, the curated sync, the history
-   purge, the upstream submission, the attended v4 target boot.
+THE REMAINING WORK (not Wi-Fi RE):
+1. **The publication/upstream** (owner-gated): the curated sync (prepared, `SYNC-PLAN.md`; needs
+   a settled source tree + the owner's go + the push) and the upstream v2 form (the fold
+   pipeline decision + the acceptance set + one attended boot + the owner's posting).
+2. **The owner decisions**: MAINTAINERS/DCO identity, the sync go, the history purge, the
+   posting, the attended v4 target boot.
+3. **Docs**: this STATUS + the ledger are current; the campaign summary is the authoritative
+   record.
+4. **Optional completeness**: decode the 5G worker's earlier gates (why the staging skips before
+   G4/G5) purely to close the RE record - it does not change the hardware boundary.
 
 ## 5. Reading the console (read-only)
 
