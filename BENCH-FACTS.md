@@ -228,3 +228,18 @@ Rules (updated):
   always `sha256sum` after the transfer (the 2026-11-28 trace moved the v2 sampler and the
   logs this way, byte-exact).
 
+## The soft cycle (SSH reboot) - added 2026-11-28
+
+A **soft power-cycle** is available and proven: `tools/rsh.sh 'sync; sync; reboot -f'` takes the
+box down and it returns to a fresh boot in ~30 s (the forced syscall is needed - the stock's
+graceful `reboot` is blocked by the vendor init; the double `sync` protects the overlay). This
+replaces the physical power-cycle for **routine firmware-variant test cycles**.
+
+It is **not** a replacement for the physical recovery door:
+- The recovery from a failed boot is still physical (power-off + RESET + TFTP,
+  `tools/recovery-card.sh`) - a human must still be at the bench for any fire in which a boot
+  could fail (the repo rule: no human = no fire).
+- If the box does not ping back within ~3 minutes, treat it as needing the physical recovery
+  and do not keep waiting.
+- The boot's stock Wi-Fi (the vendor modules) comes up as usual; the fire still stops `wpad`
+  first (`tools/apstart-guard.sh`).

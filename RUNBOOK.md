@@ -303,3 +303,7 @@ commit. A session that changes a live doc without an entry is incomplete.
   the vendor modules.
 - Never flash a WR3000 v1 image.
 - Never commit credentials or vendor binaries; tracked text carries placeholders only.
+
+## The soft cycle
+
+See `BENCH-FACTS.md` "The soft cycle" - `tools/rsh.sh 'sync; sync; reboot -f'` gives a fresh boot in ~30 s; the physical recovery door is still required (human at the bench).
