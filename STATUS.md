@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 06:00 +07
+**Updated:** 2026-12-02 06:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 06:30) - THE ctx[0x29] FRAME-CONTEXT LEVER IS STAGED (round 169):** post-lever live: the SMAC entry
+ctx[0x29] is still 0 (not touched by F1/F2), band0 MAC enable 0, q8 area shows 1, state[0x60]=0x1e8
+frozen, uptime 139 s. The next attended fire adds entry+0x29 = 1 (host 0x401D64A9, the FUN_00006148
+beacon-builder gate) behind `--ctx29` with a readback - the direct test of whether opening the SMAC
+frame context makes the staged descriptor transmit. Command: `bash build/bench-armparity-fire.sh
+--attended --fw FIRMWARE.PD10.bin --levers --ctx29`. Box pair B, AP up, one load (PD10 + levers);
+recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-02 06:00) - THE F1/F2 SMAC-DTCM GATES ARE OPEN; THE QUEUE FILLS 74.7%, STILL NO AIR (round 168, attended):** the
 working no-libc writer applied the wifi-smac-rev F1/F2 bytes with VERIFY OK (entry+0x115 1->0,
