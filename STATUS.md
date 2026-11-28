@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 00:20 +07
+**Updated:** 2026-11-30 01:40 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1166,6 +1166,17 @@ work; the two-cycle rung (`vap_two_cycle=1`, the key-0x0064 bind cycle before th
 the beacon-staging gate G2 (`ctx+0x4B0 != 0`) and the laptop's scan finds `bench-ap` on ch 6
 (BSSID 02:00:68:69:35:01, the rates IE, the DS channel IE). The campaign's long-standing
 "no on-air beacon proof" question is CLOSED POSITIVE.
+
+**Round 86 (2026-11-30 01:40, the fresh-session re-entry):** the "second chain"
+(`ctx+0x2A4` = `0x40044000`) is the **RX-context block**, not a second address chain - its words
+are the admission hash-head array (`0x403FC004 = 0x01066A60`), the role table
+(`0x403FC008 = 0x01064260`) and the band-0 RX-mode word (`0x403FC054 = 0x14000809`, already
+correct). The real 16-slot PKTRAM admission table is **fully nominal** on the current boot:
+`bucket[0x109] = 0x01067260` -> entry0 `{VALID=1, band=0, bit3=1, role=0, MAC
+02:00:68:69:35:01}`, bitmap `0x0001`, `bandobj+1 = 0` => **M1 (hash link/identity) is
+exonerated; M2 (the hard MAC comparator) stands**. Also fixed this round: the TFTP door was
+serving the stale 2.4.15 image - the 2.5.24 recovery image is armed and the card PASSES. The
+M1/M2 falsifier still needs the client's auth in flight = a human-attended fire.
 
 **Rounds 49-73 (2026-11-29, THE BENCH BREAKTHROUGHS - the goal extended to 150 rounds):**
 1. **THE BEACON IS ON AIR FROM OUR STACK** - the F2c fire (clearing the wheel gate `state[0xb]` at

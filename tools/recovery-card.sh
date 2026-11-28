@@ -108,7 +108,7 @@ cat <<'CARD'
       0 second(s) and the box boots normally.
    e. The loader then contacts 192.168.1.88: "TFTP from server 192.168.1.88; our IP
       address is 192.168.1.1" and requests recovery.bin. A successful transfer logs
-      "RRQ recovery.bin" followed by "RRQ sent 20975775 bytes".
+      "RRQ recovery.bin" followed by "RRQ sent $EXPECTED_SIZE bytes".
    f. Let it flash. The stock LAN returns at 192.168.10.1 (the box reboots itself).
 CARD
 echo
