@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 09:15 +07
+**Updated:** 2026-12-01 09:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 09:45) - THE AP-CONFIG WORKER'S PROLOGUE IS CLEAN (round 150):** CA 0x84DA4 validates
+the body pointers ([r2+4]/[r2] must be 0 -> error paths), clears VAP+0x64 bits 0/1/3/4, calls
+CA 0xD3FE2, and continues - no wait/spin in the prologue; live [VAP+0x64] = 0x00 (a flag byte the
+worker manipulates). The stall is therefore a later WAL/config dependency (CA 0xD3FE2 + config-key
+table A) or the announce-consumption path. NEXT: walk the full 0x84DA4 disassembly + CA 0xD3FE2 for
+waits; the pair-A differential (the stock's 0x0127 must be consumed and D2H must continue). Box pair
+B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 09:15) - THE KNOWN AP-CONFIG NULL-DEREF FAULT MODE IS NOT ACTIVE (round 149, live):** mctx+0x190
 (host 0x407D18E8) = **0x01010F18**, the live VAP object, non-NULL - so the CA 0x84DA4 AP-config
