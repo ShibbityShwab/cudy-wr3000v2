@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 02:10 +07
+**Updated:** 2026-11-30 02:40 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1185,6 +1185,11 @@ branch (its own readback shows the record built), and the 0x0065 worker's MAC co
 dmesg probe lines (`fw_mac=06:05…`, `ctx494=0`, chain idx0 word1=0) are **mis-addressed** - trust
 `bar0read3`, not them. The next fire gains a precondition: capture the client's unicast auth
 **on air** with a second observer before concluding anything from box-side silence.
+
+**Round 88 (2026-11-30 02:40):** the pack's slot bitmap was mis-addressed too - the real
+address is `0x40865A40` (`CA 0x001ADA40 + 0x406B8000`, live `0x0003` = slots 0+1); the published
+`0x40863A40` reads 0 and drifts. Corrected in the fire recipe. The laptop-side observer
+(`wifi-class-route/tools/auth-sniff.py`) is staged for the next stimulus.
 
 **Rounds 49-73 (2026-11-29, THE BENCH BREAKTHROUGHS - the goal extended to 150 rounds):**
 1. **THE BEACON IS ON AIR FROM OUR STACK** - the F2c fire (clearing the wheel gate `state[0xb]` at
