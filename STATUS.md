@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 22:55 +07
+**Updated:** 2026-12-01 23:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,17 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 23:30) - THE QUEUE HOLDS THE FRAMES: THE GATE IS THE DRAIN/MAC TX PATH (round 155):** the
+start-window timeline reconciles the old counter deltas (the wheel runs during the post-AP-start burst,
+then freezes; the round-103-vs-now "difference" is not a regression). The per-AC queue sampler caught
+15 nonzero rows (all queue 8, first at uptime 55.68 s, inside the burst) => the sub-3 build/submit DOES
+enqueue frames, yet the valid ch6 monitor saw 0 => the emission is blocked downstream of the per-AC
+queue: the flush CA 0xB9450 -> TX scheduler CA 0xB8528 (descriptor CA 0xBF128/0xB7208, the 29-callback
+fan-out at G+0x70..0xE0) -> the MAC TX engine/RF - the goal's ranked front (2). NEXT: decode the drain
+path (CA 0x91BB4 -> 0xB8820 -> 0xB8528 hand-off consumers) and the MAC TX-ring/doorbell state during the
+burst (dp lane MAC regs + TXQ publish). Box pair B, AP up, one load (PD10 boot); recovery READY; no
+flash/rmmod.
 
 **Current phase (2026-12-01 22:55) - THE CORRECTED PD10 FIRE: VALID MONITOR, 0 FRAMES; THE WHEEL STILL FREEZES AFTER THE
 START WINDOW (round 154, attended):** PD10 booted golden (verified on the box); the monitor check
