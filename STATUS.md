@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-28 13:00 +07
+**Updated:** 2026-11-28 22:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1159,34 +1159,36 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-28 13:00): the Wi-Fi RE frontier is CLOSED at the instruction level on
-both bands; the remaining work is the publication/upstream track (owner-gated) and the docs.**
+**Current phase (2026-11-28 22:30, goal-7881acc8 active): the CPU0-side reversal and the stock
+setup are COMPLETE and at exact parity; the remaining difference is the MAC/SMAC hardware path.**
 
-THE WI-FI RESULT (all committed; the campaign summary in
-`opensource/docs/incoming/campaign-summary/README.md`):
-- PROVEN LIVE: the F1 (the received frames reach the host), the full management path (probes
-  delivered by our own parser, `cfg80211_rx_mgmt`), the corrected g0 id6 TX carrier, the 2.4
-  beacon on air (an independent host scan), the unicast admission record (`0x02000009`) written
-  from the host with no firmware patch, both SMAC address pairs (`0x00000200/0x68693501`)
-  programmed by the firmware (PD18), the class stamp, the band index - all golden/mask-clean.
-- THE TWO BOUNDARIES (both SMAC-internal): (a) the 2.4 unicast auth - the mode/status word
-  `+0x50` = `0xF3BD027B` and its accept-all write is HARDWARE-MASKED (`0xFFFFFFFF` ->
-  `0xF3FF03FF`), so the client's auth is never admitted; (b) the 5G emission - the beacon
-  staging (`entry+0x48 = 0`) is skipped at a 0x0065-worker gate EARLIER than the allocation
-  hooks (the PD19 armed cave reported 0/0 = unreached).
-- THE LESSONS + TOOLING are codified: `TOOLING.md` (Ghidra headless = the 36 s firmware
-  decompiler dump; rizin; the lane tools) is now a START-OF-SESSION read.
+THE REVERSAL (all committed; the master doc = `opensource/docs/incoming/reversal-master/README.md`):
+- The CPU0 firmware, the vendor driver/userspace, the datapath, the LSW/PIE, the vendor MLME: all
+  decoded and documented.
+- **THE SMAC IS A SECOND ARM CORE WITH ITS OWN FIRMWARE IN THE BLOB** (the ITCM image CA 0x117BC4,
+  43,368 B, 268 functions; the DTCM data with the 45 smac_* names): decoded in
+  `wifi-smac-hunt/` + `wifi-smac-rev/` (49 event slots, the ACK/response builder FUN_00004DA0,
+  the beacon builders, the TBTT ISRs, the DTCM lever table). The old "SMAC = silicon, unreversible"
+  framing is refuted (a scanning artifact: the SMAC's DTCM base 0x10000).
+- **THE STOCK'S EXACT SETUP IS REPLICATED** (the stockdiff 1,129-record H2D capture -> the
+  stock_parity rung): the bandwidth byte = 2 (both writers), mctx[0x12] = 2, the FSM 3 -> 1 with
+  the 0x0124 re-post + the 0x015D + the late 0x0073 {1} before the 0x0065, the 17-step plan.
+- **THE CLEAN-ROOM AP MLME IS LIVE** (the apmlme lane): the device AP SME, the in-driver
+  auth/assoc, the FSM 3->1, the 0x3c15 filter - fired and UP.
+- NOTE: deploy modules as `--strip-debug` (the plain strip broke the loader!); the soft cycle
+  `sync; sync; reboot -f` = a fresh boot in ~30 s.
 
-THE REMAINING WORK (not Wi-Fi RE):
-1. **The publication/upstream** (owner-gated): the curated sync (prepared, `SYNC-PLAN.md`; needs
-   a settled source tree + the owner's go + the push) and the upstream v2 form (the fold
-   pipeline decision + the acceptance set + one attended boot + the owner's posting).
-2. **The owner decisions**: MAINTAINERS/DCO identity, the sync go, the history purge, the
-   posting, the attended v4 target boot.
-3. **Docs**: this STATUS + the ledger are current; the campaign summary is the authoritative
-   record.
-4. **Optional completeness**: decode the 5G worker's earlier gates (why the staging skips before
-   G4/G5) purely to close the RE record - it does not change the hardware boundary.
+THE BENCH RESULT (the honest datum): with the stock's exact setup + the MLME live + the beacon on
+air + both chain pairs + the record, **the client's unicast auth still times out** (no ACK, the
+frame does not arrive). => the CPU0 setup is NOT the difference.
+
+THE REMAINING (in order):
+1. **The stock's own boot with a real client** (the user's physical step: boot the vendor image,
+   connect the laptop, UART-capture the working ACK path) - the one reference we lack.
+2. The smacrev's F1 read-only probe (the +0x115/+0x40 gates) - read-only is safe; the SMAC DTCM
+   writes fault (the F2 fire's mask 0x3db50010), so no live writes there.
+3. The SMAC's ACK-path semantics (the frame-class 8 = ACK mapping is [I]).
+4. The publication track (parked per the owner until the reversal finishes).
 
 ## 5. Reading the console (read-only)
 
