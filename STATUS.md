@@ -1159,6 +1159,23 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
+**Current phase (2026-11-29 02:45): THE BEACON IS ON AIR FROM OUR STACK - the first time ever,
+verified by a real external client.** The box boots our 6.18.60 image from pair B (pair A = the
+2.4.15 stock with telnet/MQTT for delivery). The module load + boot ladder + C2 + AP MLME all
+work; the two-cycle rung (`vap_two_cycle=1`, the key-0x0064 bind cycle before the 0x0065) opens
+the beacon-staging gate G2 (`ctx+0x4B0 != 0`) and the laptop's scan finds `bench-ap` on ch 6
+(BSSID 02:00:68:69:35:01, the rates IE, the DS channel IE). The campaign's long-standing
+"no on-air beacon proof" question is CLOSED POSITIVE.
+
+**The next gate: RX delivery.** The client's wpa_supplicant authenticates and times out; the
+driver's `rx queued=0` (no probe/auth delivery to the host) so the probe-response TX prime and
+the auth response never fire. The likely fix is the **state4 per-VAP RX enable**
+(`state4_post_start=1`, the `0x0065` body `{4}` post-start - the state4 lane's PASS was exactly
+"the RX counters move on the client's auth + a delivered g1 id13 subtype 0x0b"). The stock_parity
+validator forbids that knob, so the next rung = **two-cycle + state4** (test the validators'
+compatibility), then re-verify with the laptop's targeted scan (the established method) and the
+`ap-mlme wire` counters.
+
 **Current phase (2026-11-29 00:20): THE DELIVERY PIPELINE IS PROVEN END-TO-END. The box now
 BOOTS OUR 6.18.60 IMAGE from pair B (SSH at 192.168.1.1, OpenWrt SNAPSHOT r0-27663a0
 hisilicon/luofu); pair A holds the 2.4.15 stock with MQTT 1883 + root telnet.**
