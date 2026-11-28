@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 07:45 +07
+**Updated:** 2026-12-01 08:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 08:15) - THE D2H SILENCE IS CONFIRMED AT THE DRIVER (round 147, live):** `rd_status`
+polls=44008 nodes=64 frames=64 and `rd_catalog` frames=64/other=0 => the firmware->host D2H path
+delivered exactly the 64 boot-time frames and NOTHING since. So after the AP start the firmware posts
+no D2H at all (no heartbeat, no g2/id9 receipts, no OAM logs) while the host keeps polling. Combined
+with the frozen sub-3 counter and the static dispatcher block, the evidence now points at a
+**firmware-side stall at the AP start** rather than a missing MAC register/arm bit. NEXT: the pair-A
+(stock) differential - its D2H traffic must continue after its AP start; compare the D2H catalogs and
+the last frame at the boundary to identify the blocking path in the CPU0 firmware. Box pair B, AP up,
+one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 07:45) - THE D2H PATH GOES SILENT AT THE AP START (round 146, UART analysis):** the
 D2H DIRECT frames stop at t=46 s (all boot-time, incl. the 13 g4 id0 OAM log frames); from the AP
