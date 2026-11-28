@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 05:15 +07
+**Updated:** 2026-12-01 05:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 05:45) - THE DISPATCHER BLOCK IS STATIC AND THE SMAC MAILBOX IS HOST-UNREADABLE (round 142, live):**
+the control block (11 words) and state[0x60]=0x28D are identical 5 s apart; 0x400360xx reads
+0xFFFFFFFF through the host mapping; the only observed change is the dispatcher entry at block+0x40
+(0x000B208D in round 135 -> 0 now, a transient). The event-delivery question therefore needs the
+pair-A working-boot differential (attended flip, same reads) and the dispatcher worker CA 0x102760's
+queue heads (not the mailbox registers). Box pair B, AP up, one load; recovery READY; no
+flash/rmmod.
 
 **Current phase (2026-12-01 05:15) - THE DISPATCHER NODE/RECORD STRUCTURE IS STATIC WHILE THE WHEEL TICKS (round 141, live):**
 pool head host 0x405302B8 = {0x01058CB8, 0x00060001}; the node at CA 0x01058CB8 = {next 0x01059438,
