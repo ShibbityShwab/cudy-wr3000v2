@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 03:30 +07
+**Updated:** 2026-12-02 04:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,15 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 04:00) - THE SMAC-DTCM WRITER IS BUILT AND STAGED (round 164):** new tracked tool
+`opensource/docs/incoming/wifi-bench-tooling/tools/bar0write.c` -> static ARM `bar0write3`
+(2,968,596 B, sha256 29018eaa…) staged in tftp/ + fwpatch20/; it maps one 4 KiB /dev/mem page,
+writes one aligned u32 or one byte (--byte) with readback/verify, and REFUSES anything outside the
+SMAC-DTCM viewport 0x401C0000..0x401D7FFF - the narrowest envelope. NEXT: wire it into the fire
+wrapper deploy + the box script (after apstart: 0x401D6595<-0, 0x401D6596<-0x64, 0x401D199E<-1 byte
+mode + readbacks), then the attended lever fire with capture-first. Box pair B, AP up, one load (PD10
+boot); recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-02 03:30) - THE SMAC-DTCM LEVER FIRE NEEDS A WRITER TOOL (round 163):** /root/devmem on the box dies
 with "Illegal instruction"; there is no busybox/other devmem on the image; only the read-only
