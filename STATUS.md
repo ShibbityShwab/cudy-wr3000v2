@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 10:45 +07
+**Updated:** 2026-12-01 11:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 11:15) - THE CORRECTED EXPERIMENT IS BUILT AND STAGED (round 153):** PD20B-WHEELARM = PD10 +
+the two arm-preserve nops, sha256 `5cea926b…fe637f`, built and staged (fwpatch20/ + tftp/); the fire
+wrapper takes `--fw PD10|PD20B|PD20` with per-image sha pins (default PD10, the wheel-patched
+baseline) and the box script takes the firmware name. Two attended runs are ready: (A) PD10 clean
+wheel-patched baseline with the samplers; (B) PD20B arm-parity on that base. The wrapper refuses
+without `--attended` and preflights bench-link/recovery/UART. NEXT: the attended A/B (human at the
+bench). Box pair B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 10:45) - DECISIVE CONFOUND: THE CURRENT FIRE BASE LACKS THE PD10 WHEEL PATCHES (round 152):** PD13R
 (= PD4) and PD20-ARMKEEP (PD4 + arm nops) are missing ALL FOUR PD10 wheel-re-arm bytes (verified:
