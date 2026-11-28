@@ -1159,13 +1159,24 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-29 02:45): THE BEACON IS ON AIR FROM OUR STACK - the first time ever,
+**Current phase (2026-11-29 03:15): THE BEACON IS ON AIR FROM OUR STACK - the first time ever,
 verified by a real external client.** The box boots our 6.18.60 image from pair B (pair A = the
 2.4.15 stock with telnet/MQTT for delivery). The module load + boot ladder + C2 + AP MLME all
 work; the two-cycle rung (`vap_two_cycle=1`, the key-0x0064 bind cycle before the 0x0065) opens
 the beacon-staging gate G2 (`ctx+0x4B0 != 0`) and the laptop's scan finds `bench-ap` on ch 6
 (BSSID 02:00:68:69:35:01, the rates IE, the DS channel IE). The campaign's long-standing
 "no on-air beacon proof" question is CLOSED POSITIVE.
+
+**Round-37 facts (2026-11-29 03:15):** the TX PRIME IS CONFIRMED FIRING - a 152-B probe
+response (subtype 0x05) posted via the corrected `g0 id6` carrier ("cfg80211: mgmt TX posted
+(subtype 0x05 len 152 ch 6 cookie 1 user 0x0000, corrected g0 id6 carrier)") - and the state4
+per-VAP RX enable LANDS (`vap_state_syn4` posted, `mctx[0x0E]=4`). But (a) the combined
+two-cycle+state4 rung WIPES the on-air beacon (the state-4 post's per-VAP start + band start),
+and (b) the RX still delivers nothing (`mgmt rx_events=3 delivered=0`, `ap-mlme rx queued=0`;
+the PIE RX interrupts fire: "pie-trace RXIRQ irq=29 mask=00000000 sts=00000001"). So the
+remaining decode targets are the `+0x40/+0x115` gate read (the smac_gate attribute the bootpath
+FIRE-RECIPE specifies - not yet in the module), the state4-vs-beacon ordering, and the mgmt
+RX route/class (g1 id13 + the RX-info fields) that drops the delivered events.
 
 **The next gate: RX delivery.** The client's wpa_supplicant authenticates and times out; the
 driver's `rx queued=0` (no probe/auth delivery to the host) so the probe-response TX prime and
