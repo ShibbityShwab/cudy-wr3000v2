@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 10:10 +07
+**Updated:** 2026-11-30 21:40 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,20 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-30 21:40) - the emission differential is resolved to OUR stack:** the
+beacon does not radiate on our image even though PD10's wheel re-arm works and every host lever
+has been exercised together (F2b arm bit, F2r real timing word `0x4004C8C4 = 0x46526400`, F2m
+mask, D2 mode words, the data plane + TXQ table, a golden page, ~466 sub-3 build/submit passes -
+0 frames). **The working stock's MAC registers all match ours** (mask `0xC6000002` with bit31
+set, mode words `0xF3BD027B/2`, MAC enable `0x1039`, RX-mode `0x14000809`, rxctx `0x01066A60`,
+timing `0x4652D013`; the chain pair differs only by BSSID), and the vendor base firmware
+(`7fc87e20...`) does not complete our driver's boot (C2 timeout) - so the differential is the
+clean-room driver/firmware interaction, and the round-89 emitting module artifact is lost. The
+pair-A expedition is proven end-to-end (selector flip -> stock -> MQTT root -> CI barsnap +
+devmem -> restore pair B). Admission: M1 exonerated, M2 standing; the client-side blocker
+unchanged. See `SESSION-HANDOVER.md` sections 1, 1b, 2. The box is on pair B (6.18.60, golden
+page; the AP is down after the base-fw attempt - a normal attended re-fire restores it).
 
 **Current phase (2026-11-29 03:15): THE BEACON IS ON AIR FROM OUR STACK - the first time ever,
 verified by a real external client.** The box boots our 6.18.60 image from pair B (pair A = the
