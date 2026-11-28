@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 05:50 +07
+**Updated:** 2026-11-30 06:10 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1212,7 +1212,8 @@ issued - but the box logged **zero** frames from the host MAC while receiving a 
 probes in the same window. The host hears the AP; the box's RX works; the host's 2.4 GHz TX is
 the blocker (it delivered probes at -32..-39 in the 2026-11-29 campaign, so this is a
 host-radio state/antenna issue, not an admission result). **The M1/M2 test needs a different
-known-good client (phone or second laptop).**
+known-good client (phone or second laptop).** The host phy itself allows 2.4 GHz TX
+(ch6, 22 dBm, no no-IR), so the host-side silence is a radio/level fault, not a config block.
 
 **Round 92 (2026-11-30 04:40, host-only):** the F2 timing word is a **phase indicator**, not a
 config - the sub-3 beacon pass programs it from `state[0x34]` (=0x6400 here) and the sub-2 side
