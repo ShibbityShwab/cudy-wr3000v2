@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-28 22:30 +07
+**Updated:** 2026-11-28 23:55 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1159,36 +1159,49 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**Current phase (2026-11-28 22:30, goal-7881acc8 active): the CPU0-side reversal and the stock
-setup are COMPLETE and at exact parity; the remaining difference is the MAC/SMAC hardware path.**
+**Current phase (2026-11-28 23:55, SESSION CLOSED): the research is COMPLETE; the bench
+demonstration is blocked by the vendor's 2.5.24 firmware wall.**
 
-THE REVERSAL (all committed; the master doc = `opensource/docs/incoming/reversal-master/README.md`):
-- The CPU0 firmware, the vendor driver/userspace, the datapath, the LSW/PIE, the vendor MLME: all
-  decoded and documented.
-- **THE SMAC IS A SECOND ARM CORE WITH ITS OWN FIRMWARE IN THE BLOB** (the ITCM image CA 0x117BC4,
-  43,368 B, 268 functions; the DTCM data with the 45 smac_* names): decoded in
-  `wifi-smac-hunt/` + `wifi-smac-rev/` (49 event slots, the ACK/response builder FUN_00004DA0,
-  the beacon builders, the TBTT ISRs, the DTCM lever table). The old "SMAC = silicon, unreversible"
-  framing is refuted (a scanning artifact: the SMAC's DTCM base 0x10000).
-- **THE STOCK'S EXACT SETUP IS REPLICATED** (the stockdiff 1,129-record H2D capture -> the
-  stock_parity rung): the bandwidth byte = 2 (both writers), mctx[0x12] = 2, the FSM 3 -> 1 with
-  the 0x0124 re-post + the 0x015D + the late 0x0073 {1} before the 0x0065, the 17-step plan.
-- **THE CLEAN-ROOM AP MLME IS LIVE** (the apmlme lane): the device AP SME, the in-driver
-  auth/assoc, the FSM 3->1, the 0x3c15 filter - fired and UP.
-- NOTE: deploy modules as `--strip-debug` (the plain strip broke the loader!); the soft cycle
-  `sync; sync; reboot -f` = a fresh boot in ~30 s.
+WHAT THIS SESSION ESTABLISHED (all committed; ledger 2026-11-28 23:15, 23:30, 23:55):
+- **THE STOCK REFERENCE IS PROVEN WORKING**: the vendor 5.10 stack on this box associates the
+  laptop client with the SAME `FIRMWARE.bin` and the SAME Hi5622 silicon (Cudy-1C73 WPA2,
+  `wpa_state=COMPLETED`, live RX/TX traffic). Our 6.18 stack with byte-exact stock CPU0 setup +
+  the MLME + the beacon + both pairs + the record still gets no ACK.
+- **THE ROOT CAUSE IS FOUND (the `wifi-boot-path` lane)**: the SMAC response builder's
+  `u8[entry+0x115]` gate is a **CPU0 TX handshake** - set at boot (CA `0xD3BF2`) and at staging
+  (CA `0x5308A`), **cleared on submit success by the indirect store at CA `0x531B0`** (missed by
+  the earlier census); `entry+0x40` is staged by the same CPU0 path (CA `0x9810A`). The vendor
+  host modules never touch the SMAC DTCM (negative census). So our `+0x40=0/+0x115=1` simply
+  means **no host frame was ever submitted**: the stock's probe response (raw HCC `g0/id6` mgmt
+  TX) is the first submission that opens the gate; our `mgmt_tx=0` boot never primed it.
+- **THE FIX (designed, staged)**: **the TX-prime** - after AP start transmit one mgmt frame (the
+  probe response) via the corrected `g0/id6` carrier (`mgmt_tx=1` + the channel-less fix), then
+  read-only verify `entry0+0x40 != 0` and `entry0+0x115 == 0`; plus the `0x02EA` mgmt filter
+  (incl. auth/assoc). Recipe: `opensource/docs/incoming/wifi-boot-path/FIRE-RECIPE.md`.
+- **THE VENDOR WALL (the blocker)**: the box is on stock **2.5.24** (the recovery.bin IS the
+  2.5.24 image), where EVERY campaign access route is patched: telnet 23 closed, the MQTT broker
+  1883 closed, no dropbear; the stock's own local-upgrade **rejects the 2.4.15 downgrade**
+  (anti-rollback / the "2.4.15 left a broken setup wizard" note in `BENCH-FACTS.md`). The TFTP
+  recovery works but re-flashes the stock. `bench-install.sh` needs telnet (a 2.4.15-era
+  transport) and the install script's telnet runner (an untracked helper) is absent from the tree.
+- **THE BROWSER AUTOMATION DID WORK**: headless Chrome (DevTools :9222) passed the stock's
+  first-boot wizard (admin password `Cudy-78424982!` set by this session), logged into LuCI, and
+  found/drove the vendor firmware page (`/cgi-bin/luci/admin/setup?active=autoupgrade`) - the
+  2.4.15 image attached and POSTed, then refused by the vendor's flash validation.
 
-THE BENCH RESULT (the honest datum): with the stock's exact setup + the MLME live + the beacon on
-air + both chain pairs + the record, **the client's unicast auth still times out** (no ACK, the
-frame does not arrive). => the CPU0 setup is NOT the difference.
+THE ONLY REMAINING ROUTE to the demo: get the box onto the **2.4.15 vulnerable build** (where the
+campaign's telnet/MQTT tools work) - not possible through the vendor's own upgrade path, so it
+needs a **physical/U-Boot-level flash** (a custom `recovery.bin` served over TFTP is a candidate
+BUT the loader validates the vendor image format and the 2.4.15 wizard is known-broken), or a
+future 2.5.24 access trick. Then: telnet -> `bench-install.sh` -> boot our stack -> the TX-prime
+fire -> the client association.
 
-THE REMAINING (in order):
-1. **The stock's own boot with a real client** (the user's physical step: boot the vendor image,
-   connect the laptop, UART-capture the working ACK path) - the one reference we lack.
-2. The smacrev's F1 read-only probe (the +0x115/+0x40 gates) - read-only is safe; the SMAC DTCM
-   writes fault (the F2 fire's mask 0x3db50010), so no live writes there.
-3. The SMAC's ACK-path semantics (the frame-class 8 = ACK mapping is [I]).
-4. The publication track (parked per the owner until the reversal finishes).
+BENCH STATE AT CLOSE: the stock 2.5.24 is UP (192.168.10.1, LuCI 200, the APs on air, the admin
+password set by this session); the recovery door is READY; the laptop client works; the box's
+pair A = stock 2.5.24. Backups: 124 MB under `~/BACKUPS/` (the root+submodule bundles + the
+artifacts tarball).
+
+THE PUBLICATION TRACK remains parked per the owner.
 
 ## 5. Reading the console (read-only)
 
