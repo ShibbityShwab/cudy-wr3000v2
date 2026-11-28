@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 08:45 +07
+**Updated:** 2026-12-01 09:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 09:15) - THE KNOWN AP-CONFIG NULL-DEREF FAULT MODE IS NOT ACTIVE (round 149, live):** mctx+0x190
+(host 0x407D18E8) = **0x01010F18**, the live VAP object, non-NULL - so the CA 0x84DA4 AP-config
+worker's `[r4+0x190]` deref would not fault, and the stall at the ap_cfg post must be something else
+(a worker wait/WAL dependency or another precondition). NEXT: read the wifi-ap-start worker decode
+(ap_start_re.py, AP_CFG_WORKER=0x84DA4) for waits; check [VAP+0x64] (CA 0x01010F7C, host
+0x404E8F7C); the pair-A differential (the stock's 0x0127 must be consumed, D2H must continue). Box
+pair B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 08:45) - THE STALL BOUNDARY IS PINPOINTED (round 148, UART analysis):** the last D2H
 (g1 id3 "frame_unknown") arrives at t=46.17; the start_ap sequence then begins, and the FIRST host post
