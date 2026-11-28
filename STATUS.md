@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-30 06:10 +07
+**Updated:** 2026-11-30 07:40 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1205,6 +1205,13 @@ test is confounded** - the air-validity precondition did its job. Next: a known-
 45 s), so the "RX dies after the start" question is inconclusive, not confirmed. The clean
 client procedure is staged: `wifi-class-route/tools/client-test.sh <client-mac>` requires the
 box to log the client's PROBE before the AUTH and names which side is the gap.
+
+**Round 99 (2026-11-30 07:40, client-side variants exhausted):** D2 mode-words, legacy rates,
+pre-armed timing, wpa/iw and a PCI-level card reset all gave the same result - the box never
+hears the host's frames - and on the last two boots the station could not even find the AP
+because **the beacon did not radiate**. The unstable factor is the box's RF/beacon emission
+(the wheel start-burst/stop), not the client. Next: the wheel re-arm firmware work; the client
+test needs a boot with confirmed beacons.
 
 **Round 95 (2026-11-30 05:50, the host-radio client test):** with `wlan0` released from NM and
 the internet on the USB tether, the station scan found `bench-ap` repeatedly and the connect was
