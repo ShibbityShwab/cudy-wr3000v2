@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 02:45 +07
+**Updated:** 2026-12-01 03:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,8 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 03:15) - STABLE FAILING-BOOT SIGNATURE (round 137):** the dispatcher node pool at CA 0x010582B8 is still zero, the RAM dispatch entry still holds CA 0xB208D, and state[0x60] is still frozen at 653 while the wheel node advances. The node-pool/post-rejection hypothesis stands; the decisive next step is the pair-A (stock, beaconing) differential on the same reads - attended flip. Box pair B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 02:45) - THE NODE POOL IS REALLY EMPTY ON THIS BOOT (round 136):** the PKTRAM mapping is verified correct (the D2H node CA 0x01060440 reads 0x02048C8C through the same window), so the dispatcher node pool at CA 0x010582B8 reading all-zero means no event nodes populate it - consistent with every event-0x1F post being rejected at the node validation. The differential is a working boot (stock pair A or a round-89-style emitting boot): read CA 0x010582B8 + the dispatcher block + the g4 id0 log there. The wheel keeps advancing with state[0x60] frozen at 653. Box pair B, AP up, one load; recovery READY; no flash/rmmod.
 
