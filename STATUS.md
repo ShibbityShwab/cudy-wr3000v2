@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-01 06:45 +07
+**Updated:** 2026-12-01 07:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-01 07:15) - THE EVENT-0x1F MESSAGE LAYOUT IS CONFIRMED (round 145):** byte 9 is not set by
+the publisher (24-B message: msg[6]=0x1F, msg[0xc]=2/3, msg[0xd]/[0xe]=band, msg[0xf]=state[8]), so
+the dispatcher queue index is 0 and entry 0 (read live in round 144: patterned metadata, depth 0) is
+the event path's queue - the event messages are NOT sitting in its records, so the delivery failure is
+upstream of the record array (the node validation/post path). NEXT: capture the live event message
+bytes (5/6/7/9) + node index right after a wheel tick, or the pair-A working-boot differential
+(attended). Box pair B, AP up, one load; recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-01 06:45) - THE DISPATCHER QUEUE OBJECT IS LOCATED (round 144):** table CA 0x171FB4,
 entry 0 = {+4 = CA 0x103FB8 (depth/provider), +8 = CA 0x171B70 (the 0xE4-byte record array),
