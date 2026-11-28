@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 07:30 +07
+**Updated:** 2026-12-02 08:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,13 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 08:00) - THE DRAIN WALK NEEDS AN ABSTRACTION-AWARE PASS (round 172):** the drain consumers' deeper helpers
+(FUN_0006C792/0xAB8F8/0x527E0/0x520EA and FUN_0005329C/0x55B08/0x5327C) carry no 0x40xxxxxx device
+literals in their first 120 instructions - the firmware's MMIO goes through abstraction accessors, so
+the drain-to-MAC static walk needs the campaign's existing platform-accessor maps, not literal greps.
+The **pair-A (stock) differential** on the same read set remains the primary decisive step. Box pair B,
+AP up, one load (PD10 + levers + ctx29); recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-02 07:30) - THE EMISSION PICTURE IS NOW PRECISE (round 171, session close-out):** the SMAC-DTCM levers
 (+0x115=0, +0x116=0x64, +0xEE=1, +0x29=1) are VALIDATED and stay in the fire line: they unlock the
