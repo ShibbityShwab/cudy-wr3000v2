@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 01:00 +07
+**Updated:** 2026-12-02 01:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,15 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-12-02 01:30) - THE M4 SUBMIT FLAG IS SET: THE BEACON-STATE SMAC POST DID NOT DELIVER (round 159, live):** perlink
+0x00174BF0+0x125 = **1** (host 0x4082CD14 word 0x00000100); per FUN_000F5E74 the flag is cleared
+only when the SMAC mailbox post CA 0xBF3BC returns nonzero, so flag=1 means the last beacon-update
+command was not delivered. This is the M4 probe the macair lane specified and nobody had read. NEXT:
+decode FUN_000BF3BC's failure paths (channel alloc CA 0x41420 / arm CA 0x41594 / doorbell CA 0xBBd54)
+to learn why the post fails; a live read of the mailbox channel object at burst time; the pair-A
+differential (the stock beaconing perlink+0x125 should be 0). The ch6 capture is valid (round 154) and
+0 frames. Box pair B, AP up, one load (PD10 boot); recovery READY; no flash/rmmod.
 
 **Current phase (2026-12-02 01:00) - THE SMAC BEACON-STATE COMMANDS ARE IDENTIFIED (round 158, host-only):** the
 mailbox post CA 0xBF3BC's three call sites resolve to TWO sibling beacon-state builders - FUN_000F5E74
