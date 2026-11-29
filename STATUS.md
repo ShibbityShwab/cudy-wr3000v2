@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 13:00 +07
+**Updated:** 2026-11-29 13:20 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,17 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 13:20) - PD24: THE ARM BIT RETURNS BUT A SECOND DISABLE PATH STILL RUNS (round 179, attended):** PD24 (PD10 wheel
+patches + PD20 arm-preserve + PD21 MAC-stay) gave slot_arm 24/5800 samples (up from ~0) but BOTH=0
+while enable==0xF in 98.5% => the MAC is disabled exactly during the armed windows by a second
+disable path. Writer census of 0x40108214: CA 0x4B114 (start, sets), CA 0xBE340 (direct clears,
+nop'd), CA 0xD97AC (band-0 pulse/self-test), CA 0xE863C (the TRX enable/disable worker CA 0xE8520);
+CA 0xBE294's tail calls CA 0xF4504(perlink,0) at 0xBE2E0 - the likely route. NEXT: **PD25** on the
+PD24 base - break the second disable route (nop the `bl 0xF4504` at CA 0xBE2E0, or nop the TRX
+worker's band-0 enable clear at its CA 0xE863C site) and fire; the expected first signal is an
+arm+enabled overlap sample, then beacons. Box on the PD24 boot (AP up, one load); recovery READY;
+UART capture running.
 
 **Current phase (2026-11-29 13:00) - PD23 NEGATIVE; THE WHEEL STOP IS UPSTREAM OF THE CLAMP (round 178, attended):** PD23 (PD21 + the
 CA 0x405C8 countdown clamp) left 0 frames, s60=616, queue 0.4% - so the callback is still not
