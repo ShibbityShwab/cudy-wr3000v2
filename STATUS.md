@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 16:15 +07
+**Updated:** 2026-11-29 16:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,15 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 16:45) - OUR DRIVER HAS NO BEACON-FRAME CODE (round 186, host-only):** `grep beacon|BCN|bcn` over every driver .c/.h
+returns zero hits - beaconing is entirely delegated to the firmware's event-0x1F sub-3 wheel. So the
+remaining differential is not a missing driver command; it is either (a) what our AP-start sets in the
+firmware's wheel/beacon state vs the vendor driver, or (b) whether the vendor stack radiates beacons from
+the host/algo module rather than the firmware wheel (our model may be the wrong target). NEXT (fresh
+context): diff our apstart's firmware-state writes against the vendor driver's (`hi5622v100_wifi.ko`
+reference) and check the vendor's beacon path. Box on the PD26 clean boot (AP up, one load); recovery
+READY; UART capture running.
 
 **Current phase (2026-11-29 16:15) - THE DRIVER SOURCE FOR THE NEXT DIFFERENTIAL IS LOCATED (round 185, host-only):** the clean-room driver's work
 tree is `/home/shibbityshwab/wifi-driver-port-work/driver/` (hi5622_drv_main.c, hi5622_d2h.c,
