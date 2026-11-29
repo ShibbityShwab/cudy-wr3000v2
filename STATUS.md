@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 12:30 +07
+**Updated:** 2026-11-29 12:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 12:45) - PD22 NEGATIVE; THE WHEEL FREEZE MECHANISM DECODED (round 177, attended):** the PD22 fire (PD21 +
+drive-block state[8]=1) did not make the sub-3 run (s60=498, queue 0.3%, 0 frames); PD21's MAC-stay
+held (98.4% enabled). The CA 0x405C8 channel-arm decode explains the start-burst-only wheel: the
+insert computes `delta = node_count(state[5]-12=38) - ctl[+8]` (the wheel's advancing position) and
+clamps only the UPPER bound (0x1A36E) - once the position passes the count, the huge unsigned delta
+becomes an enormous countdown and the wheel never expires again. NEXT: **PD23 on the PD21 base** -
+patch the CA 0x405C8 clamp to a small value (so a negative/huge delta gives a short countdown) or fix
+the wheel's count maintenance; PD22 retired. Box on the PD22 boot (AP up, one load); recovery READY;
+UART capture running.
 
 **Current phase (2026-11-29 12:30) - PD22-WHEELDRIVE BUILT AND STAGED (round 176):** PD21 + one 2-byte patch at CA 0x4C76E
 (`movs r3,#0` -> `movs r3,#1`) makes the SMAC common-timer drive block post the event-0x1F **sub-3**
