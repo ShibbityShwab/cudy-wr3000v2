@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 12:55 host clock (rounds 189-192: the DSH pickup, the attended control/stock-route fires, the pair-A expedition and the 0x0127 byte-diff; root HEAD + this handoff)
+**Written:** 2026-11-29 13:05 host clock (rounds 189-193: the DSH pickup, the attended fires, the pair-A expeditions, the 0x0127 diff, the G18 decode and the staged-chain comparison; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,12 +17,10 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, running the **round-191b stock-route boot**
-  (stock-parity AP up in the stock's idle state, module loaded, one load, no flash/rmmod, no reboot
-  since). Pair A = stock 2.4.15 (booted for the round-191 expedition and restored; `raw=0x11`
-  verified). TFTP recovery armed (`recovery.bin` = 2.5.24, md5
-  `bc40580943e8a9865bb8288d3294f687`), bench link PASS. The read-only UART capture was **stopped at
-  close** - restart it with `tools/uart-capture.sh start` before any attended boot.
+- Box on **pair B** with our 6.18.60 research image on a fresh boot (no module loaded; the round-193
+  pair-A window was restored and verified `raw=0x11/current_pair=b`). Pair A = stock 2.4.15. TFTP
+  recovery armed (`recovery.bin` = 2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS,
+  read-only UART capture running.
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -108,15 +106,27 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    channel/BW/MIB glue ("not activation candidates"); the 0x0006 interval re-stage is already in
    our ladder. **The sharpest remaining difference: the 0x0127 G18 D2H wait times out (`out0=0`) -
    the firmware never acks the AP-config message.** **EV-358**, lane §9.
+9. **The G18 decode + the staged-chain comparison (round 193).** (a) The 0x0127 G18 D2H timeout is
+   a **frame-format artifact**, not a firmware stall: the ack is the vendor's config-syn D2H event
+   (`hmac_event_config_syn`), keyed by a 64-bit response-object address from the vendor `hcc_msg`
+   allocation (`wal_alloc_cfg_event` -> `hcc_msg_alloc`) that our raw clean-room HCC frames do not
+   carry; the AP-config worker still runs (G15c `band+0xDB8=0x64`). Do not chase it. (b) An attended
+   pair-A read shows the **staged beacon chain is identical** on the beaconing stock and our failing
+   boot: SMAC entry `+0x48` (same role), record `+0x00..+0x1C`, record `+0xB4`/`+0xB8` (descriptor
+   dev addr / len 0x10), and the 92-B descriptor content (`0xE4, 0xFFFFFFFF x3, 0`) - the stock
+   beacons with the same pattern. **Every readable firmware state now matches a beaconing stock.**
+   Next rung: implement the stock's five missing band-config messages (`0x01CF` `{band,bw}`, `0x03E4`
+   `{band,bw,ch,0}`, `0x000B` `{01}`, `0x0052` `{ch}`, `0x003C` `{01,0,0,0}`) in the stock order and
+   fire. **EV-359/360**, lane §10/§11.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **(host-only, next) (1) read our AP's HT-capability IE bit6** (the `0x8B` input, settles the
-   last 0x0127 field-rule delta); **(2) trace the 0x0127 worker completion / the missing D2H
-   response** - the G18 wait still times out (`out0=0`) while the stock driver relies on that
-   per-message D2H ack; determine whether the AP-config worker (`0x84DA4`) exits before staging
-   the template/arming the MAC. The 0x0127 body diff (round 192) and the missing-key triage are
-   done - no fire is justified before this decode.
+0. **The next rung (implementation + one attended fire):** add the vendor's five missing AP-start
+   band-config messages to the driver's AP-start plan in the stock's captured order (set_mac ->
+   SSID/mode/FSM -> `0x01CF` -> `0x03E4` -> `0x0124` -> `0x000B` -> `0x015D` -> `0x0052` ->
+   `0x0073{1}` -> `0x0065`), build with `stockparity/tools/build.sh`, host-KAT, then fire the
+   open-AP bench line and capture. G18 is a frame-format artifact and the staged beacon chain
+   matches the stock, so this is the last known host-side difference before the DMA/MAC-TX/RF layer.
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds

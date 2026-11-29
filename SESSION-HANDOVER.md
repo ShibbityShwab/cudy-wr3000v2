@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 12:55 host clock, after the pair-A expedition, the stock-route fires and the 0x0127 byte-diff)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 13:05 host clock, after the G18 decode + the staged-chain comparison)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
@@ -11,11 +11,10 @@ over any older claim. Refresh this file instead of appending to it.
 
 ## 1. State (verified; last ledger block 2026-11-29 17:30; ledger 1,337)
 
-- **Bench box (2026-11-29 12:52, at the stock-route fire close).** pair B = our 6.18.60 image (bench
-  image, not a release), running the round-191b boot (stock-route AP up in the idle state, module
-  loaded, one load; no reboot since); pair A = stock 2.4.15 (it was booted for the expedition and
-  restored; `raw=0x11/current_pair=b` verified). Recovery door READY (TFTP, 2.5.24); the read-only
-  UART capture is stopped at close - restart it before any attended boot.
+- **Bench box (2026-11-29 13:05).** pair B = our 6.18.60 image (bench image, not a release) on a
+  fresh boot (no module loaded; the round-193 pair-A window was restored and verified
+  `raw=0x11/current_pair=b`); pair A = stock 2.4.15. Recovery door READY (TFTP, 2.5.24); the
+  read-only UART capture is running (started for the pair switch).
   The AP line fires to a **golden boot** (page `0x86807fef`, `+8==2`) with the full 89-param
   line + `fw_path=hi_wifi/FIRMWARE.PD13R.bin` + the PCIe prepare/upload/verify/seed/hcc_arm/
   hcc_loop/release sequence + `wlan0 __ap` + `h2d_ctx_create` + `/root/apstart-guard.sh` +
@@ -148,12 +147,13 @@ over any older claim. Refresh this file instead of appending to it.
 
 ## 2. Open items (ranked)
 
-0. **The 0x0127 diff is done (round 192): no emission delta** - the bodies match in layout; the
-   differences are the AP security config (open vs WPA2) and the `[U]` flag bytes; the missing keys
-   are already decoded as channel/BW/MIB glue. **Next host-only: (1) read our AP's HT IE bit6** (the
-   `[0x8B]` input); **(2) trace the 0x0127 worker completion / the missing D2H response** (G18 still
-   times out, `out0=0`, while the stock driver relies on that per-message D2H ack) - a fire is
-   justified only after that decode.
+0. **THE NEXT RUNG: implement the vendor's five missing AP-start band-config messages** (`0x01CF`
+   mib_by_bw `{band,bw}`, `0x03E4` chan_follow `{band,bw,ch,0}`, `0x000B` U-APSD `{01}`, `0x0052`
+   set_freq/channel `{07}` 2.4 / `{24}` 5G, `0x003C` `{01,0,0,0}`) in the driver's AP-start plan, in
+   the stock's captured order (set_mac -> SSID/mode/FSM -> 0x01CF -> 0x03E4 -> 0x0124 -> 0x000B ->
+   0x015D -> 0x0052 -> 0x0073{1} -> 0x0065), build with `stockparity/tools/build.sh`, and fire the
+   open-AP line (attended). G18 is a frame-format artifact and the staged beacon chain matches the
+   stock, so this is the last known host-side difference before the DMA/MAC-TX/RF layer.
 1. **Host-only front: the wheel/descriptor/TX decode** - what stops the sub-3 build/submit after the
    start window, and why the queued frames never reach the air (starting points in §4 item 2 of the
    handoff / the fires' live state: arm 0x10290D5C, enable 0xF, start 0x5, timing 0x4652D013, SMAC

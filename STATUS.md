@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 12:55 +07 (host clock; rounds 191-192 - the stock-route fires + the 0x0127 byte-diff)
+**Updated:** 2026-11-29 13:05 +07 (host clock; round 193 - G18 decoded + the staged-chain comparison)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,26 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 193 (host-only decode + an ATTENDED pair-A read): G18 EXPLAINED; THE STAGED BEACON CHAIN
+MATCHES THE STOCK.** (1) The 0x0127 G18 D2H timeout is a **frame-format artifact**, not a firmware
+stall: the ack is the vendor's config-syn D2H event (`hmac_event_config_syn`), keyed by a 64-bit
+response-object address from the vendor `hcc_msg` allocation (`wal_alloc_cfg_event` ->
+`hcc_msg_alloc`), which our raw clean-room HCC frames do not carry; the AP-config worker still runs
+(G15c `band+0xDB8=0x64`). Do not chase the timeout or the post-boot D2H silence. (2) Read on a
+**beaconing stock boot** (pair-A window; restored pair B, verified) vs our 191b idle boot: the SMAC
+entry `+0x48` (same role, different allocation), the record `+0x00..+0x1C`, `+0xB4`/`+0xB8`
+(descriptor dev addr / len 0x10), and the **92-B descriptor content** (`0xE4, 0xFFFFFFFF x3, 0`) are
+**identical** - the stock beacons with the same pattern, so the staged beacon chain is not the
+difference. **Every readable firmware state now matches a beaconing stock boot.** NEXT RUNG: our
+AP-start ladder omits five vendor band-config messages the stock sends: `0x01CF` (mib_by_bw:
+`{band,bw}`), `0x03E4` (chan_follow: `{band,bw,ch,0}`), `0x000B` (U-APSD `{01}`), `0x0052`
+(set_freq/channel: `{07}` 2.4 / `{24}` 5G), `0x003C` (`{01,0,0,0}`) - in the stock's order
+(set_mac -> SSID/mode/FSM -> 0x01CF -> 0x03E4 -> 0x0124 -> 0x000B -> 0x015D -> 0x0052 ->
+0x0073{1} -> 0x0065). Implement in the driver's AP-start plan, build, fire the open-AP line
+(attended); if no emission, the residual is the DMA/MAC-TX/RF layer below every readable state.
+**EV-359/360**, lane `wifi-emission-control` §10/§11. Bench: pair B restored and verified
+(`raw=0x11`, fresh boot, no module), recovery READY, UART capture running.
 
 **ROUND 192 (host-only, the 0x0127 body byte-diff): NO EMISSION DELTA DEMONSTRATED.** All five distinct
 stock `0x0127` 156-B bodies were extracted at the T4 field offsets; ours was read off the builder.
