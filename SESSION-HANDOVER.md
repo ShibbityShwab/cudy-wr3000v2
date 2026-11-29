@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 19:00 host clock, after the PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission; the association needs a real supplicant client)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-30 overnight, after rounds 26-35: the mgmt-TX last mile decoded + the vap_array_fix staged; the morning package in MORNING-CHECKLIST.md)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
@@ -149,32 +149,18 @@ over any older claim. Refresh this file instead of appending to it.
 
 ## 2. Open items (ranked)
 
-0. **THE NEXT RUNG: implement the vendor's five missing AP-start band-config messages** (`0x01CF`
-   mib_by_bw `{band,bw}`, `0x03E4` chan_follow `{band,bw,ch,0}`, `0x000B` U-APSD `{01}`, `0x0052`
-   set_freq/channel `{07}` 2.4 / `{24}` 5G, `0x003C` `{01,0,0,0}`) in the driver's AP-start plan, in
-   the stock's captured order (set_mac -> SSID/mode/FSM -> 0x01CF -> 0x03E4 -> 0x0124 -> 0x000B ->
-   0x015D -> 0x0052 -> 0x0073{1} -> 0x0065), build with `stockparity/tools/build.sh`, and fire the
-   open-AP line (attended). G18 is a frame-format artifact and the staged beacon chain matches the
-   stock, so this is the last known host-side difference before the DMA/MAC-TX/RF layer.
-1. **Host-only front: the wheel/descriptor/TX decode** - what stops the sub-3 build/submit after the
-   start window, and why the queued frames never reach the air (starting points in §4 item 2 of the
-   handoff / the fires' live state: arm 0x10290D5C, enable 0xF, start 0x5, timing 0x4652D013, SMAC
-   entry staged, wheel head populated CA 0x0014a730, s60 frozen).
-2. **The emission gate** (blocks everything below): **the sub-3 build state** - decode which
-   group the event-0x1F dispatch uses, read `u8[R+0x5C0]`/`u32[R+0x5C4]` of the dispatch record R
-   live (PKTRAM window), and find the build-failure reason (builder CA 0xA3A00's 600-B alloc /
-   the enqueue CA 0xBFE54; the log ids 0x370/0x11c/0x103). The arm parity / submit-chain decode is
-   done and documented (`wifi-fw-arm-parity/REPORT.md`).
-3. **The admission test** with a known-good 2.4 GHz client (`client-test.sh <mac>`), once a
-   beacon is on air; the table is nominal, M2 stands.
-4. **Sustain the beacon**: PD10 proves the wheel re-arms, but the emission does not follow from
-   it - the emission work supersedes the wheel work (host-only front now: handoff step (c), the
-   wheel's fire-bitmap source - `wifi-beacon-driver-id`/`wifi-fw-macair`/`wifi-5g-tbtt` + the
-   rounds 177/178/180 decodes).
-5. **The fire line**: keep `modprobe cfg80211` + `fw_path=PD13R` in every fire; capture-first
-   for any burst measurement. Do **not** add `stock_parity=1` to the two-cycle line (validator
-   refuses the combination by design, and two-cycle is the route with the on-air proof).
-6. Upstream track (separate): the v2 compile gate and the v4 active-DTS attended boot.
+0. **OVERNIGHT (rounds 26-35, host-only): the mgmt-TX last mile decoded and a host-side fix
+   staged.** The g0-id6 handler (firmware CA 0x601FC) resolves the AP VAP by `hdr[3]` through
+   `FUN_000fe578(0, id)` -> the runtime global `DAT_000943c8` (= `0x00170E28` on the round-248
+   boot) -> its id-0 VAP array, which reads ZERO (the `0x972` drop path) - matching the client's
+   AUTH_TIMED_OUT. The `vap_array_fix` attribute (the accepted firmware-RAM write class) now reads
+   that global and writes the id-0 entry (the VAP pointer `0x01010F18`); the module is built
+   (`/tmp/assoc-build/hi5622_wifi.ko`, 1,444,920 B, sha `9fe5cba6...`) with an added
+   `config_syn 0x01F3` D2H observation (the proof the frame reached the DMAC). **THE MORNING
+   PACKAGE:** `opensource/docs/incoming/wifi-emission-control/MORNING-CHECKLIST.md` - Fire 1
+   (`nohup bash build/assoc-final-fire.sh > /tmp/assoc-vaf1.out 2>&1 &` + a cold cycle), Fire 2
+   (the direct entry form), the beaconvar2g/m4b_gate variants. The box is on the round-248 boot;
+   recovery door READY. The 0x8B/PD29 corrections are in the lane §43.5.
 
 ## 3. Exact next commands
 

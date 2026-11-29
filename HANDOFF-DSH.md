@@ -346,3 +346,22 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 > already decoded as channel/BW/MIB glue. The sharpest remaining difference is the 0x0127 G18 D2H
 > wait timing out (out0=0). Continue host-only: read our AP's HT IE bit6 and trace the 0x0127
 > worker completion / the missing D2H response; update the notebook after every step.
+
+---
+
+## OVERNIGHT 2026-11-29/30 (rounds 26-35, host-only): the mgmt-TX last mile decoded + the morning package
+
+* **The decode chain:** the g0-id6 firmware handler (CA 0x601FC, force-decompiled with the new
+  `tools/ghidra/ForceFunc.java`) -> the VAP lookup by `hdr[3]` (`FUN_000fe578(0, id)` over the
+  runtime global `DAT_000943c8` = `0x00170E28`; its id-0 VAP array = ZERO) -> the `0x972` drop ->
+  the client's AUTH_TIMED_OUT. The completion is the `0x01F3` config-syn event (the DMAC's TX
+  status; the vendor's `hmac_mgmt_tx_event_status` relays it as the host-internal g2 id13).
+* **The fix staged:** the `vap_array_fix` attribute (the accepted firmware-RAM write class, the
+  `m4b_gate`/double-setmac helper) reads the global and writes the id-0 entry (the VAP pointer
+  `0x01010F18`); the module `/tmp/assoc-build/hi5622_wifi.ko` (1,444,920 B, sha `9fe5cba6...`)
+  also logs the `0x01F3` event as the decision line.
+* **The morning:** `opensource/docs/incoming/wifi-emission-control/MORNING-CHECKLIST.md` is the
+  package (Fire 1 = the vap_array_fix mode 1 + a cold cycle; Fire 2 = the direct form; the
+  beaconvar2g/m4b_gate variants). Expected: the `vap_array_fix` readback (entry -> 0x01010f18) and
+  the `0x01F3` line (the frame reached the DMAC); then the client's association.
+* **Records:** lane §45-§53, EV-391/392, ledger 1,386, the commits through `fb0d051`/`5586160`.
