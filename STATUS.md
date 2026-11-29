@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 12:00 +07
+**Updated:** 2026-11-29 11:20 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,17 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 11:20) - PD21 WORKS: THE BAND-0 MAC NOW STAYS ENABLED LIKE THE STOCK (round 175, attended):** the PD21
+fire (sha 7b3025c2) keeps `enable=0xF` / `start=0x5` at rest - matching the stock's resting state
+(round 173) - and the sampler shows band0 enable==0xF in **98.4%** of samples (up from 75-82%). But
+the beacon build/submit rate is back to the start-window-only level (per-AC queue 0.4%, `s60` froze at
+636) with the F1/F2 levers removed, and the valid ch6 monitor still sees **0 frames**. So the
+remaining blocker is the **wheel's beacon cadence**: the sub-3 build path must run continuously (the
+callback/dispatch chain: SMAC common timer -> fire bitmap -> callback CA 0x4C6DC -> drive block ->
+insert; the expiry action CA 0x4B148's state[7]/state[8] budget). With PD21 + a continuous wheel the
+now-enabled MAC should radiate. NEXT: decode/patch the wheel-stop cause on the PD21 base (PD22).
+Box pair B with the PD21 boot (AP up, one load); recovery READY; UART capture running.
 
 **Current phase (2026-11-29 12:00) - PD21-MACSTAY BUILT AND STAGED (round 174):** PD21 = PD10 + 5 nop.w that skip the CA 0xBE294
 band-0 MAC-enable clears (bic #1/#2/#4/#8 of 0x40108214) and the MAC-start-bit clear - the band MAC
