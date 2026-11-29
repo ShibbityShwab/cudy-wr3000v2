@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 16:35 +07 (host clock; round 198 - the D2H mailbox drain verified; the residual is the ETE engine)
+**Updated:** 2026-11-29 16:45 +07 (host clock; round 199 - the vendor ETE engine decoded; our arm matches; the engine still idles)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,23 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 199 (ATTENDED + host-only): THE VENDOR ETE ENGINE BRING-UP DECODED; OUR ARM ALREADY MATCHES IT; THE ENGINE
+STILL IDLES.** From the symbolised 2.4.15 `plat.ko`: `pcie_ete_chn_enable` = `*(u32*)ch |= 1`;
+`pcie_ete_dr_reg_init` programs group B (`+0x30` base devva / `+0x34` depth-1 / `+0x38` free
+index); `pcie_ete_chn_res` RMWs the ETE global `+0x2E8` (`& 0xfffffc20`); `pcie_ete_init` itself
+writes no device registers (intr_init -> rings_init -> chn_res); `pcie_ete_sending_trigger`
+publishes `+0x38`. Our arm already programs **SR group A + DR group B with readbacks OK (7/7
+channels)**; the firmware sets the channel enable (0x1); the mailbox drain runs (words=35). The
+automatic DR free-index republish (advance `+0x38` by the consumed count, `rd_ab_write=1`) ran 32
+slots but the **ETE A-side consumer (+0x1C) never moved and no new D2H frames arrived** -> the
+engine is not copying at all (not merely pool-starved). Next decode targets: (1)
+`pcie_ete_sr_reg_init` 0x14a48 (the `+0x08` ctrl / `+0x48` second enable); (2)
+`pcie_ete_intr_init` 0x7528 (the completion interrupt enable - the vendor D2H flow is
+interrupt-driven); (3) `pcie_ete_chn_res`'s `+0x2E8` global RMW (the engine arm/start?); (4) the
+exact `pcie_ete_init_dst_ring` 0x727c sequence. **EV-370**, lane `wifi-emission-control` §17.
+Bench: box on the round-208 control-config boot (`rd_ab_write=1` module sha 62ce1071), recovery
+READY, host wlan0 managed.
 
 **ROUND 198 (ATTENDED + host-only): THE D2H MAILBOX DRAIN IS RUNNING - THE RESIDUAL IS THE ETE ENGINE.** Live
 `hcc_status`: `d2h[words=35 last=0x4 drop=0 stop=0 need_dr=34]` - the portable core already implements

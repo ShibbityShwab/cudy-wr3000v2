@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 16:35 host clock, after the D2H mailbox-drain verification: the residual is the ETE engine)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 16:45 host clock, after the vendor ETE engine decode: the arm matches; the engine still idles)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical

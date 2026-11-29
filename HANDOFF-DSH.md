@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 16:35 host clock (rounds 189-198: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
+**Written:** 2026-11-29 16:45 host clock (rounds 189-199: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,13 +17,13 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, round-207 control-config boot
-  (`rd_ab_write=1` module `hi5622_wifi_mask.ko` sha 28a22b79, PD26, module loaded, AP started; the
+- Box on **pair B** with our 6.18.60 research image, round-208 control-config boot
+  (`rd_ab_write=1` module `hi5622_wifi_mask.ko` sha 62ce1071, PD26, module loaded, AP started; the
   ~35-40 s beacon burst is over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` =
   2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is
   blind** (EV-362) - air evidence is the wrapper's managed-mode scan loop (the AP seen at -37 dBm
-  for ~35-40 s; EV-363/366). The D2H stream stalls at the 64-frame boot burst; the mailbox drain
-  runs and the residual is the **ETE engine** (EV-367/369).
+  for ~35-40 s; EV-363/366). The D2H stream stalls at the 64-frame boot burst; the rings/arm match
+  the vendor and the mailbox drain runs, but the **ETE engine never copies** (EV-367/369/370).
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -177,18 +177,28 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    0x727c, `chn_res` 0x7490, `intr_init` 0x7528, `sending_trigger` 0x13f90. Next: disassemble,
    diff vs `ete.c`'s `hi5622_ete_ring_init()`, port the missing writes, fire the engine-start test.
    **EV-369**, lane §16.
+15. **Round 199 (ATTENDED + host-only): the vendor ETE engine decoded; the arm matches; the engine
+   still idles.** `pcie_ete_chn_enable` = `*(u32*)ch |= 1`; `pcie_ete_dr_reg_init` programs group B
+   (`+0x30`/`+0x34`/`+0x38`); `pcie_ete_chn_res` RMWs the ETE global `+0x2E8` (`& 0xfffffc20`);
+   `pcie_ete_init` writes no device registers itself; `pcie_ete_sending_trigger` publishes
+   `+0x38`. Our arm already programs SR group A + DR group B with readbacks OK (7/7); the firmware
+   sets the enable (0x1); the automatic DR free-index republish (32 slots) did not restart the
+   engine - the **A consumer `+0x1C` never moves**. Next decode: `pcie_ete_sr_reg_init` 0x14a48
+   (`+0x08` ctrl / `+0x48`), `pcie_ete_intr_init` 0x7528 (completion interrupt enable - the vendor
+   D2H flow is interrupt-driven), `pcie_ete_chn_res` `+0x2E8` (the engine arm/start?), the exact
+   `pcie_ete_init_dst_ring` 0x727c sequence. **EV-370**, lane §17.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **The residual is the ETE engine (EV-369).** The mailbox drain runs; the DR rings fill at depth
-   32 and the A-side `+0x1C` never advances because the engine is idle. Next: (a) disassemble the
-   vendor 2.4.15 `plat.ko` (`pcie_ete_init` 0x7820, `rings_init` 0x7680, `src_ring` 0x7068,
-   `dst_ring` 0x727c, `chn_res` 0x7490, `intr_init` 0x7528, `sending_trigger` 0x13f90), diff against
-   `ete.c`'s `hi5622_ete_ring_init()`, and port the missing B-side/enable writes; (b) fire the
-   engine-start test and check whether the D2H stream resumes (new `out[1]` bits 3/6, DR producer
-   advancing); (c) then the per-message response wait (G18) and the AP-config worker / beacon
-   sustain; (d) the exception-mask `CA 0x00040008 = 0x04000010` decode vs a stock boot; then the
-   client association.
+0. **The residual is the ETE engine (EV-369/370): our arm matches the vendor, yet the engine never
+   copies (A consumer `+0x1C` stays 0; the automatic `+0x38` republish did not restart it).** Next:
+   (a) decode `pcie_ete_sr_reg_init` 0x14a48 (`+0x08` ctrl / `+0x48` second enable),
+   `pcie_ete_intr_init` 0x7528 (the completion interrupt enable - the vendor D2H flow is
+   interrupt-driven), `pcie_ete_chn_res` 0x7490's `+0x2E8` global RMW (the engine arm/start?) and
+   the exact `pcie_ete_init_dst_ring` 0x727c sequence; (b) fire the engine-start test and check the
+   D2H stream (new `out[1]` bits 3/6, DR producer advancing); (c) then the G18 response wait, the
+   AP-config worker / beacon sustain, the exception-mask decode vs a stock boot, then the client
+   association.
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds
