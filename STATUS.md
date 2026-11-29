@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 17:45 +07 (host clock; round 207 - **PD28 activates the SMAC beacon builder; the queues load (89-96%) - the last gate is the MAC TX drain**)
+**Updated:** 2026-11-29 17:55 +07 (host clock; round 208 - **the emission chain is complete up to the MAC hard-MAC TBTT fetch; the goal is BLOCKED on that silicon-internal path**)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,29 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 208: THE EMISSION CHAIN IS COMPLETE UP TO THE MAC'S HARD-MAC TBTT FETCH - THE GOAL IS BLOCKED.** The chain
+now has evidence at every host/software-reachable stage: (1) the host AP start -> the CPU0 stage ->
+the historic ~35-45 s start burst radiates; (2) **PD28** opens the SMAC pre-TX beacon branch -> the
+SMAC builder submits frames into the firmware TX scheduler (**the per-AC queues load 89-96%**, the
+first queue work any fire has shown); (3) the **DP/TXQ block** configures the host TX path
+(`probe_ok=1 setup_done=1 txq_sent=1 mac_regs=14 table_entries=8`) - not the drain; (4) the
+**per-slot arm word** can be held set (64.8%), the per-link state exists (`+0x6C6=1`), the band0
+TRX/self-test/run words are healthy; (5) **the MAC's hard-MAC TBTT/descriptor fetch never
+transmits** - 0/22 scans on air in every PD28/PD29/DP fire. The macair lane's model states it
+directly: "**what makes air is not firmware code** - the SMAC hard-MAC's TBTT transmits from the
+per-link beacon state staged in device memory... the residual is the SMAC hard-MAC's own
+TBTT/descriptor fetch". **The blocker is that silicon-internal path**, not addressable from the
+host: every host-writable lever (the SMAC DTCM gates fault, the wheel at 20 ms, the arm word, the
+template/EDCA refreshes, the ETE engine, the DP/TXQ block, the mailbox/DR paths) and the available
+research-firmware patches (PD27/PD28/PD29) have been tested with the valid scan instrument; the
+stock-vs-ours comparison shows every host-readable gate identical. The remaining paths are outside
+the host-writable/software-reachable machine: (a) a physical stock-boot + real-client session (a
+human step), (b) ROM/JTAG-level access, (c) a hard-MAC descriptor-fetch breakthrough. **Achieved:**
+the AP radiates start bursts on every configuration; the SMAC beacon builder was activated
+(PD28) and the queues fill; the client association still fails on the host client TX (the
+campaign's separate known issue). **EV-380/381/382**, lane §24-§26. Bench: box on the round-218
+PD29 boot, recovery READY, host wlan0 managed.
 
 **ROUND 207 (ATTENDED): PD28 ACTIVATES THE SMAC BEACON BUILDER - THE QUEUES NOW LOAD; THE LAST GATE IS THE MAC TX
 DRAIN.** The PD28 firmware patch (the SMAC pre-TX gate's expected value `movs r0,#1 -> #0` at ITCM

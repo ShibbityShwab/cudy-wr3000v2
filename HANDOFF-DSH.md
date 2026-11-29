@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 17:45 host clock (rounds 189-207: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
+**Written:** 2026-11-29 17:55 host clock (rounds 189-208: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -22,8 +22,8 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
   b3c5d423, AP up with the per-AC queues loaded, nothing on air); pair A = stock 2.4.15. TFTP
   recovery armed (`recovery.bin` = 2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link
   PASS. **The host monitor capture is blind** (EV-362) - air evidence is the wrapper's managed-mode
-  scan loop. **The SMAC beacon builder now works** (PD28: the queues load 89-96% - EV-380); the
-  single remaining gate is the **MAC TX-engine/hard-MAC drain** (EV-381).
+  scan loop. **The emission chain is complete up to the MAC hard-MAC TBTT fetch (EV-380/381/382);
+  the goal is BLOCKED on that silicon-internal path.**
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -256,15 +256,26 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    + the slot-zero write, sha `b2805d36`) leave the queues loaded (89.2%) and the AP 0/22. **The
    single remaining gate is the MAC's hard-MAC TX-engine drain** (the macair lane's TX work path).
    **EV-380/381**, lane §24/§25.
+23. **Round 208: the emission chain is complete up to the MAC's hard-MAC TBTT fetch; the goal is
+   BLOCKED.** Chain evidence: host AP start -> the CPU0 start burst -> PD28 SMAC build+queue
+   (89-96%) -> the DP/TXQ config (setup_done=1) -> the per-slot arm held (64.8%) + the per-link
+   state/TRX/run words healthy -> **the hard-MAC TBTT/descriptor fetch never transmits (0/22 on
+   air)**. The macair lane: "what makes air is not firmware code". Every host-writable lever
+   (rounds 203-207) and the PD27/PD28/PD29 firmware patches are tested; the stock-vs-ours
+   host-readable gates are identical. Remaining paths: (a) a physical stock-boot + real-client
+   session (a human step), (b) ROM/JTAG-level access, (c) a hard-MAC descriptor-fetch
+   breakthrough. **EV-380/381/382**, lane §24-§26.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **The SMAC beacon builder now works (PD28/PD29: the queues load 89-96%) - the single remaining
-   gate is the MAC TX-engine/hard-MAC drain.** Next: the **macair lane's TX work path** - decode
-   what the vendor's MAC does to fetch/transmit the queued frames (the hard-MAC device-chain
-   fetch/scheduling); read the chain-A block correctly (the host-phys for CA 0x40042000 =
-   0x403FA000); identify and test the remaining drain levers (the MAC TX queue/MSDU arbitration,
-   the SMAC device-chain chain-A words). The goal stays active.
+0. **THE GOAL IS BLOCKED: the emission chain is complete up to the MAC's hard-MAC TBTT/descriptor
+   fetch, which never transmits (0/22 on air) - a silicon-internal path not addressable from the
+   host.** Every host-writable lever and the PD27/PD28/PD29 firmware patches are tested; the
+   stock-vs-ours host-readable gates are identical; the SMAC beacon builder now builds and queues
+   (PD28). Remaining paths are outside the host-writable/software-reachable machine: (a) a physical
+   stock-boot + real-client session (a human step at the bench), (b) ROM/JTAG-level access, (c) a
+   hard-MAC descriptor-fetch breakthrough. The evidence and reproducible fires are committed (lane
+   §24-§26, EV-380/381/382).
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds
