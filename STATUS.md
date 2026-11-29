@@ -1188,6 +1188,20 @@ one-boot classifier on the same boot; (ii) the host-only front is handoff step (
 fire-bitmap source (starting points: `wifi-beacon-driver-id`, `wifi-fw-macair`, `wifi-5g-tbtt`, the
 round-177/178/180 decodes of CA 0x405C8/0x4B120/0x46938).
 
+**ROUND 189b (host-only addendum) - THE STOCK H2D KEY CENSUS RE-DERIVED: `0x0242`/`0x0006` ARE NOT
+STOCK MESSAGES.** The raw census log behind the stock-diff lane
+(`build/wifi-stock-h2d-census/h2d-stock.log`, 1,129 records) was re-parsed for the g0-id1 keys: the
+stock AP bring-up posts `0x0000` (36/8), `0x0005` (64/36), `0x0069` (32/4 `0a0002c3`), `0x0073`
+(29/1), `0x0124` (32/4 `00010600`), `0x0127` (184/156, the AP config/beacon template), `0x015d`
+(32/4), `0x0065` (40/12 `010a0002 740c06c0 00000000`) plus `0x003c`/`0x03e4`/`0x01cf`/`0x0052`/
+`0x000b`/`0x07e8` — and **`0x0242` (our green_ap band-arm) and `0x0006` (our bcn-interval) are
+absent**. Consequences: the `wifi-beacon-variance` M1 sentence ("the stock AP start ends with
+green_ap 0x0242") is corrected; the `0x0242` sub-command 7/8 wheel-count path
+(`state[5]/state[6]`) cannot be validated against the stock (its counts come from the boot/default
+path) and is closed as a dead end; the stock-exact AP start is the above key set with those exact
+bodies (pinned for a builder byte-diff); no fire is justified. **EV-353**, lane
+`wifi-emission-control` §6.
+
 **PROCESS (2026-11-29 17:30, round 188) - VALIDATED FIXES ARE TRACKED IMMEDIATELY:** a fix is not "solved" until it is a tracked, self-verifying
 definition (the round-89 emitting module was lost because it only lived in a gitignored work dir).
 Landed: `opensource/docs/incoming/wifi-fw-arm-parity/tools/fw_macstay_patch.py` (the canonical

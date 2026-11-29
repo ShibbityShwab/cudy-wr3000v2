@@ -117,6 +117,13 @@ over any older claim. Refresh this file instead of appending to it.
   never-A/B'd difference. **Do not add `stock_parity=1` to the two-cycle line** (the validator
   refuses the combination by design; the two-cycle rung is the route with the on-air proof).
   **EV-352.** Lane: `opensource/docs/incoming/wifi-emission-control/`.
+- **The stock H2D key census (round 189b):** the stock's AP bring-up never sends `0x0242` or
+  `0x0006` (our green_ap / bcn-interval workaround extras). The stock-exact AP start is `0x0000`
+  36/8, `0x0005` 64/36, `0x0069` 32/4 (`0a0002c3`), `0x0073`, `0x0124` 32/4 (`00010600`), `0x0127`
+  184/156, `0x015d` 32/4, `0x0065` 40/12 (`010a0002 740c06c0 00000000`), plus
+  `0x003c`/`0x03e4`/`0x01cf`/`0x0052`/`0x000b`/`0x07e8`. So the variance lane's M1 "stock AP start
+  ends with green_ap (0x0242)" is corrected and the `0x0242` sub-command 7/8 wheel-count path
+  (`state[5]/state[6]`) is closed as a dead end. **EV-353.**
 
 ## 2. Open items (ranked)
 

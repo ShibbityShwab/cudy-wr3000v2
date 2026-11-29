@@ -61,6 +61,14 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    at rest, stock state) but does not restore emission; F2r was corrupting the TBTT word; the
    round-89 emitting module artifact is gone; the delivered pair-A/stock differential corrected the
    F1/F2 SMAC-lever theory; the tracked `fw_macstay_patch.py` re-builds PD21/PD26 (`--selftest` PASS).
+5. **The stock's own H2D key census (round 189b): the stock AP bring-up never sends `0x0242` or
+   `0x0006`** (our green_ap / bcn-interval workaround extras). The stock-exact AP start is `0x0000`
+   36/8, `0x0005` 64/36, `0x0069` 32/4 (`0a0002c3`), `0x0073`, `0x0124` 32/4 (`00010600`), `0x0127`
+   184/156, `0x015d` 32/4, `0x0065` 40/12 (`010a0002 740c06c0 00000000`) plus
+   `0x003c`/`0x03e4`/`0x01cf`/`0x0052`/`0x000b`/`0x07e8`. So the variance lane's M1 "stock AP start
+   ends with green_ap (0x0242)" is corrected, and the `0x0242` sub-command 7/8 wheel-count path
+   (`state[5]/state[6]`) is closed as a dead end — the counts come from the boot/default path.
+   **EV-353**, lane §6 (parser in §6.3).
 
 ## 4. Next steps (ranked, fresh context)
 
@@ -76,11 +84,15 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    173-183 already read (SMAC entry `ctx[0x29]`, `+0x115`, `+0x48`; slot `+0x14` arm bit, `+0x8C4`
    TBTT; band-0 enable/start). The two-cycle bind forces `u32[ctx+0x4B0] != 0` as a workaround; a
    wheel-state artifact unique to one route is the differential. **Needs the bench (human).**
-2. **(c) the wheel's fire-bitmap source** — the primary **host-only** front: what arms the SMAC
-   hardware fire bitmap (slot timer vs channel expiry), and why no bit is set after the AP-start
-   window. Starting points: `wifi-beacon-driver-id` (common timer → ISR CA 0xAEB80 → band state
-   machine CA 0x4C6DC → deadline wheel), `wifi-fw-macair`, `wifi-5g-tbtt`, and the rounds
-   177/178/180 decodes of CA 0x405C8 (channel arm), CA 0x4B120 (insert), CA 0x46938 (expiry walk).
+2. **(c) the wheel's fire-bitmap / descriptor front** — the primary **host-only** front: what arms the
+   SMAC hardware fire bitmap (slot timer vs channel expiry), why no bit is set after the AP-start
+   window, and (new) whether the armed per-slot descriptor + `[slot+0x8c4]` TBTT is what actually
+   repeats the beacon on the stock (the stock's wheel counts come from the boot/default path; the
+   `0x0242` count path is closed). Starting points: `wifi-beacon-driver-id` (common timer → ISR CA
+   0xAEB80 → band state machine CA 0x4C6DC → deadline wheel), `wifi-fw-macair`, `wifi-fw-wheel`
+   (T4/T5/T7/T9: the budget `state[7] > state[8]`, the drive block, the sub-3 arm/TBTT writes),
+   `wifi-5g-tbtt`, and the rounds 177/178/180 decodes of CA 0x405C8 (channel arm), CA 0x4B120
+   (insert), CA 0x46938 (expiry walk).
 3. **The admission test** with a known-good 2.4 GHz client, once a beacon is on air.
 4. Upstream track (separate): the v2 compile gate and the v4 active-DTS attended boot.
 
