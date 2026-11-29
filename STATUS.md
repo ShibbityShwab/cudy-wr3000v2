@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 16:45 +07 (host clock; round 199 - the vendor ETE engine decoded; our arm matches; the engine still idles)
+**Updated:** 2026-11-29 16:50 +07 (host clock; round 200 - the vendor remap enable + the SR ctrl decode; the engine still idles)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,20 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 200 (ATTENDED): THE VENDOR MULTI-INSTANCE ETE REMAP ENABLE IMPLEMENTED AND VERIFIED - STILL NOT THE ENGINE
+GATE.** The boot-kick lane's probe step 4 (`shuangta_pcie_enable_remap` -> **CA 0x4003A200 = 1**,
+written before `pcie_ete_init` when the multi-instance probe counter > 1) is now in `hcc_arm_rings()`
+in the vendor order. The fire log: `ETE remap enable CA 0x4003a200 = 0x00000001 ... readback=0x00000001`
+(the write sticks) - but the **D2H still stalls at nodes=64**, the A-side consumer never advances,
+and the scan window is unchanged (6/22, ~35-40 s). More decode: `pcie_ete_sr_reg_init` programs
+group A exactly as our arm does **plus `+0x08` bits 0..2 = the per-channel config byte[5]&7** (our
+arm leaves it 0; the DR init has no ctrl write); `pcie_ete_intr_init` only masks/clears the
+interrupt block. Next (decisive): the **stock-vs-ours ETE register comparison** - add a read-only
+`ete_dump` attr (the global +0x00/+0x04/+0x08/+0x200/+0x2E8 + each channel's `+0x00` enable /
+`+0x08` ctrl / `+0x10..+0x1C` / `+0x30..+0x3C` / `+0x48`), read the same on the beaconing stock via
+the pair-A devmem, and diff. **EV-371**, lane `wifi-emission-control` §18. Bench: box on the
+round-209 control-config boot, recovery READY, host wlan0 managed.
 
 **ROUND 199 (ATTENDED + host-only): THE VENDOR ETE ENGINE BRING-UP DECODED; OUR ARM ALREADY MATCHES IT; THE ENGINE
 STILL IDLES.** From the symbolised 2.4.15 `plat.ko`: `pcie_ete_chn_enable` = `*(u32*)ch |= 1`;
