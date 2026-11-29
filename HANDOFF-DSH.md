@@ -74,8 +74,11 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 - Firmware variants (gitignored): `/home/shibbityshwab/fwpatch20/FIRMWARE.PD{21,26}-*.bin` (+ manifests);
   PD26 sha `756e697a9de7d9764aad9f29e8fb12887bca3a459e995dd26253da802445014a`.
 - The lab image tree `openwrt-lab-upstream-dts` now carries the session's fixes in its `files/` overlay
-  (`files/lib/firmware/hi_wifi/FIRMWARE.PD21/PD26`, `files/root/{bar0write3min,bar0read3,clean-box.sh}`);
-  the rebuilt sysupgrade image is in `bin/targets/hisilicon/luofu/` (verify by timestamp/sha).
+  (`files/lib/firmware/hi_wifi/FIRMWARE.PD21/PD26`, `files/root/{bar0write3min,bar0read3,clean-box.sh}`).
+  **NOTE: the image rebuild currently FAILS at `target/linux`** (the tree's kernel compile state is
+  broken/incomplete, independent of the overlay; the last built sysupgrade image is from 2026-11-24/25).
+  The finish steps are in `build/image-update/IMAGE-UPDATE.md`; the bench is not blocked because the
+  fire wrapper deploys the artifacts at fire time.
 
 ## 6. Hard rules (unchanged — do not break)
 
