@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 15:15 +07
+**Updated:** 2026-11-29 15:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,15 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 15:45) - THE ROUND-89 EMITTING MODULE IS GONE (round 184, host-only):** no hi5622_wifi.ko on the host matches the
+ledger's old module sha `8a3afdcd` (the round-113 A/B's old module) - the artifact was overwritten in
+place, so the emitting-artifact path is not recoverable from disk. The forward path is the
+**driver/firmware-interaction differential** from round 183: every stock-comparable register/lever axis
+now matches (MAC enable/start 0xF/0x5, timing 0x4652D013, arm 0x10290D5C, SMAC entry except +0x115
+tested, the vendor wheel code), so the remaining difference is what OUR driver sets up before AP start
+versus the vendor driver's H2D/beacon-state sequence. Box on the PD26 clean boot (AP up, one load);
+recovery READY; UART capture running.
 
 **Current phase (2026-11-29 15:15) - TWO CLEAN-LINE NEGATIVES: EVERY STOCK-COMPARABLE AXIS NOW MATCHES, YET NOTHING RADIATES (round 183, attended):** (A) the clean
 line + `+0x115 = 1` (the stock's ACK state) held but still 0 frames; (B) **PD26 = vendor PD4 base (NO
