@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 (host clock; round 189 — the DSH pickup of the round-187 handoff; root `0ff32e5` + this pickup)
+**Written:** 2026-11-29 12:27 host clock (rounds 189-190b: the DSH pickup + the attended control fires; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -15,16 +15,19 @@ Finish the reversal **and** drive the bench chain to a working client associatio
 (our OpenWrt image + clean-room driver + research firmware), on the Cudy WR3000 v2.0 (Hi5671YV200,
 Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
-## 2. Live bench state (verified 2026-11-29 12:20 host clock, read-only)
+## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, **PD26 clean boot** (AP up, one module load,
-  no flash/rmmod); the resident UART capture was running at pickup (console heartbeats in the log) and reached its end ~11:52 - it is stopped now, restart it with `tools/uart-capture.sh start` before any attended boot. TFTP recovery
-  armed (`recovery.bin` = 2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS.
+- Box on **pair B** with our 6.18.60 research image, running the **round-190b control boot** (module
+  loaded, AP up, one load, no flash/rmmod, no reboot since the fire); TFTP recovery armed
+  (`recovery.bin` = 2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. The read-only
+  UART capture was **stopped at close** - restart it with `tools/uart-capture.sh start` before any
+  attended boot.
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
 - Box `/lib/firmware` overlay is small (≤2-3 variants at once; a PD26 deploy once hit ENOSPC).
-- **No device write was made by round 189.** SSH to the stock LAN (192.168.10.1) is unreachable as
+- **Rounds 190/190b were attended fires:** one soft cycle + one module load each, no flash, no
+  rmmod; the box is left on the 190b boot. SSH to the stock LAN (192.168.10.1) is unreachable as
   recorded; the box itself is up on our image at 192.168.1.1 (br-lan).
 
 ## 3. What round 189 (the pickup) corrected or closed
@@ -69,15 +72,28 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    ends with green_ap (0x0242)" is corrected, and the `0x0242` sub-command 7/8 wheel-count path
    (`state[5]/state[6]`) is closed as a dead end — the counts come from the boot/default path.
    **EV-353**, lane §6 (parser in §6.3).
+6. **The attended control fires (rounds 190/190b, both VALID captures): the control line and the
+   corrected stock SMAC word do NOT emit.** Round 190 = the emission-proven line minus the DP block
+   (89 params + `vap_two_cycle=1` + `D2`+`F2c`, no `F2r`, no `dp_*`, `FW=PD26-BASEMACSTAY`): AP VAP
+   UP FSM 3->1, band0 arm en=0xF start=0x5 trx=0x40, F2c applied (state[0xb]->0x00); 90 s ch6
+   capture VALID (journal-verified monitor), **0 frames**; classifier **CLASS C** (per-link state
+   EXISTS, bound VAP, MAC start 2, band0 enable 0xF, run bit1, TRX 0x40); arm sampler slot_arm
+   0.4%, BOTH=0, s60=300; per-AC queue 0.1%. Round 190b adds the corrected stock SMAC `+0x114` word
+   `0x00000100` (`+0x116=0x00`) at `0x401D6594` after AP start: VALID capture, 0 frames, class C,
+   s60=326; the post-run entry re-reads `0x00190100` => **the CPU0 beacon staging re-stamps
+   `+0x116=0x19`; it is not a host-settable gate**. **Correction:** round 183's `--ack1` wrote
+   `0x00010100` (sets `+0x116=0x01`, leaves the boot-default `+0x115=1`), so the "+0x115" hypothesis
+   was never actually tested; the stock's word is `0x00000100` and 190b tested it. **EV-354/355**,
+   lane §7, `build/linux-kbuild/waves/round190*-fire/`.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **(control fire, needs a human)** — the validity control, not a new patch: the armparity line
-   **minus the DP block** (`mode_words` D2 + `wheel_arm` F2c, no `timing_word` F2r, no
-   `dp_probe/dp_setup/dp_txq_sync`) on PD26/PD21, capture-first, with the
-   `wifi-beacon-variance/PROBE-PACK.md` one-boot classifier on the same boot. If it emits, re-add
-   the DP block to bisect; if not, the boot-variance/firmware-side model stands. Stage the box
-   script from `build/clean-box.sh` (the delta is in the emission-control lane REPORT §4).
+0. **(DONE - negative)** the control fire and the corrected-SMAC-word fire both gave class-C
+   boots with 0 frames on valid captures (rounds 190/190b, §3 item 6). **Do not spend more
+   host-lever fires**: every stock-comparable host-visible axis already matches on a failing
+   boot. The bench-able next differential is a **stock-side (pair A) F-pack + wheel/descriptor read
+   expedition on a beaconing boot**, which needs host-side address-map prep first (the stock's alias
+   windows differ from ours).
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds
@@ -134,9 +150,13 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 > resume the campaign
 >
 > Read `HANDOFF-DSH.md`, `STATUS.md` §4 and the newest appended ledger entries first. The bench is
-> on pair B with the PD26 clean boot (AP up, recovery armed, UART capturing); no fire is possible
+> on pair B with the round-190b control boot (AP up, recovery armed, UART capture stopped -
+> restart it); no fire is possible
 > without a human at the bench. Round 189 corrected the driver-tree premise (the campaign driver is
 > `stockparity/tree`, not the old transport port), closed step (b) (the stock's beacons are
 > firmware-generated), and established that the recent 0-frame fires are not a controlled
-> reproduction of the on-air boots. Continue with host-only step (c) (the wheel's fire-bitmap
-> source) and stage the §4 item-0 control fire; update the notebook after every step.
+> reproduction of the on-air boots. Rounds 190/190b followed: the control line and the corrected
+> stock SMAC word both gave valid-capture class-C negatives (the SMAC +0x116 byte is firmware
+> re-stamped). Continue with host-only step (c) (the wheel/descriptor/TX front) and, before more
+> bench time, prepare the stock-side (pair A) F-pack/wheel differential; update the notebook after
+> every step.

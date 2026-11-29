@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 12:20 host clock, the DSH pickup round 189)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 12:27 host clock, after the attended control fires 190/190b)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
@@ -11,7 +11,10 @@ over any older claim. Refresh this file instead of appending to it.
 
 ## 1. State (verified; last ledger block 2026-11-29 17:30; ledger 1,337)
 
-- **Bench box.** pair B = our 6.18.60 image (bench image, not a release); pair A = stock 2.4.15.
+- **Bench box (2026-11-29 12:27, at the control-fire close).** pair B = our 6.18.60 image (bench
+  image, not a release), running the round-190b control boot (module loaded, AP up, one load; no
+  reboot since); pair A = stock 2.4.15. Recovery door READY (TFTP, 2.5.24); the read-only UART
+  capture is stopped at close - restart it before any attended boot.
   The AP line fires to a **golden boot** (page `0x86807fef`, `+8==2`) with the full 89-param
   line + `fw_path=hi_wifi/FIRMWARE.PD13R.bin` + the PCIe prepare/upload/verify/seed/hcc_arm/
   hcc_loop/release sequence + `wlan0 __ap` + `h2d_ctx_create` + `/root/apstart-guard.sh` +
@@ -125,28 +128,39 @@ over any older claim. Refresh this file instead of appending to it.
   ends with green_ap (0x0242)" is corrected and the `0x0242` sub-command 7/8 wheel-count path
   (`state[5]/state[6]`) is closed as a dead end. **EV-353.**
 
+- **The attended control fires (rounds 190/190b, both VALID captures):** the emission-proven line
+  minus the DP block (D2+F2c, no F2r, PD26) gives class C, 0 frames; adding the corrected stock SMAC
+  word `0x00000100` (`+0x116=0x00`) also gives 0 frames, and the firmware re-stamps `+0x116=0x19`
+  (so it is not a host lever). Round 183's `--ack1` wrote `0x00010100` = `+0x116=0x01`, i.e. the
+  "+0x115" hypothesis was never actually tested; round 190b tested the stock's `0x00000100`.
+  Every stock-comparable host-visible axis now matches on a failing class-C boot; the residual is
+  firmware-internal. Evidence: `build/linux-kbuild/waves/round190*-fire/`, EV-354/355, lane §7.
+
 ## 2. Open items (ranked)
 
-0. **Next fire = a validity control, not a patch** (§1c): the armparity line **minus** the DP block
-   (`mode_words` D2 + `wheel_arm` F2c, no `timing_word` F2r, no `dp_probe/dp_setup/dp_txq_sync`) on
-   PD26/PD21, capture-first, with the `wifi-beacon-variance` one-boot classifier on the same boot.
-   If it emits, re-add the DP block to bisect it; if not, the boot-variance/firmware-side model
-   stands. Stage only - **no human = no fire**.
-1. **The emission gate** (blocks everything below): **the sub-3 build state** - decode which
+0. **The next bench-able differential = a stock-side (pair A) F-pack + wheel/descriptor read
+   expedition on a beaconing boot**, after host-side address-map prep (the stock's alias windows
+   differ from ours). Do not spend more host-lever fires before it: rounds 190/190b showed every
+   stock-comparable host-visible field already matches on a failing class-C boot.
+1. **Host-only front: the wheel/descriptor/TX decode** - what stops the sub-3 build/submit after the
+   start window, and why the queued frames never reach the air (starting points in §4 item 2 of the
+   handoff / the fires' live state: arm 0x10290D5C, enable 0xF, start 0x5, timing 0x4652D013, SMAC
+   entry staged, wheel head populated CA 0x0014a730, s60 frozen).
+2. **The emission gate** (blocks everything below): **the sub-3 build state** - decode which
    group the event-0x1F dispatch uses, read `u8[R+0x5C0]`/`u32[R+0x5C4]` of the dispatch record R
    live (PKTRAM window), and find the build-failure reason (builder CA 0xA3A00's 600-B alloc /
    the enqueue CA 0xBFE54; the log ids 0x370/0x11c/0x103). The arm parity / submit-chain decode is
    done and documented (`wifi-fw-arm-parity/REPORT.md`).
-2. **The admission test** with a known-good 2.4 GHz client (`client-test.sh <mac>`), once a
+3. **The admission test** with a known-good 2.4 GHz client (`client-test.sh <mac>`), once a
    beacon is on air; the table is nominal, M2 stands.
-3. **Sustain the beacon**: PD10 proves the wheel re-arms, but the emission does not follow from
+4. **Sustain the beacon**: PD10 proves the wheel re-arms, but the emission does not follow from
    it - the emission work supersedes the wheel work (host-only front now: handoff step (c), the
    wheel's fire-bitmap source - `wifi-beacon-driver-id`/`wifi-fw-macair`/`wifi-5g-tbtt` + the
    rounds 177/178/180 decodes).
-4. **The fire line**: keep `modprobe cfg80211` + `fw_path=PD13R` in every fire; capture-first
+5. **The fire line**: keep `modprobe cfg80211` + `fw_path=PD13R` in every fire; capture-first
    for any burst measurement. Do **not** add `stock_parity=1` to the two-cycle line (validator
    refuses the combination by design, and two-cycle is the route with the on-air proof).
-5. Upstream track (separate): the v2 compile gate and the v4 active-DTS attended boot.
+6. Upstream track (separate): the v2 compile gate and the v4 active-DTS attended boot.
 
 ## 3. Exact next commands
 

@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 12:20 +07 (host clock; round 189 - the DSH pickup)
+**Updated:** 2026-11-29 12:27 +07 (host clock; rounds 190/190b - the attended control fires)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,29 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUNDS 190/190b (2026-11-29 12:19-12:25, ATTENDED - human at the bench): TWO VALID CLASS-C
+NEGATIVES; THE CONTROL LINE AND THE CORRECTED STOCK SMAC WORD DO NOT EMIT.** Round 190 = the
+emission-proven line (89 params + `vap_two_cycle=1` + `D2`+`F2c`, no `F2r`, no
+`dp_probe/dp_setup/dp_txq_sync`, `FW=PD26-BASEMACSTAY`): AP VAP UP FSM 3->1, band0 arm en=0xF
+start=0x5 trx=0x40, F2c applied (state[0xb]->0x00); **VALID** 90 s ch6 capture (journal-verified
+monitor; 0 frames); classifier **CLASS C** (per-link state EXISTS, bound VAP, MAC start 2, band0
+enable 0xF, run bit1, TRX 0x40); arm sampler slot_arm 0.4%, BOTH=0, s60=300; per-AC queue 0.1%.
+Round 190b adds the corrected stock SMAC `+0x114` word `0x00000100` (`+0x116=0x00`) at
+`0x401D6594` after the AP start: **VALID** capture, 0 frames, class C, s60=326; post-run the entry
+re-reads `0x00190100` => **the CPU0 beacon staging re-stamps `+0x116=0x19`; it is not a host-settable
+gate**. **Correction:** round 183's `--ack1` wrote `0x00010100` (sets `+0x116=0x01`, leaves the boot
+default `+0x115=1`) - the "+0x115" hypothesis was never actually tested; the stock's word is
+`0x00000100` and round 190b tested it. Consequence: every stock-comparable host-visible axis now
+matches on a failing class-C boot (arm `0x10290D5C`, enable 0xF, start 0x5, timing `0x4652D013`,
+SMAC `+0x48` staged, `+0x115=1`, wheel head populated node CA `0x0014a730`) - the residual is
+firmware-internal. Bench state at close: box on the round-190b control boot (module loaded, AP up,
+one load), recovery door READY, UART capture stopped. **EV-354/355**, lane
+`wifi-emission-control` §7, waves `build/linux-kbuild/waves/round190*-fire/`. NEXT: (i) host-only
+step (c) - the wheel/descriptor/TX decode (what stops the sub-3 after the start window, why the
+queued frames do not radiate); (ii) the bench-able stock-side (pair A) F-pack + wheel/descriptor
+read expedition, after host-side address-map prep (the stock's alias windows differ); do not add
+more host-lever fires before that.
 
 **DSH PICKUP (2026-11-29 12:20 host clock, round 189) - HANDOFF CORRECTIONS + THE NEXT-SESSION PLAN:** new tracked lane
 `opensource/docs/incoming/wifi-emission-control/` (REPORT.md: the full evidence + repro commands).
