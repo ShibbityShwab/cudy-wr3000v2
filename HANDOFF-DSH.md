@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 17:20 host clock (rounds 189-204: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
+**Written:** 2026-11-29 17:30 host clock (rounds 189-205: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,14 +17,14 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, round-214 control-config boot (the wheel_ka
-  20 ms timer, module `hi5622_wifi_mask.ko` sha b3c5d423, PD26, module loaded, AP started; the
-  ~35-45 s beacon burst is over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` =
-  2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is
-  blind** (EV-362) - air evidence is the wrapper's managed-mode scan loop (the AP seen at -37 dBm
-  for ~35-45 s; EV-363/366/372). **The host-writable surface is exhausted** (EV-375-378): the SMAC
-  DTCM write-faults, the wheel gate held clear at 20 ms (1,830 re-clears, no effect), the arm bit
-  held 64.8% (no effect), the ETE engine bypassed, the beacon-resume message firmware-internal.
+- Box on **pair B** with our 6.18.60 research image, round-215 PD27 control-config boot (the
+  SMAC-gate init-firmware patch, module `hi5622_wifi_mask.ko` sha b3c5d423, firmware
+  `FIRMWARE.PD27-SMACEE.bin` sha edefbcd0, module loaded, AP started; the ~35-45 s beacon burst is
+  over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` = 2.5.24, md5
+  `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is blind**
+  (EV-362) - air evidence is the wrapper's managed-mode scan loop (the AP seen at -37 dBm for
+  ~35-45 s; EV-363/366/372). **The host-writable surface is exhausted** (EV-375-378); the PD27
+  init-site firmware patch is negative (the store is overridden - EV-379).
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -239,17 +239,25 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    host-writable machine.** Next moves are external: a physical stock+client session; ROM/JTAG; or
    a research-firmware change (patch the SMAC init to set its own gate from reset - a blob
    modification). **EV-377/378**, lane §22.
+21. **Round 205 (ATTENDED): the PD27 research-firmware SMAC-gate patch - the init-site store is
+   overridden.** PD27 = PD26 + one SMAC byte (the SMAC init's `movs r4,#0` -> `#1` so its own
+   `strb r4,[bandctx+0xEE]` stores 1 from reset; sha `edefbcd0`), verified and fired: clean boot
+   (class C) but the emission window is unchanged (4/22); the post-boot DTCM read shows the `+0xEE`
+   byte (0x401D199E) is **0 in both boots** - the init-site store is overridden by the later
+   runtime writers (ITCM 0x32C4/0x337A/0x3390/0x3452). **Next in-reach: PD28** - patch the SMAC
+   pre-TX handler's **branch condition** (`u8[bandctx+0xEE]==1` at ITCM 0x5022..0x5030, the branch
+   to the 0x5346 beacon block) so the beacon branch opens regardless of the byte's writer race
+   (host-only design + one attended fire). **EV-379**, lane §23.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **The host-writable surface is exhausted (EV-375-378).** Second independent confirmation: the
-   20 ms wheel_ka timer ran 1,830 re-clears with no effect; the SMAC beacon-resume path is
-   firmware-internal; the gate words are open and identical to the stock; the SMAC DTCM
-   write-faults; the ETE engine deposits bypass it. Next moves are external: (a) a **physical
-   stock-boot + client session**; (b) **ROM/JTAG-level access**; (c) a **research-firmware change** -
-   patch the SMAC's init in the blob to set its own beacon gate from reset (the blob is our research
-   instrument; this is a firmware modification, not a host write). The next round should start (c)'s
-   host-only design (locate the SMAC init gate-write site) and stage it as a single command. The
+0. **The host-writable surface is exhausted (EV-375-378); PD27 (the init-site firmware patch) is
+   negative - the store is overridden (EV-379).** Next in-reach: **PD28** - patch the SMAC pre-TX
+   handler's **branch condition** (`u8[bandctx+0xEE]==1` at ITCM 0x5022..0x5030, the conditional
+   branch to the 0x5346 beacon block) so the beacon branch opens regardless of the byte's writer
+   race: disassemble the exact compare/branch, choose the patch (accept the runtime value or
+   NOP/invert the branch), rebuild the firmware, verify, then one attended fire. If PD28 is
+   negative too, the remaining paths are external (the physical stock+client session, ROM/JTAG). The
    goal stays active.
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the

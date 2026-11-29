@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 17:20 host clock, after the 20 ms wheel_ka timer: the host-writable surface is exhausted; next moves are external)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 17:30 host clock, after the PD27 firmware patch: the init site is overridden; next = the SMAC branch-condition patch (PD28))
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical

@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 17:20 +07 (host clock; round 204 - the 20 ms wheel_ka timer negative; the SMAC beacon-resume path firmware-internal)
+**Updated:** 2026-11-29 17:30 +07 (host clock; round 205 - the PD27 SMAC-gate firmware patch: the init site is overridden; next = the branch condition)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,20 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 205 (ATTENDED): THE RESEARCH-FIRMWARE SMAC-GATE PATCH (PD27) - THE INIT-SITE STORE IS OVERRIDDEN.**
+Built PD27 (PD26 + one SMAC byte: the init's `movs r4,#0` -> `#1` so its own
+`strb r4,[bandctx+0xEE]` stores 1 from reset - the safe counterpart of the faulting host F2a
+write; sha `edefbcd0...`), verified the disassembly, and fired the control config: the boot is
+clean (class C, s60=318) but the emission window is **unchanged** (4/22, ~35-45 s). The post-boot
+DTCM read decides: the word at 0x401D199C changed but the **`+0xEE` byte itself
+(0x401D199E) is 0 in both boots** - the init-site store is **overridden by the later runtime
+writers** (the smac-rev lane's ITCM 0x32C4/0x337A/0x3390/0x3452 sites, last write wins). **Next
+firmware target: the SMAC pre-TX handler's branch condition** (`u8[bandctx+0xEE]==1` at ITCM
+0x5022..0x5030, the conditional branch to the 0x5346 beacon block) - patching the comparison/branch
+opens the beacon branch regardless of the byte's writer race (PD28: a host-only design + one
+attended fire; the remaining in-reach path). **EV-379**, lane `wifi-emission-control` §23. Bench:
+box on the round-215 PD27 control-config boot, recovery READY, host wlan0 managed.
 
 **ROUND 204 (ATTENDED): THE 20 ms WHEEL_KA TIMER IS NEGATIVE; THE SMAC BEACON-RESUME PATH IS FIRMWARE-INTERNAL.**
 Implemented a driver timer (`wheel_ka` sysfs poke) that re-clears state[0xb] (CA 0x15DEE3, the F2c
