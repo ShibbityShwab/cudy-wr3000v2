@@ -1159,6 +1159,18 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
+**OVERNIGHT (rounds 26-29, host-only): the mgmt-TX last mile decoded + a host-side fix staged.**
+The g0-id6 handler (firmware CA 0x601FC) resolves the AP VAP by hdr[3] through
+`*(u32*)(obj+(id+0x18c)*4) + (u16)obj[0x6dc]`; a live read-only probe shows the band object's
+id-0 array entry = 0 (the handler's drop path, matching the client's AUTH_TIMED_OUT). The
+`vap_array_fix` attribute (the accepted firmware-RAM write class, the m4b_gate/double-setmac
+helper) is implemented and built into the corrected association module
+(`/tmp/assoc-build/hi5622_wifi.ko`, 1,443,920 B): mode 1 = the offset form, mode 2 = the direct
+pointer. **MORNING FIRE 1 (single command):** `nohup bash build/assoc-final-fire.sh >
+/tmp/assoc-vaf1.out 2>&1 &` then cold-cycle the router; the log's `vap_array_fix` line + the
+client's association are the verdict. If mode 1 fails, the same rung with the second argument 2
+on a fresh boot. The beaconvar2g/m4b_gate fires stay staged. Lane §45-§48, ledger 1,381.
+
 **ROUND 209 (PHYSICAL BENCH SESSION, the user at the bench): THE FIRST REAL-CLIENT-SIDE CONFIRMATION OF THE
 EMISSION.** The stock side was read read-only (`Cudy-1C73`, ch6, HE40, WPA/WPA2 PSK). On our side:
 the user's laptop Wi-Fi (the host `wlan0`) was freed and fully disassociated (the internet stays on
