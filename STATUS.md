@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 13:20 +07
+**Updated:** 2026-11-29 13:50 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,17 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 13:50) - PD25 NEGATIVE; THE MAC-ENABLE SIDE IS FIXED, THE WHEEL DISPATCH REMAINS (round 180, attended):** PD25 (PD24
++ nop the TRX worker's band-0 enable store) left 0 frames, s60=265, queue 0.3%, slot_arm 1/5701,
+BOTH=0. The MAC-enable side is conclusively fixed (PD21/24/25 hold 0x40108214=0xF and 0x4011080C=0x5
+at rest - the stock's state); the blocker is the SMAC per-slot callback dispatch after the AP-start
+window: the deadline wheel posts its 4 budgeted expiries (state[8]=4) and stops, the common timer still
+fires (~10/s, CB9) but no callback is dispatched (no hardware fire-bit), so the wheel never re-arms.
+PD22/PD23/PD25 all failed to change that. NEXT (likely deciding): the **stock's wheel differential** -
+read the stock's wheel state while it beacons over the MQTT channel (find its wheel control object,
+compare the channel table/armed state and the slot arm/interval words with ours). PD21 stays; PD25
+retired. Box on the PD25 boot (AP up, one load); recovery READY; UART capture running.
 
 **Current phase (2026-11-29 13:20) - PD24: THE ARM BIT RETURNS BUT A SECOND DISABLE PATH STILL RUNS (round 179, attended):** PD24 (PD10 wheel
 patches + PD20 arm-preserve + PD21 MAC-stay) gave slot_arm 24/5800 samples (up from ~0) but BOTH=0
