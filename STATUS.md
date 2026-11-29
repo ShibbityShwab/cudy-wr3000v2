@@ -1163,7 +1163,7 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 definition (the round-89 emitting module was lost because it only lived in a gitignored work dir).
 Landed: `opensource/docs/incoming/wifi-fw-arm-parity/tools/fw_macstay_patch.py` (the canonical
 PD21-MACSTAY / PD26-BASEMACSTAY definitions; `--selftest` rebuilds both to their pinned shas - PASS;
-`--build` writes locally, vendor bytes never committed) and `tools/clean-box.sh` (the validated clean
+`--build` writes locally, vendor bytes never committed) and `opensource/docs/incoming/wifi-fw-arm-parity/tools/clean-box.sh` (the validated clean
 fire line). `HANDOFF-DSH.md` points at these as the source of truth. Box on pair B with the PD26 clean
 boot (AP up, one load); recovery READY; UART capture running.
 
