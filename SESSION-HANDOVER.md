@@ -9,7 +9,7 @@ over any older claim. Refresh this file instead of appending to it.
 > **Reading the ledger (the tail rule).** `mem-entries.md` is append-only and its dates are
 > clock-skewed; read the **last-appended** block for state. Never reorder or edit the ledger.
 
-## 1. State (verified; last ledger block 2026-12-02 08:00; ledger 1,321)
+## 1. State (verified; last ledger block 2026-11-29 11:30; ledger 1,322)
 
 - **Bench box.** pair B = our 6.18.60 image (bench image, not a release); pair A = stock 2.4.15.
   The AP line fires to a **golden boot** (page `0x86807fef`, `+8==2`) with the full 89-param
@@ -74,7 +74,12 @@ over any older claim. Refresh this file instead of appending to it.
   channel** (the campaign's CVE chain, output via `/www` + HTTP), read with the campaign's
   CI-built `barsnap.ko` (md5 `c5229f0b...`) and the stock's own `/sbin/devmem`, and restored
   to pair B (`bootflag=b` + `0x11`, verified).
-- **Every comparable MAC register matches ours** (the stock beacons with these values):
+- **CORRECTION (round 173, the pair-A re-read): NOT every comparable word matches.** The stock
+  beacons with `band0 MAC enable 0x404C0214 = 0xF` and `start 0x404C880C = 0x5` AT REST; ours is
+  disabled at rest (0 / 0x4). Its SMAC entry has `ctx[0x29]=0`, `+0x115=1`, `+0x116=0`, `+0x48`
+  staged - so the F1/F2 SMAC-DTCM levers do NOT match the stock's beaconing state and are removed
+  from the fire line. The stock's timing word is 0x4652D013 (not our 0x46526400). The old note:
+  **every comparable MAC register matches ours** (the stock beacons with these values):
   mask `0x403FA0E8 = 0xC6000002` (bit31 SET - the mask is not the gate), mode words
   `0xF3BD027B/0x00000002`, MAC enable `0x404C4220 = 0x1039`, RX-mode `0x403FC054 = 0x14000809`,
   rxctx `0x403FC004 = 0x01066A60`, the real timing `0x4004C8C4 = 0x4652D013`; the chain pairs

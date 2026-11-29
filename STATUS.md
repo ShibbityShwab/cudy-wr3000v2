@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-12-02 08:00 +07
+**Updated:** 2026-11-29 11:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,19 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 11:30) - THE PAIR-A DIFFERENTIAL (round 173, attended): the working stock beacons with `ctx[0x29]=0`,
+`entry+0x115=1`, `entry+0x116=0`, `+0x48` staged - so the wifi-smac-rev F1/F2 LEVERS DO NOT MATCH THE
+STOCK'S STATE (our round-168/170 writes set the opposite: +0x115=0, +0x116=0x64, +0x29=1); the queue
+filling there was a side effect, and the levers should be REMOVED from the fire line.** The real MAC
+difference: **the stock keeps `band0 MAC enable 0x404C0214 = 0xF` and `start 0x404C880C = 0x5` AT REST
+while beaconing; ours is disabled at rest (0 / 0x4)** by the sub-3 tail's disable CA 0xBE294. Also: the
+stock's timing word is 0x4652D013 (not our F2r 0x46526400); the slot arm word 0x4004C014 is 0x10290D5C
+on both (and the stock beacons with the arm bit clear - so the MAC enable, not the arm bit, is the gate).
+NEXT: build **PD21 = PD10 + nop the band-0 MAC-enable/start clears in CA 0xBE294** (keep the band MAC
+enabled across the stage, the stock's resting state), drop the F1/F2/ctx29 levers, and fire attended with
+capture-first. Expedition detail: box restored to pair B (6.18.60, pair=b, verified); recovery READY;
+UART capture running. Evidence: `build/stock-diff/20261129-pairA-reads.txt`.
 
 **Current phase (2026-12-02 08:00) - THE DRAIN WALK NEEDS AN ABSTRACTION-AWARE PASS (round 172):** the drain consumers' deeper helpers
 (FUN_0006C792/0xAB8F8/0x527E0/0x520EA and FUN_0005329C/0x55B08/0x5327C) carry no 0x40xxxxxx device
