@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 17:55 +07 (host clock; round 208 - **the emission chain is complete up to the MAC hard-MAC TBTT fetch; the goal is BLOCKED on that silicon-internal path**)
+**Updated:** 2026-11-29 19:00 +07 (host clock; round 209 - PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,19 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 209 (PHYSICAL BENCH SESSION, the user at the bench): THE FIRST REAL-CLIENT-SIDE CONFIRMATION OF THE
+EMISSION.** The stock side was read read-only (`Cudy-1C73`, ch6, HE40, WPA/WPA2 PSK). On our side:
+the user's laptop Wi-Fi (the host `wlan0`) was freed and fully disassociated (the internet stays on
+the USB tether), the box booted **cold** (class C; three soft reboots in a row had given class B -
+the warm-chip boot variance), and a raw `iw` client loop ran through the AP-up window: **the
+client-side scan HEARD `bench-ap`** (`ch6_bench_ap=1`) and **the box RECEIVED the client's probe
+requests** (`rx_parse subtype 0x04 addr2=14:ac:60:46:83:9d rssi -37..-77`) - the first independent
+client-radio confirmation of the emission and a working downlink RX with a real client. The
+association itself did **not** complete (the raw `iw connect` sent no auth frames the box could
+hear) -> a real **wpa_supplicant** client is the next tool. Next: the supplicant client on a cold
+boot, started before the AP window, verifying the box-side AUTH/NEW_STATION. **EV-383**, lane §27.
+Bench: box on the round-228 cold boot (class C), recovery READY, host wlan0 restored.
 
 **ROUND 208: THE EMISSION CHAIN IS COMPLETE UP TO THE MAC'S HARD-MAC TBTT FETCH - THE GOAL IS BLOCKED.** The chain
 now has evidence at every host/software-reachable stage: (1) the host AP start -> the CPU0 stage ->

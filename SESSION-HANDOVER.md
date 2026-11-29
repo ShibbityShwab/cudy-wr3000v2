@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 17:55 host clock, after the final chain assessment: the goal is BLOCKED on the MAC hard-MAC TBTT fetch)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 19:00 host clock, after the PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission; the association needs a real supplicant client)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
