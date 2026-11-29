@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 11:30 +07
+**Updated:** 2026-11-29 12:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,15 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 12:00) - PD21-MACSTAY BUILT AND STAGED (round 174):** PD21 = PD10 + 5 nop.w that skip the CA 0xBE294
+band-0 MAC-enable clears (bic #1/#2/#4/#8 of 0x40108214) and the MAC-start-bit clear - the band MAC
+now stays enabled across the sub-3 stage, matching the working stock's resting state (0x40108214=0xF,
+0x4011080C bit0=1). sha256 7b3025c2…9b57, staged tftp/ + fwpatch20/; the wrapper has the sha pin.
+NEXT: the attended fire `bash build/bench-armparity-fire.sh --attended --fw FIRMWARE.PD21-MACSTAY.bin`
+(NO --levers; the F1/F2/ctx29 levers are removed per the round-173 correction) with capture-first +
+the arm/enable and per-AC queue samplers. Box pair B (fresh boot, no module), recovery READY, UART
+capture running.
 
 **Current phase (2026-11-29 11:30) - THE PAIR-A DIFFERENTIAL (round 173, attended): the working stock beacons with `ctx[0x29]=0`,
 `entry+0x115=1`, `entry+0x116=0`, `+0x48` staged - so the wifi-smac-rev F1/F2 LEVERS DO NOT MATCH THE
