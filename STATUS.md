@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 13:50 +07
+**Updated:** 2026-11-29 14:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,15 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 14:15) - THE STOCK WHEEL DIFFERENTIAL (round 181, attended):** the stock's wheel list is populated (head node
+0x0017F8E0) and its arm/timing/enable/start words match ours (0x4004C014=0x10290D5C,
+0x4004C8C4=0x4652D013, 0x404C0214=0x0F, 0x404C880C=0x5); the stock's wheel-ctl +8/+0x10/+0x18 read 0
+while ours read 0x267E at +8, so the ctl instance/layout differs (the stock's vendor firmware vs the
+pinned-image decode) - NOT conclusive. NEXT: locate the stock's wheel-ctl instance properly (or read
+the stock's sub-3/band-object counter to measure its beacon-build rate) and compare with ours; PD21
+(MAC-stay) stays, PD25 retired. Box pair B, fresh boot, no module; recovery READY; UART capture
+running.
 
 **Current phase (2026-11-29 13:50) - PD25 NEGATIVE; THE MAC-ENABLE SIDE IS FIXED, THE WHEEL DISPATCH REMAINS (round 180, attended):** PD25 (PD24
 + nop the TRX worker's band-0 enable store) left 0 frames, s60=265, queue 0.3%, slot_arm 1/5701,
