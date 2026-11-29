@@ -18,7 +18,7 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 ## 2. Live bench state (verified 2026-11-29 12:20 host clock, read-only)
 
 - Box on **pair B** with our 6.18.60 research image, **PD26 clean boot** (AP up, one module load,
-  no flash/rmmod), UART capture running (read-only; console heartbeats in the log), TFTP recovery
+  no flash/rmmod); the resident UART capture was running at pickup (console heartbeats in the log) and reached its end ~11:52 - it is stopped now, restart it with `tools/uart-capture.sh start` before any attended boot. TFTP recovery
   armed (`recovery.bin` = 2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS.
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1

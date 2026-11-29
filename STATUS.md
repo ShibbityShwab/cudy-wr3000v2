@@ -1162,7 +1162,7 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 **DSH PICKUP (2026-11-29 12:20 host clock, round 189) - HANDOFF CORRECTIONS + THE NEXT-SESSION PLAN:** new tracked lane
 `opensource/docs/incoming/wifi-emission-control/` (REPORT.md: the full evidence + repro commands).
 Host-only pickup: no fire, no device write; the box state matched the handoff (pair B PD26 clean boot,
-recovery READY, UART capture running). (1) **The driver-tree premise of rounds 185/186 is corrected.**
+recovery READY; the resident UART capture was running at pickup and reached its end ~11:52 (stopped now - restart it before any attended boot)). (1) **The driver-tree premise of rounds 185/186 is corrected.**
 The campaign driver actually deployed is the `stockparity/tree` lineage - the box module recorded as
 `hi5622_wifi_mask.ko` (sha prefix `a47a4745`) is byte-identical to
 `/home/shibbityshwab/stockparity/artifacts/hi5622_wifi.stockparity.strip-debug.ko` (full sha256
