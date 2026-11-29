@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 14:15 +07
+**Updated:** 2026-11-29 14:45 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,15 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 14:45) - CLEAN-LINE FIRE: F2r WAS CORRUPTING THE TIMING WORD; ONLY +0x115 DIFFERS FROM THE STOCK (round 182, attended):** with
+`--clean` (no D2/F2r/F2c) the firmware's own `0x4004C8C4 = 0x4652D013` - exactly the stock's; all
+earlier `0x46526400` were F2r's write-back. The clean boot now matches the stock on enable 0xF, start
+0x5, timing 0x4652D013, arm 0x10290D5C, and its SMAC entry matches except **`+0x115`: ours 0x19,
+stock 0x01** (the beacon/ACK pending state; `+0x116`=0 on both). Still 0 frames; arm 0%; s60=671.
+NEXT: fire the clean line with the single host write `+0x115 = 1` (the stock's value - the old F1 lever
+wrote 0 and was wrong) and sample the entry during the run. Box on the clean PD21 boot (AP up, one
+load); recovery READY; UART capture running.
 
 **Current phase (2026-11-29 14:15) - THE STOCK WHEEL DIFFERENTIAL (round 181, attended):** the stock's wheel list is populated (head node
 0x0017F8E0) and its arm/timing/enable/start words match ours (0x4004C014=0x10290D5C,
