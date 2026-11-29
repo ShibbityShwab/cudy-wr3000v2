@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-30 23:00, after the F2r/F2m/dp campaign + the arm-parity lane)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 12:20 host clock, the DSH pickup round 189)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
@@ -94,8 +94,37 @@ over any older claim. Refresh this file instead of appending to it.
   builds in `~/stockparity/artifacts`; it is not preserved, so an artifact bisect is not
   possible without reconstructing that driver source.
 
+## 1c. The DSH pickup (2026-11-29, round 189; host-only, no fire)
+
+- **The driver tree is the `stockparity` lineage, not the Nov-22 transport port.** The box module
+  recorded as `hi5622_wifi_mask.ko` (sha prefix `a47a4745`) is byte-identical to
+  `stockparity/artifacts/hi5622_wifi.stockparity.strip-debug.ko` (full sha256 `a47a4745…3b5f5c`,
+  507,140 B), built by `stockparity/tools/build.sh` from `stockparity/tree` (61 CC, 89 params). That
+  tree carries the cfg80211 AP-start / beacon-template path. The round-185/186 tree
+  (`wifi-driver-port-work/driver/`) is the transport-only port (`hi5622_hdpp_drv.ko`, no
+  `start_ap`), so round 186's "our driver has no beacon code" is true only of the wrong tree;
+  **EV-346/EV-347 are superseded by EV-350.**
+- **Step (b) is closed:** the stock's beacons are firmware-generated. The unstripped vendor driver's
+  AP start only stages the 156-B key-0x0127 body (beacon interval/DTIM/template) as an H2D g0-id1
+  config event (`wal_cfg80211_start_ap_write_msg`: `memcpy_s(...,156)` -> `wal_send_cfg_event` ->
+  `wal_start_vap`) and has no host beacon TX path (`*beacon*_get/_xmit/_tx` absent; the stock H2D
+  census carries the same 0x0127 body). **EV-351.**
+- **The recent 0-frame fires are not a controlled reproduction of the on-air boots.** Emission-proven
+  line (rounds 63-65/89) = apmlme 89-param line + `vap_two_cycle=1` + `D2`(`mode_words`) + `F2c`
+  (`wheel_arm`), `FIRMWARE.PD13R` (= PD4), no `F2r`, no DP block. The tracked `clean-box.sh` line
+  dropped `D2`/`F2c` and runs the `dp_probe/dp_setup/dp_txq_sync` block on PD21/PD26 firmware; round
+  113's control re-run gave 0 frames, so the drift is a confound to exclude - the DP block is the one
+  never-A/B'd difference. **Do not add `stock_parity=1` to the two-cycle line** (the validator
+  refuses the combination by design; the two-cycle rung is the route with the on-air proof).
+  **EV-352.** Lane: `opensource/docs/incoming/wifi-emission-control/`.
+
 ## 2. Open items (ranked)
 
+0. **Next fire = a validity control, not a patch** (§1c): the armparity line **minus** the DP block
+   (`mode_words` D2 + `wheel_arm` F2c, no `timing_word` F2r, no `dp_probe/dp_setup/dp_txq_sync`) on
+   PD26/PD21, capture-first, with the `wifi-beacon-variance` one-boot classifier on the same boot.
+   If it emits, re-add the DP block to bisect it; if not, the boot-variance/firmware-side model
+   stands. Stage only - **no human = no fire**.
 1. **The emission gate** (blocks everything below): **the sub-3 build state** - decode which
    group the event-0x1F dispatch uses, read `u8[R+0x5C0]`/`u32[R+0x5C4]` of the dispatch record R
    live (PKTRAM window), and find the build-failure reason (builder CA 0xA3A00's 600-B alloc /
@@ -104,9 +133,12 @@ over any older claim. Refresh this file instead of appending to it.
 2. **The admission test** with a known-good 2.4 GHz client (`client-test.sh <mac>`), once a
    beacon is on air; the table is nominal, M2 stands.
 3. **Sustain the beacon**: PD10 proves the wheel re-arms, but the emission does not follow from
-   it - the emission work supersedes the wheel work.
+   it - the emission work supersedes the wheel work (host-only front now: handoff step (c), the
+   wheel's fire-bitmap source - `wifi-beacon-driver-id`/`wifi-fw-macair`/`wifi-5g-tbtt` + the
+   rounds 177/178/180 decodes).
 4. **The fire line**: keep `modprobe cfg80211` + `fw_path=PD13R` in every fire; capture-first
-   for any burst measurement.
+   for any burst measurement. Do **not** add `stock_parity=1` to the two-cycle line (validator
+   refuses the combination by design, and two-cycle is the route with the on-air proof).
 5. Upstream track (separate): the v2 compile gate and the v4 active-DTS attended boot.
 
 ## 3. Exact next commands
@@ -115,13 +147,12 @@ over any older claim. Refresh this file instead of appending to it.
 
 ```sh
 tools/session-brief.sh && tools/bench-link.sh && tools/recovery-card.sh && tools/uart-capture.sh start
-# the next fire = the build-state probe (R+0x5C0) - staged after the decode; the round-132
-# PD20 fire is retired (arm premise refuted):
-#   bash build/bench-armparity-fire.sh --attended   (PD20 diagnostic base only)
-# the working (non-beaconing) AP line:
-bash build/bench-f2m-fire.sh
-# the previous full AP line + F2r + F2m + F2c (the not-beaconing working boot):
-bash build/bench-f2m-fire.sh
+# the staged validity control (see §2 item 0; needs its box script to be produced first -
+# the emission-control lane's REPORT section 4 has the exact delta from build/clean-box.sh):
+#   build/bench-armparity-fire.sh --attended --fw PD26-BASEMACSTAY.bin   (then: no dp_* writes,
+#   add `echo 1 > $P/mode_words` and `echo 1 > $P/wheel_arm`, skip $P/timing_word)
+# the retired lines (kept for the record; the clean line's F2r is wrong - F2r corrupts the TBDS word):
+#   bash build/bench-f2m-fire.sh ; bash build/bench-armparity-fire.sh --attended --clean
 # a client test once a beacon is on air:
 opensource/docs/incoming/wifi-class-route/tools/client-test.sh <client-mac> 90
 ```

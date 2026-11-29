@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 17:30 +07
+**Updated:** 2026-11-29 12:20 +07 (host clock; round 189 - the DSH pickup)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,35 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**DSH PICKUP (2026-11-29 12:20 host clock, round 189) - HANDOFF CORRECTIONS + THE NEXT-SESSION PLAN:** new tracked lane
+`opensource/docs/incoming/wifi-emission-control/` (REPORT.md: the full evidence + repro commands).
+Host-only pickup: no fire, no device write; the box state matched the handoff (pair B PD26 clean boot,
+recovery READY, UART capture running). (1) **The driver-tree premise of rounds 185/186 is corrected.**
+The campaign driver actually deployed is the `stockparity/tree` lineage - the box module recorded as
+`hi5622_wifi_mask.ko` (sha prefix `a47a4745`) is byte-identical to
+`/home/shibbityshwab/stockparity/artifacts/hi5622_wifi.stockparity.strip-debug.ko` (full sha256
+`a47a4745…3b5f5c`, 507,140 B; 61 CC, 89 params) and that tree carries the cfg80211 AP-start /
+beacon-template path. The round-185/186 tree (`wifi-driver-port-work/driver/`) is the Nov-22
+**transport-only** port (`hi5622_hdpp_drv.ko`, no `start_ap`), so "our driver has no beacon code" is
+true only of the wrong tree; **EV-346/EV-347 are superseded by EV-350.** (2) **Handoff step (b) is
+closed:** the stock's beacons are **firmware-generated** - the vendor host driver only stages the
+156-B key-0x0127 AP-config body (beacon interval/DTIM/template) as an H2D g0-id1 config event
+(`wal_cfg80211_start_ap_write_msg`: `memcpy_s(...,156)` -> `wal_send_cfg_event(...,1,160,...)` ->
+`wal_start_vap`) and has no host beacon TX path (symbol census: no `*beacon*_get/_xmit/_tx`); the
+stock H2D census and our own on-air proof (rounds 63-65) corroborate. **EV-351.** (3) **The recent
+0-frame fires are not a controlled reproduction of the on-air boots:** the emission-proven line
+(rounds 63-65/89) = apmlme 89-param line + `vap_two_cycle=1` + `D2`/`F2c`, `FIRMWARE.PD13R` (= PD4),
+no `F2r`, no DP block; the tracked `clean-box.sh` line has no `D2`/`F2c`, adds the
+`dp_probe/dp_setup/dp_txq_sync` block, and runs PD21/PD26 firmware. Round 113's control re-run gave
+0 frames, so this is a confound to exclude - the DP block is the one never-A/B'd difference. **Do not
+add `stock_parity=1` to the two-cycle line** (the validator refuses the combination by design; the
+two-cycle rung is the route with the on-air proof). **EV-352.** NEXT: (i) the recommended next
+**attended** fire (stage only, do not fire without a human) = the armparity line minus the DP block
+(`D2`+`F2c`, no `F2r`, no `dp_*`) on PD26/PD21, capture-first, with the `wifi-beacon-variance`
+one-boot classifier on the same boot; (ii) the host-only front is handoff step (c) - the wheel's
+fire-bitmap source (starting points: `wifi-beacon-driver-id`, `wifi-fw-macair`, `wifi-5g-tbtt`, the
+round-177/178/180 decodes of CA 0x405C8/0x4B120/0x46938).
 
 **PROCESS (2026-11-29 17:30, round 188) - VALIDATED FIXES ARE TRACKED IMMEDIATELY:** a fix is not "solved" until it is a tracked, self-verifying
 definition (the round-89 emitting module was lost because it only lived in a gitignored work dir).
