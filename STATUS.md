@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 12:45 +07
+**Updated:** 2026-11-29 13:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,16 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 13:00) - PD23 NEGATIVE; THE WHEEL STOP IS UPSTREAM OF THE CLAMP (round 178, attended):** PD23 (PD21 + the
+CA 0x405C8 countdown clamp) left 0 frames, s60=616, queue 0.4% - so the callback is still not
+dispatched after the start window. The wheel chain: hardware fire bitmap -> SMAC common-timer ISR ->
+per-slot callback CA 0x4C6DC -> drive block -> tail insert CA 0x4B120 -> channel arm CA 0x405C8. The
+live pre-gates pass at rest (state[0]=0x19 bit3 set, state[1]=2), so the candidates are (a) the tail
+insert's dedup/no-re-arm (the node may not be removed by the expiry walk) or (b) the armed channel not
+firing. NEXT: live-read the deadline-wheel control (CA 0x117C00: head +0x3D8, node list) and the
+channel entry/armed bit (CA 0x10E6BC table) to decide; then PD24. PD21 stays (MAC enable fix).
+Box on the PD23 boot (AP up, one load); recovery READY; UART capture running.
 
 **Current phase (2026-11-29 12:45) - PD22 NEGATIVE; THE WHEEL FREEZE MECHANISM DECODED (round 177, attended):** the PD22 fire (PD21 +
 drive-block state[8]=1) did not make the sub-3 run (s60=498, queue 0.3%, 0 frames); PD21's MAC-stay
