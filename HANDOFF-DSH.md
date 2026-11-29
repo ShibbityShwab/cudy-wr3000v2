@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 12:52 host clock (rounds 189-191b: the DSH pickup, the attended control fires, the pair-A expedition and the stock-route fires; root HEAD + this handoff)
+**Written:** 2026-11-29 12:55 host clock (rounds 189-192: the DSH pickup, the attended control/stock-route fires, the pair-A expedition and the 0x0127 byte-diff; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -97,15 +97,26 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    CONTENTS (the key-0x0127 156-B AP-config/beacon-template body) and/or the vendor keys our ladder
    never sends** (0x003c/0x03e4/0x01cf/0x0052/0x000b/0x07e8/0x07d9/0x00f7/0x0078/0x011e). **EV-356/357**,
    lane §8, `build/stock-diff/20261129-pairA-fpack-reads.txt`, `build/linux-kbuild/waves/round191*-fire/`.
+8. **The key-0x0127 156-B body byte-diff (round 192, host-only): NO emission delta.** The stock's
+   five captured bodies and our builder's body match in layout/interval/DTIM/mode/start/MDID; the
+   byte differences are the AP security config (stock WPA2 `privacy=1`+RSN vs our open AP
+   `privacy=0`, both IE slots empty) and the `0x89/0x8B/0x8C/0x8D` flags the stock capture itself
+   varies on - and our on-air proofs used the same open AP. The one field-rule delta is `[0x8B]`
+   (stock copies HT bit6 for 2.4; our builder gates on `band!=0`) whose value depends on our HT IE.
+   **Correction to `wifi-stock-diff` T4:** the only interval-100 body is the **5G** AP config, not
+   the 2.4 start. The missing keys (0x01CF/0x03E4/0x000B/0x0052/0x003C) are already decoded as
+   channel/BW/MIB glue ("not activation candidates"); the 0x0006 interval re-stage is already in
+   our ladder. **The sharpest remaining difference: the 0x0127 G18 D2H wait times out (`out0=0`) -
+   the firmware never acks the AP-config message.** **EV-358**, lane §9.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **(host-only, next) byte-diff our key-0x0127 156-B AP-config/beacon-template body against the
-   stock capture's body; triage the vendor keys our ladder never sends** (`0x003c`, `0x03e4`,
-   `0x01cf`, `0x0052`, `0x000b`, `0x07e8`, `0x07d9`, `0x00f7`, `0x0078`, `0x011e`). The control
-   fires (190/190b) and the stock-route fires (191/191b) are all negative on valid captures, and
-   the stock-route fire reproduces the stock's exact device + idle CPU0 state, so no further
-   host-lever fire is justified before that diff.
+0. **(host-only, next) (1) read our AP's HT-capability IE bit6** (the `0x8B` input, settles the
+   last 0x0127 field-rule delta); **(2) trace the 0x0127 worker completion / the missing D2H
+   response** - the G18 wait still times out (`out0=0`) while the stock driver relies on that
+   per-message D2H ack; determine whether the AP-config worker (`0x84DA4`) exits before staging
+   the template/arming the MAC. The 0x0127 body diff (round 192) and the missing-key triage are
+   done - no fire is justified before this decode.
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds
@@ -171,6 +182,8 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 > stock SMAC word both gave valid-capture class-C negatives (the SMAC +0x116 byte is firmware
 > re-stamped); the pair-A expedition showed the beaconing stock's CPU0 wheel never runs, and the
 > stock-route fires reproduced the stock's exact device + idle CPU0 state yet still radiated
-> nothing. The residual is the payload contents (key-0x0127 156-B body) and/or the vendor keys our
-> ladder never sends; continue host-only with the 0x0127 body byte-diff and the missing-key triage
-> before any further fire; update the notebook after every step.
+> nothing. The 0x0127 body byte-diff (round 192) shows no emission delta (the bodies match; the
+> differences are the AP's security config and the [U] flag bytes), and the missing keys are
+> already decoded as channel/BW/MIB glue. The sharpest remaining difference is the 0x0127 G18 D2H
+> wait timing out (out0=0). Continue host-only: read our AP's HT IE bit6 and trace the 0x0127
+> worker completion / the missing D2H response; update the notebook after every step.

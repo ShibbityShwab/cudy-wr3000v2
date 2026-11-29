@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 12:52 host clock, after the pair-A expedition + the stock-route fires 191/191b)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 12:55 host clock, after the pair-A expedition, the stock-route fires and the 0x0127 byte-diff)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
@@ -148,11 +148,12 @@ over any older claim. Refresh this file instead of appending to it.
 
 ## 2. Open items (ranked)
 
-0. **The next step is host-only: byte-diff our key-0x0127 156-B AP-config body against the stock
-   capture's body, and triage the vendor keys our ladder never sends** (`0x003c`, `0x03e4`,
-   `0x01cf`, `0x0052`, `0x000b`, `0x07e8`, `0x07d9`, `0x00f7`, `0x0078`, `0x011e`). Only after that
-   diff is another fire justified - the stock-route fires (191/191b) already reproduce the stock's
-   device + idle CPU0 state and still do not radiate.
+0. **The 0x0127 diff is done (round 192): no emission delta** - the bodies match in layout; the
+   differences are the AP security config (open vs WPA2) and the `[U]` flag bytes; the missing keys
+   are already decoded as channel/BW/MIB glue. **Next host-only: (1) read our AP's HT IE bit6** (the
+   `[0x8B]` input); **(2) trace the 0x0127 worker completion / the missing D2H response** (G18 still
+   times out, `out0=0`, while the stock driver relies on that per-message D2H ack) - a fire is
+   justified only after that decode.
 1. **Host-only front: the wheel/descriptor/TX decode** - what stops the sub-3 build/submit after the
    start window, and why the queued frames never reach the air (starting points in §4 item 2 of the
    handoff / the fires' live state: arm 0x10290D5C, enable 0xF, start 0x5, timing 0x4652D013, SMAC

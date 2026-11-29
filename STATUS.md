@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 12:52 +07 (host clock; round 191 - the pair-A expedition + the stock-route fires)
+**Updated:** 2026-11-29 12:55 +07 (host clock; rounds 191-192 - the stock-route fires + the 0x0127 byte-diff)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,24 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 192 (host-only, the 0x0127 body byte-diff): NO EMISSION DELTA DEMONSTRATED.** All five distinct
+stock `0x0127` 156-B bodies were extracted at the T4 field offsets; ours was read off the builder.
+The layout/interval/DTIM/mode/start/MDID match; the byte differences are the **AP security config**
+(the stock AP is WPA2: `privacy=1` + RSN IE; our bench AP is open: `privacy=0`, both IE slots empty)
+and the flag bytes `0x89/0x8B/0x8C/0x8D` that the stock capture itself varies on - and our own on-air
+proofs (rounds 63-65) used the same open AP, so an open-AP body is not a blocker. The one real
+field-rule delta is **`[0x8B]`** (stock copies HT-capability bit6 for 2.4; our builder gates it on
+`band!=0`), whose value depends on our AP's HT IE bit6 - a cheap host read. **Correction to
+`wifi-stock-diff` T4:** the stock's only interval-100/DTIM-2 body is the **5G** AP config (VHT bits
+set, followed by the 5G `0x0065` `{00,0a,01,07,...}`), not the 2.4 start. The missing keys
+`0x01CF/0x03E4/0x000B/0x0052/0x003C` are already decoded by committed lanes as channel/BW/MIB glue
+("not activation candidates"), and the `0x0006` interval re-stage is already in our ladder. **The
+sharpest remaining difference: the `0x0127` G18 D2H wait still times out (`out0=0`) - the firmware
+never acks the AP-config message, while the stock driver relies on that per-message D2H response.**
+NEXT (host-only): (1) read our AP's HT IE bit6; (2) trace the `0x0127` worker completion / the
+missing D2H response - a fire is justified only after that decode. **EV-358**, lane
+`wifi-emission-control` §9.
 
 **ROUND 191 (2026-11-29 12:3x-12:5x, ATTENDED - human at the bench): THE PAIR-A EXPEDITION + THE
 STOCK-ROUTE FIRES - THE STOCK'S IDLE CPU0 STATE REPRODUCES, STILL NO AIR.** (1) The beaconing stock
