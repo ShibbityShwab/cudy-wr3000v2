@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 17:00 +07 (host clock; round 202 - the first complete ETE readout: the engine path is NOT the D2H route)
+**Updated:** 2026-11-29 17:10 +07 (host clock; round 203 - the SMAC gates read-safe/write-closed; the periodic keep-alives negative; the host-writable lever set exhausted)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,27 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 203 (ATTENDED): THE SMAC GATES READ-SAFE / WRITE-CLOSED; THE PERIODIC ARM/WHEEL KEEP-ALIVES ARE
+NEGATIVE.** The 2.4 SMAC beacon gates read via the DTCM window (the T7/T8 mapping: the SMAC DTCM =
+BAR0 0x1C0000..0x1D7FFF): `entry0+0x48 = 0x0201D1A8` (the beacon descriptor staged - **identical to
+the stock's F1 read**), `entry0+0x116 = 0x19`, `band0ctx+0xEE = 0` (also 0 on the stock). **The SMAC
+DTCM write path is closed by the campaign's own fault** (the F2 fire, 2026-11-28 22:00: the same gate
+bytes faulted the chip, mask 0x3db50010) - the SMAC's DTCM is not host-writable while the SMAC runs,
+and the CPU0-facing SMAC state is identical stock-vs-ours. **The periodic keep-alives are
+negative:** the F2c wheel re-arm (41 writes, all accepted, the wheel ran) leaves the window
+unchanged; the **F2b per-slot TBTT arm + F2c + D2 every 2 s holds `slot_arm bit5` set for 64.8% of
+samples (`BOTH` armed+enabled 3643)** - the arm bit verifiably held - yet the emission still stops
+at ~35-40 s. **Assessment: the host-writable lever set is exhausted.** Across rounds 194-203 every
+host-writable candidate (the full AP-start set + band-config, the stock firmware, the emission-era
+module, the stock-calibrated chip state, the apcfg/EDCA refreshes, the ETE engine - closed, the DR
+free-index republish, the mailbox drain, the periodic F2b/F2c/D2) gives the same ~35-45 s start
+burst while the stock's MAC sustains. The remaining difference is outside the host-writable state
+(the SMAC's private DTCM write-faults; the MAC silicon's repeat state). Next: (a) a **stock-vs-ours
+MAC-hardware counter comparison** during the window (the MAC TX/beacon counters, if host-readable);
+(b) the **physical stock-boot + real-client test** the campaign's earlier analysis identified (a
+human's step). **EV-375/376**, lane `wifi-emission-control` §21. Bench: box on the round-213
+control-config boot, recovery READY, host wlan0 managed.
 
 **ROUND 202 (ATTENDED): THE FIRST COMPLETE ETE REGISTER READOUT - THE ENGINE PATH IS NOT THE D2H ROUTE.** The new
 `ete_dump` attr (global + every SR/DR channel + the intr block) shows: **SR0 (H2D) alive** (A

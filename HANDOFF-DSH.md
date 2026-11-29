@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 17:00 host clock (rounds 189-202: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
+**Written:** 2026-11-29 17:10 host clock (rounds 189-203: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,13 +17,14 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, round-211 control-config boot (`rd_ab_write=1`
-  + the intr-ack loop, module `hi5622_wifi_mask.ko` sha 4fb7325e, PD26, module loaded, AP started;
-  the ~35-45 s beacon burst is over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` =
+- Box on **pair B** with our 6.18.60 research image, round-213 control-config boot (the armkeep
+  keep-alive, module `hi5622_wifi_mask.ko` sha 4fb7325e, PD26, module loaded, AP started; the
+  ~35-45 s beacon burst is over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` =
   2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is
   blind** (EV-362) - air evidence is the wrapper's managed-mode scan loop (the AP seen at -37 dBm
-  for ~35-45 s; EV-363/366/372). The D2H stream stalls at the 64-frame boot burst; the ETE engine
-  direction is **closed** (the firmware's deposits bypass the engine - EV-374).
+  for ~35-45 s; EV-363/366/372). **The host-writable lever set is exhausted** (EV-375/376): the
+  SMAC DTCM write path faults, the ETE engine is bypassed, and the periodic F2b/F2c keep-alives
+  (arm bit held 64.8%) do not extend the window.
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -218,18 +219,26 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    engine**; the intr status reads 0 (nothing to ack). **The ETE-engine direction is closed**;
    the D2H stall is a firmware-side shadow-ring-full condition. The primary emission lead returns
    to the **SMAC / MAC per-slot descriptor/TTBT path**. **EV-374**, lane §20.
+19. **Round 203 (ATTENDED): the SMAC gates read-safe/write-closed; the periodic keep-alives
+   negative; the host-writable lever set is exhausted.** The 2.4 gates read via the DTCM window
+   (SMAC DTCM = BAR0 0x1C0000..0x1D7FFF): `entry0+0x48 = 0x0201D1A8` (staged; identical to the
+   stock's F1 read), `entry0+0x116 = 0x19`, `band0ctx+0xEE = 0` (also 0 on the stock). The SMAC
+   DTCM write path is closed by the campaign's own F2 fault (2026-11-28 22:00: the same gate bytes
+   faulted the chip). The F2c wheel re-arm (41 writes) and the F2b+F2c+D2 keep-alive (arm bit
+   verifiably held 64.8% of samples) both leave the window unchanged (~35-40 s). **Every
+   host-writable lever now gives the same start burst.** Next: (a) the **stock-vs-ours MAC-hardware
+   counter comparison** during the window; (b) the **physical stock-boot + real-client test** (a
+   human's step). **EV-375/376**, lane §21.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **The ETE-engine direction is CLOSED (EV-374): the firmware's D2H deposits bypass the engine
-   (DR A producer/consumer = 0, intr status 0, SR0 alive).** The primary emission lead is the
-   **SMAC / MAC per-slot descriptor/TTBT path**: the ~35-45 s burst-then-stop is common to every
-   configuration and independent of the D2H; the stock's SMAC sustains the hardware repeat while
-   ours does not. Next: (a) read the `wifi-smac-rev` lane's SMAC beacon-timer/per-slot model; (b)
-   a stock-vs-ours SMAC-state comparison (the SMAC RAM/DTCM readable paths); (c) the firmware
-   deposit-path condition decode (the shadow consumer field) if the AP-config ack still matters.
-   Then the G18 response wait, the exception-mask decode vs a stock boot, and the client
-   association.
+0. **The host-writable lever set is exhausted (EV-375/376).** The SMAC gates read identically to
+   the stock but the SMAC DTCM write path faults (the F2 history); the periodic F2c/F2b keep-alives
+   (arm bit held 64.8%) do not extend the ~35-40 s window; the ETE engine is bypassed (EV-374).
+   Next: (a) a **stock-vs-ours MAC-hardware counter comparison** during the window (the MAC
+   TX/beacon counters, if host-readable through the IO window); (b) the **physical stock-boot +
+   real-client test** the campaign's earlier analysis identified (a human's step at the bench).
+   Document both honestly; the goal stays active.
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds
