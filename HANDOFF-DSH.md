@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 16:50 host clock (rounds 189-200: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
+**Written:** 2026-11-29 16:55 host clock (rounds 189-201: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,14 +17,14 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, round-209 control-config boot
-  (`rd_ab_write=1` + the remap write, module `hi5622_wifi_mask.ko` sha 07a8d34b, PD26, module
-  loaded, AP started; the ~35-40 s beacon burst is over); pair A = stock 2.4.15. TFTP recovery
-  armed (`recovery.bin` = 2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The
-  host monitor capture is blind** (EV-362) - air evidence is the wrapper's managed-mode scan loop
-  (the AP seen at -37 dBm for ~35-40 s; EV-363/366). The D2H stream stalls at the 64-frame boot
-  burst; the rings/arm match the vendor, the mailbox drain runs and the remap enable is verified,
-  but the **ETE engine never copies** (EV-367/369/370/371).
+- Box on **pair B** with our 6.18.60 research image, round-210 emission-era boot (the recovered
+  `8a3afdcd` module deployed as `hi5622_wifi.ko`, PD13R, module loaded, AP started; the ~35-45 s
+  beacon burst is over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` = 2.5.24, md5
+  `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is blind**
+  (EV-362) - air evidence is the wrapper's managed-mode scan loop (the AP seen at -37 dBm for
+  ~35-45 s; EV-363/366/372). The D2H stream stalls at the 64-frame boot burst; the ETE ring
+  programming is byte-identical to the vendor's and the remap enable is verified, but the
+  **engine copies only 16 frames then stops** (EV-367/369/370/371/373).
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -198,18 +198,30 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    attr (global +0x00/+0x04/+0x08/+0x200/+0x2E8 + each channel's `+0x00`/`+0x08`/`+0x10..+0x1C`/
    `+0x30..+0x3C`/`+0x48`), read the same on the beaconing stock via the pair-A devmem, diff.
    **EV-371**, lane §18.
+17. **Round 201 (ATTENDED): the ETE static delta closed; the emission-era config under the scan.**
+   The stock-vs-ours ETE devmem comparison is impossible (0xFFFFFFFF on both; only the driver's
+   BAR0 ioremap reaches the block - the new read-only `ete_dump` attr gives our side). The vendor
+   `g_st_chn_cfg_arry` has the same seven channel offsets/depth and the group-A **ctrl byte 0** ->
+   our arm is byte-identical to the vendor's ring init; no remaining static delta. The recovered
+   emission-era module (`8a3afdcd`) + PD13R + the apmlme line + `D2`/`F2c` fired under the scan:
+   **5/22 sightings over the same ~35-45 s window** -> every configuration emits the same start
+   burst and stops (the "lost emission" question is closed). Next: the **ETE completion/credit
+   path** - the engine copied 16 frames (fill `+0x3c=0x10`) then stopped with the A consumer at 0;
+   the vendor D2H flow is interrupt-driven (`pcie_ete_transfer_done_handle` 0x8730 ->
+   `pcie_ete_d2h_isr_handle(chip,0,0x1f)`, intr block CA 0x40039508). Disassemble the ISR/intr
+   helper for the per-transfer ack writes, implement the ack in the direct-reader path, re-test the
+   D2H stream. **EV-372/373**, lane §19.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **The residual is the ETE engine (EV-369/370/371): the rings/arm match, the mailbox drain runs,
-   the remap enable is verified, yet the engine never copies.** The remaining static delta is the
-   SR `+0x08` ctrl (config byte[5]&7). **Decisive next: the stock-vs-ours ETE register comparison** -
-   (a) add a read-only `ete_dump` sysfs attr (global +0x00/+0x04/+0x08/+0x200/+0x2E8 + each
-   channel's `+0x00` enable / `+0x08` ctrl / `+0x10..+0x1C` group A / `+0x30..+0x3C` group B /
-   `+0x48`); (b) a pair-A excursion reads the same on the beaconing stock via the stock's devmem;
-   (c) diff -> the engine-start writes; (d) then the D2H resume -> the G18 response wait -> the
-   AP-config worker / beacon sustain; also the exception-mask decode vs a stock boot, then the
-   client association.
+0. **The ETE static decode is exhausted (our arm is byte-identical to the vendor's ring init -
+   EV-373); the engine copied 16 frames then stopped with the A consumer at 0.** Next: the **ETE
+   completion/credit path** - the vendor's D2H flow is interrupt-driven
+   (`pcie_ete_transfer_done_handle` 0x8730 -> `pcie_ete_d2h_isr_handle(chip,0,0x1f)`, intr block
+   CA 0x40039508); the engine may be credit/ack-gated per transfer batch. Disassemble the
+   ISR/intr helper for the per-transfer ack writes, implement the ack in the direct-reader path,
+   re-test the D2H stream; then the G18 response wait -> the AP-config worker / beacon sustain;
+   also the exception-mask decode vs a stock boot, then the client association.
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds

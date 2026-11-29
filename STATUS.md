@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 16:50 +07 (host clock; round 200 - the vendor remap enable + the SR ctrl decode; the engine still idles)
+**Updated:** 2026-11-29 16:55 +07 (host clock; round 201 - the ETE static delta closed; the emission-era config under the scan: same burst)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,23 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 201 (ATTENDED): THE ETE STATIC DELTA IS CLOSED; THE EMISSION-ERA CONFIG ALSO STOPS.** (1) The
+stock-vs-ours ETE register comparison via devmem is impossible (both return 0xFFFFFFFF for the ETE
+block; it is reachable only through the driver's BAR0 ioremap - the new read-only `ete_dump` attr
+gives our side). (2) The vendor `g_st_chn_cfg_arry` (.rodata 0x101c) has the seven channel offsets
+0x400/0x450/0x4a0/0x590/0x5e0/0x630/0x680 (matching our arm), depth byte 0x20 and the group-A
+**ctrl byte 0** - our arm is byte-identical to the vendor's ring init; **no remaining static
+delta**. (3) The recovered emission-era module (`8a3afdcd`) + PD13R + the apmlme line + `D2`/`F2c`
+fired under the scan instrument: **5/22 sightings over the same ~35-45 s window** -> every
+configuration (emission-era included) emits the same start burst and stops; the "lost emission"
+question is closed. Next: the **ETE completion/credit path** - the engine copied 16 frames into the
+B ring (fill `+0x3c=0x10`) then stopped with the A consumer at 0; the vendor's D2H flow is
+interrupt-driven (`pcie_ete_transfer_done_handle` 0x8730 -> `pcie_ete_d2h_isr_handle(chip,0,0x1f)`,
+intr block CA 0x40039508); disassemble the ISR/intr helper for the per-transfer ack writes,
+implement the ack in the direct-reader path, re-test the D2H stream. **EV-372/373**, lane
+`wifi-emission-control` §19. Bench: box on the round-210 emission-era boot (8a3afdcd module), recovery
+READY, host wlan0 managed.
 
 **ROUND 200 (ATTENDED): THE VENDOR MULTI-INSTANCE ETE REMAP ENABLE IMPLEMENTED AND VERIFIED - STILL NOT THE ENGINE
 GATE.** The boot-kick lane's probe step 4 (`shuangta_pcie_enable_remap` -> **CA 0x4003A200 = 1**,
