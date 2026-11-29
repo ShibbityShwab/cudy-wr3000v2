@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 16:30 +07 (host clock; round 197 - the D2H ring-full stall + the exception mask)
+**Updated:** 2026-11-29 16:35 +07 (host clock; round 198 - the D2H mailbox drain verified; the residual is the ETE engine)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,23 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 198 (ATTENDED + host-only): THE D2H MAILBOX DRAIN IS RUNNING - THE RESIDUAL IS THE ETE ENGINE.** Live
+`hcc_status`: `d2h[words=35 last=0x4 drop=0 stop=0 need_dr=34]` - the portable core already implements
+the vendor's contract (probe-read `out[1]` -> `out[3]=1` ack -> re-read -> `out[1]=0` drain ->
+`out[4]=1` re-arm -> dispatch), so the post-boot stall is **not** the mailbox. The device stopped
+publishing after the boot burst (last bitmap `0x4` only) because the **DR rings fill at depth 32**
+(direct reader `nodes=64`) and the A-side consumer `+0x1C` never advances (engine-authored; host
+writes ignored - EV-367). Our driver allocates the ETE ring node arrays + host buffers and programs
+the A side; the vendor's `pcie_ete_init` also arms the engine's **B side** (destination ring) and the
+channel enable sequence the port lane marked [U]. The decode path is local and symbolised: the
+vendor 2.4.15 `hi5622v100_plat.ko` exposes `pcie_ete_init` 0x7820, `rings_init` 0x7680, `src_ring`
+0x7068, `dst_ring` 0x727c, `chn_res` 0x7490, `intr_init` 0x7528, `sending_trigger` 0x13f90. Next:
+disassemble those, diff against `ete.c`'s `hi5622_ete_ring_init()`, port the missing B-side/enable
+writes, fire the engine-start test, then check whether the D2H stream resumes (new `out[1]` bits
+3/6, DR producer advancing) and whether the AP-config worker's response events / the beacon sustain
+follow. **EV-369**, lane `wifi-emission-control` §16. Bench: box on the round-207 control-config
+boot, recovery READY, host wlan0 managed.
 
 **ROUND 197 (ATTENDED): THE POST-BOOT D2H STALL IS THE DEPTH-32 RING FILLING; THE `+0x1C` CONSUMER IS
 ENGINE-AUTHORED.** (1) The variance sample #1 (plain control config, per-scan totals logged) shows the
