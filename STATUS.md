@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 17:00 +07
+**Updated:** 2026-11-29 17:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**PROCESS (2026-11-29 17:30, round 188) - VALIDATED FIXES ARE TRACKED IMMEDIATELY:** a fix is not "solved" until it is a tracked, self-verifying
+definition (the round-89 emitting module was lost because it only lived in a gitignored work dir).
+Landed: `opensource/docs/incoming/wifi-fw-arm-parity/tools/fw_macstay_patch.py` (the canonical
+PD21-MACSTAY / PD26-BASEMACSTAY definitions; `--selftest` rebuilds both to their pinned shas - PASS;
+`--build` writes locally, vendor bytes never committed) and `tools/clean-box.sh` (the validated clean
+fire line). `HANDOFF-DSH.md` points at these as the source of truth. Box on pair B with the PD26 clean
+boot (AP up, one load); recovery READY; UART capture running.
 
 **Current phase (2026-11-29 17:00) - SESSION CLOSE: NOTEBOOK COMMITTED, IMAGE OVERLAY UPDATED, DSH HANDOFF WRITTEN (round 187):** (1) the notebook is
 committed (tree clean, guards PASS, ledger 1,336); (2) the OpenWrt image tree's overlay

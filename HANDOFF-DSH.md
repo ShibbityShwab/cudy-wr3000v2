@@ -71,10 +71,15 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
   `build/arm-sample.sh` (80 s) and `build/q-sample.sh` (55 s).
 - Writer/reader: `tftp/bar0write3min` (no-libc SMAC-DTCM writer, sha `c688b83c`/`0ceeb0e4` variants,
   works on the box; the glibc builds SIGILL) and `tftp/bar0read3`.
-- Firmware variants (gitignored): `/home/shibbityshwab/fwpatch20/FIRMWARE.PD{21,26}-*.bin` (+ manifests);
-  PD26 sha `756e697a9de7d9764aad9f29e8fb12887bca3a459e995dd26253da802445014a`.
+- Firmware variants: the **canonical, re-appliable definitions are TRACKED** in
+  `opensource/docs/incoming/wifi-fw-arm-parity/tools/fw_macstay_patch.py` (`--selftest` re-verifies the
+  bases+sites and rebuilds PD21-MACSTAY sha `7b3025c2…` and PD26-BASEMACSTAY sha `756e697a…`;
+  `--build` writes them locally - vendor bytes are never committed). The local binaries in
+  `/home/shibbityshwab/fwpatch20/` are build outputs, not the source of truth. The validated clean fire
+  line is tracked as `opensource/docs/incoming/wifi-fw-arm-parity/tools/clean-box.sh`.
 - The lab image tree `openwrt-lab-upstream-dts` now carries the session's fixes in its `files/` overlay
-  (`files/lib/firmware/hi_wifi/FIRMWARE.PD21/PD26`, `files/root/{bar0write3min,bar0read3,clean-box.sh}`).
+  (`files/lib/firmware/hi_wifi/FIRMWARE.PD21/PD26`, `files/root/{bar0write3min,bar0read3,clean-box.sh}`)
+  - regenerate the two firmware files with the tracked patch tool, never from a stale local copy.
   **NOTE: the image rebuild currently FAILS at `target/linux`** (the tree's kernel compile state is
   broken/incomplete, independent of the overlay; the last built sysupgrade image is from 2026-11-24/25).
   The finish steps are in `build/image-update/IMAGE-UPDATE.md`; the bench is not blocked because the
