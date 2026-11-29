@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 13:30 +07 (host clock; round 194 - band-config rung, recovered emission-era artifact, capture-validity correction)
+**Updated:** 2026-11-29 13:40 +07 (host clock; round 195 - **THE AP RADIATES: start burst confirmed; monitor was blind**)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,24 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 195 (ATTENDED): THE AP RADIATES - THE CAMPAIGN'S EMISSION WAS THERE; THE MONITOR WAS BLIND.** The
+wrapper's air instrument is rebuilt: busy-ch1 monitor self-test (reports the blind monitor) ->
+managed-mode scan loop over the fire window -> client connect attempt -> box RX log. Two fires:
+the **control config** (89-param line + `vap_two_cycle=1` + `D2`+`F2c`, no F2r/DP, PD26) and the
+**stock route** (stock_parity=1, band_start=0, the five band-config messages, PD26) each put
+`bench-ap`/`02:00:68:69:35:01` on **ch6, 2437 MHz, 100 TU, -37 dBm** for **~40-50 s after AP-up**
+(6/22 scans), then the emission stops. The box UART shows only 2 probe responses (the host's first
+scan), so the sustained sightings are the **firmware beacons** - the emission has been working all
+along; the blind monitor invalidated the recent "0 frames" verdicts. **What remains: sustain the
+beacon.** The beaconing stock keeps beacons going and its H2D capture shows periodic host traffic
+after the AP start that our driver does not send (`g0 id29` EDCA ~2/s, `0x00D8` x39, `0x07E8` x9,
+`0x0073` x11, repeated `0x0127` ap_cfg re-posts over ~55 s). Next rung: add a periodic host
+keepalive after the AP start (periodic `0x0127`/`0x0006` re-posts and/or the EDCA/`0x00D8`
+families) and test whether the beacons continue; then the client association (the connect attempt
+still fails on the host client TX, the known separate issue). **EV-363/364**, lane
+`wifi-emission-control` §13. Bench: box on the round-200 stock-route boot (burst over), recovery
+READY, host wlan0 restored managed.
 
 **ROUND 194 (ATTENDED): THE BAND-CONFIG RUNG FIRED, THE "LOST" EMISSION-ERA MODULE FOUND ON THE BOX,
 AND A MAJOR CAPTURE-VALIDITY CORRECTION.** (1) Implemented the vendor's five AP-start band-config

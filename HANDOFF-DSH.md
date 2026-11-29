@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 13:30 host clock (rounds 189-194: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module and the capture-validity correction; root HEAD + this handoff)
+**Written:** 2026-11-29 13:40 host clock (rounds 189-195: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,11 +17,12 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, running the round-198 apmlme-config boot (the
-  recovered emission-era module `8a3afdcd` deployed as `hi5622_wifi.ko`, PD13R, module loaded, AP
-  started, **no air by scan**); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` = 2.5.24,
-  md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is blind** -
-  use a managed-mode `iw scan` for air evidence (EV-362).
+- Box on **pair B** with our 6.18.60 research image, running the round-200 stock-route boot (the new
+  stockparity module `hi5622_wifi_mask.ko` sha 97614493, PD26, module loaded, AP started; the
+  ~40-50 s beacon burst is over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` =
+  2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is
+  blind** (EV-362) - the air evidence is the wrapper's managed-mode scan loop, which **saw the AP
+  at -37 dBm for ~40-50 s (EV-363)**.
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -134,15 +135,26 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    the recent "0 frames" verdicts are invalid as air evidence; the valid instrument is a
    **managed-mode `iw scan` for the AP's SSID/BSSID**, which shows no bench-ap on the round-198
    boot. **EV-361/362**, lane §12.
+11. **Round 195 (ATTENDED): THE AP RADIATES - the start burst is confirmed with the valid scan
+   instrument.** The wrapper's air check is rebuilt (busy-ch1 monitor self-test -> managed-mode scan
+   loop -> client connect -> box RX log). The control config and the stock route each put
+   `bench-ap`/`02:00:68:69:35:01` on ch6 (-37 dBm, 100 TU) for ~40-50 s after AP-up (6/22 scans),
+   then the emission stops; the box log shows only 2 probe responses, so the sustained sightings are
+   the firmware beacons. **The emission was there; the blind monitor hid it.** Next rung: SUSTAIN the
+   beacon - the beaconing stock sends periodic host traffic our driver omits (`g0 id29` EDCA ~2/s,
+   `0x00D8` x39, `0x07E8` x9, `0x0073` x11, repeated `0x0127` re-posts over ~55 s); add a periodic
+   host keepalive after the AP start, fire, and confirm with the scan. Then the client association.
+   **EV-363/364**, lane §13.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **Fix the air instrument, then re-test, then the transport/RF differential.** (a) Replace the
-   wrapper's monitor capture with a **managed-mode `iw scan`** for the AP's SSID/BSSID after the AP
-   start, plus a busy-channel monitor self-test (the monitor capture is blind - EV-362). (b)
-   Re-test the two-cycle emission-proven line and the stock route under the scan instrument. (c) If
-   still none, diff the vendor driver's transport/DMA/PCIe init and RF-calibration programming
-   against ours (host-side) - the last layer below every readable firmware state.
+0. **Sustain the beacon (the emission is CONFIRMED - EV-363).** The beacon stops ~40-50 s after
+   AP-up; the beaconing stock sends periodic host traffic our driver omits (`g0 id29` EDCA ~2/s,
+   `0x00D8` x39, `0x07E8` x9, `0x0073` x11, repeated `0x0127` re-posts over ~55 s). Add a periodic
+   host keepalive after the AP start (first candidates: periodic `0x0127`/`0x0006` re-posts and/or
+   the EDCA/`0x00D8` families), fire, and confirm with the scan instrument that the beacons
+   continue past the 50 s window. Then the client association (the connect attempt fails on the
+   host client TX - the known separate issue).
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds

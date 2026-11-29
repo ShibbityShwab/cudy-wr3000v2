@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 13:30 host clock, after the band-config rung + the capture-validity correction)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 13:40 host clock, after the scan-instrument fires: **THE AP RADIATES**)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
@@ -11,10 +11,11 @@ over any older claim. Refresh this file instead of appending to it.
 
 ## 1. State (verified; last ledger block 2026-11-29 17:30; ledger 1,337)
 
-- **Bench box (2026-11-29 13:30).** pair B = our 6.18.60 image, running the round-198 apmlme-config
-  boot (the emission-era module `8a3afdcd` deployed as `hi5622_wifi.ko`, PD13R, module loaded, AP
-  started, no air by scan); pair A = stock 2.4.15. Recovery door READY (TFTP, 2.5.24). **The host
-  monitor capture is blind** (see §1f): use a managed-mode `iw scan` for air evidence.
+- **Bench box (2026-11-29 13:40).** pair B = our 6.18.60 image, running the round-200 stock-route
+  boot (the new stockparity module `hi5622_wifi_mask.ko` sha 97614493, PD26, module loaded, AP
+  started; the ~40-50 s beacon burst is over); pair A = stock 2.4.15. Recovery door READY (TFTP,
+  2.5.24). **The host monitor capture is blind** (EV-362): the air evidence is the managed-mode
+  scan loop in the wrapper (it saw the AP at -37 dBm for ~40-50 s - EV-363).
   The AP line fires to a **golden boot** (page `0x86807fef`, `+8==2`) with the full 89-param
   line + `fw_path=hi_wifi/FIRMWARE.PD13R.bin` + the PCIe prepare/upload/verify/seed/hcc_arm/
   hcc_loop/release sequence + `wlan0 __ap` + `h2d_ctx_create` + `/root/apstart-guard.sh` +
