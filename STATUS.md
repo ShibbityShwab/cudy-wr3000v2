@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 13:40 +07 (host clock; round 195 - **THE AP RADIATES: start burst confirmed; monitor was blind**)
+**Updated:** 2026-11-29 13:55 +07 (host clock; round 196 - the keepalive rung + the stop characterized)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,19 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 196 (ATTENDED): THE BEACON STOPS DETERMINISTICALLY ~35-40 s AFTER AP-UP, ENGINE-SIDE.** (1) The
+`apcfg_repost` keepalive is implemented (the driver caches the start_ap key-0x0127 wire; a sysfs
+poke re-posts it in the vendor `change_beacon` shape every 3 s from the box script): 32 accepted
+posts on the wire, no emission extension. (2) A minimal-instrumentation fire (identical
+line/ladder/AP start/D2+F2c, **no samplers, no classifier**; valid boot golden page/C2=0/AP up)
+still stops at the same ~35-40 s window -> our probes are not the cause. (3) No `stop_ap`/AP-DOWN/
+teardown in the box log, hostapd alive, reposts accepted after the stop - **the VAP/AP is up and the
+host keeps posting, but the firmware/MAC beacon engine stops repeating.** Next leads: (a) a
+boot-variance sample (3-5 boots, on-air duration); (b) the stock's periodic `g0 id29` EDCA / `0x00D8`
+traffic our driver never posts (implement/replay the 72-B direct EDCA keepalive); (c) the SMAC
+descriptor-refresh lifecycle. **EV-365/366**, lane `wifi-emission-control` §14. Bench: box on the
+round-202b control-config boot, recovery READY, host wlan0 managed.
 
 **ROUND 195 (ATTENDED): THE AP RADIATES - THE CAMPAIGN'S EMISSION WAS THERE; THE MONITOR WAS BLIND.** The
 wrapper's air instrument is rebuilt: busy-ch1 monitor self-test (reports the blind monitor) ->

@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 13:40 host clock (rounds 189-195: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
+**Written:** 2026-11-29 13:55 host clock (rounds 189-196: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,12 +17,12 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, running the round-200 stock-route boot (the new
-  stockparity module `hi5622_wifi_mask.ko` sha 97614493, PD26, module loaded, AP started; the
-  ~40-50 s beacon burst is over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` =
+- Box on **pair B** with our 6.18.60 research image, running the round-202b control-config boot (the
+  keepalive-enabled module `hi5622_wifi_mask.ko` sha 82d1d572, PD26, module loaded, AP started; the
+  ~35-40 s beacon burst is over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` =
   2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is
-  blind** (EV-362) - the air evidence is the wrapper's managed-mode scan loop, which **saw the AP
-  at -37 dBm for ~40-50 s (EV-363)**.
+  blind** (EV-362) - air evidence is the wrapper's managed-mode scan loop (the AP seen at -37 dBm
+  for ~35-40 s; EV-363/366).
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -145,16 +145,25 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    `0x00D8` x39, `0x07E8` x9, `0x0073` x11, repeated `0x0127` re-posts over ~55 s); add a periodic
    host keepalive after the AP start, fire, and confirm with the scan. Then the client association.
    **EV-363/364**, lane §13.
+12. **Round 196 (ATTENDED): the keepalive rung + the stop characterized.** The `apcfg_repost` sysfs
+   keepalive (the driver caches the start_ap key-0x0127 wire and re-posts it in the vendor
+   change_beacon shape every 3 s) posted 32 accepted frames but did **not** extend the emission; a
+   **minimal-instrumentation** fire (identical line/ladder/AP start/D2+F2c, no samplers/classifier;
+   valid boot) still stops at the same **~35-40 s** window. No `stop_ap`/AP-DOWN/teardown in the
+   box log, hostapd alive, reposts accepted after the stop => the firmware/MAC beacon engine stops
+   repeating. Next leads: (a) boot-variance sample; (b) the stock's periodic `g0 id29` EDCA (72-B
+   direct message) / `0x00D8` MIB keepalive; (c) the SMAC descriptor-refresh lifecycle.
+   **EV-365/366**, lane §14.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **Sustain the beacon (the emission is CONFIRMED - EV-363).** The beacon stops ~40-50 s after
-   AP-up; the beaconing stock sends periodic host traffic our driver omits (`g0 id29` EDCA ~2/s,
-   `0x00D8` x39, `0x07E8` x9, `0x0073` x11, repeated `0x0127` re-posts over ~55 s). Add a periodic
-   host keepalive after the AP start (first candidates: periodic `0x0127`/`0x0006` re-posts and/or
-   the EDCA/`0x00D8` families), fire, and confirm with the scan instrument that the beacons
-   continue past the 50 s window. Then the client association (the connect attempt fails on the
-   host client TX - the known separate issue).
+0. **Sustain the beacon (the emission is CONFIRMED - EV-363; it stops deterministically ~35-40 s,
+   engine-side - EV-366).** The apcfg_repost keepalive and the minimal-instrumentation fire are
+   negative. Next: (a) a boot-variance sample (3-5 control boots; if any sustains, the residual is
+   boot-state variance); (b) implement/replay the stock's periodic `g0 id29` EDCA direct message
+   (72 B, bursts with ~7-10 s gaps) and the `0x00D8` MIB as the keepalive and test whether the MAC
+   TX path survives; (c) the SMAC descriptor-refresh lifecycle ([slot+0x14]/[slot+0x8c4]); then the
+   client association (the connect attempt fails on the host client TX - the known separate issue).
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds
