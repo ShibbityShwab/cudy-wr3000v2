@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 13:05 +07 (host clock; round 193 - G18 decoded + the staged-chain comparison)
+**Updated:** 2026-11-29 13:30 +07 (host clock; round 194 - band-config rung, recovered emission-era artifact, capture-validity correction)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,27 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 194 (ATTENDED): THE BAND-CONFIG RUNG FIRED, THE "LOST" EMISSION-ERA MODULE FOUND ON THE BOX,
+AND A MAJOR CAPTURE-VALIDITY CORRECTION.** (1) Implemented the vendor's five AP-start band-config
+messages (`0x01CF`/`0x03E4`/`0x000B`/`0x0052`/`0x003C`) in the stock-parity plan (build 61 CC/0
+warn/89 params, KAT 116/0 PASS); fired the stock route: all five on the wire with the stock bodies ->
+0 frames. (2) The stock-base PD4/PD13R firmware on the stock route -> 0 frames. (3) The box's
+`/lib/modules/6.18.60/hi5622_wifi.ko` **was the "lost" emission-era module sha `8a3afdcd…`**
+(506,144 B, 89 params, `mode_words`/`wheel_arm`, no `timing_word`/`smac_mask`) - preserved to
+`/home/shibbityshwab/stockparity/artifacts/recovered/`; fired with the emission-proven line
+(apmlme 67-param + two-cycle + `D2`+`F2c`, no F2r/DP, PD13R) -> 0 frames (the artifact+firmware are
+not sufficient). (4) The stock-calibrated chip state (full stock boot then soft switch, no power
+cycle) + emission config -> 0 frames. (5) **CAPTURE-VALIDITY CORRECTION: the host monitor capture is
+BLIND** - on busy ch1 (a 2412 MHz neighbour visible to `iw scan`), both `auth-sniff.py` and a raw
+AF_PACKET socket on the wlan0 monitor returned **0 packets in 10-12 s**; the wrapper's recent
+"0 frames" verdicts are **invalid as air evidence**; the valid instrument is a managed-mode
+`iw scan` for the AP's SSID/BSSID (round-89 method), which shows **no bench-ap** on the round-198
+boot (that negative holds). NEXT: fix the wrapper's air check to the scan + a monitor self-test;
+re-test the two-cycle and stock-route configs under the scan; if still none, the residual is the
+host transport/DMA/PCIe programming or the device RF-calibration path (vendor-vs-ours init diff).
+**EV-361/362**, lane `wifi-emission-control` §12. Bench: box on the round-198 apmlme-config boot,
+recovery READY, host wlan0 restored managed.
 
 **ROUND 193 (host-only decode + an ATTENDED pair-A read): G18 EXPLAINED; THE STAGED BEACON CHAIN
 MATCHES THE STOCK.** (1) The 0x0127 G18 D2H timeout is a **frame-format artifact**, not a firmware

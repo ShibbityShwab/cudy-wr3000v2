@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 13:05 host clock (rounds 189-193: the DSH pickup, the attended fires, the pair-A expeditions, the 0x0127 diff, the G18 decode and the staged-chain comparison; root HEAD + this handoff)
+**Written:** 2026-11-29 13:30 host clock (rounds 189-194: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module and the capture-validity correction; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,10 +17,11 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image on a fresh boot (no module loaded; the round-193
-  pair-A window was restored and verified `raw=0x11/current_pair=b`). Pair A = stock 2.4.15. TFTP
-  recovery armed (`recovery.bin` = 2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS,
-  read-only UART capture running.
+- Box on **pair B** with our 6.18.60 research image, running the round-198 apmlme-config boot (the
+  recovered emission-era module `8a3afdcd` deployed as `hi5622_wifi.ko`, PD13R, module loaded, AP
+  started, **no air by scan**); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` = 2.5.24,
+  md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is blind** -
+  use a managed-mode `iw scan` for air evidence (EV-362).
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -118,15 +119,30 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    Next rung: implement the stock's five missing band-config messages (`0x01CF` `{band,bw}`, `0x03E4`
    `{band,bw,ch,0}`, `0x000B` `{01}`, `0x0052` `{ch}`, `0x003C` `{01,0,0,0}`) in the stock order and
    fire. **EV-359/360**, lane §10/§11.
+10. **Round 194 (ATTENDED): the band-config rung + the recovered emission-era module + the
+   capture-validity correction.** (a) The vendor's five missing AP-start band-config messages
+   (`0x01CF`/`0x03E4`/`0x000B`/`0x0052`/`0x003C`) are implemented in the stock-parity plan (build
+   61 CC/0 warnings/89 params, KAT 116/0) and fired with the stock bodies; 0 frames. (b) The
+   stock-base PD4 firmware on the stock route: 0 frames. (c) **The "lost" emission-era module was
+   found on the box** (`/lib/modules/6.18.60/hi5622_wifi.ko` = sha `8a3afdcd…`, 506,144 B, 89
+   params, `mode_words`/`wheel_arm`, no `timing_word`/`smac_mask`), preserved to
+   `/home/shibbityshwab/stockparity/artifacts/recovered/`; fired with the emission-proven line
+   (apmlme 67-param + two-cycle + `D2`+`F2c`, no F2r/DP, PD13R): 0 frames. (d) The stock-calibrated
+   chip state (full stock boot, soft switch, no power cycle) + emission config: 0 frames. (e)
+   **CAPTURE-VALIDITY CORRECTION: the host monitor capture is blind** - on busy ch1 both the
+   sniffer and a raw AF_PACKET socket got 0 packets in 10-12 s while `iw scan` sees the neighbour;
+   the recent "0 frames" verdicts are invalid as air evidence; the valid instrument is a
+   **managed-mode `iw scan` for the AP's SSID/BSSID**, which shows no bench-ap on the round-198
+   boot. **EV-361/362**, lane §12.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **The next rung (implementation + one attended fire):** add the vendor's five missing AP-start
-   band-config messages to the driver's AP-start plan in the stock's captured order (set_mac ->
-   SSID/mode/FSM -> `0x01CF` -> `0x03E4` -> `0x0124` -> `0x000B` -> `0x015D` -> `0x0052` ->
-   `0x0073{1}` -> `0x0065`), build with `stockparity/tools/build.sh`, host-KAT, then fire the
-   open-AP bench line and capture. G18 is a frame-format artifact and the staged beacon chain
-   matches the stock, so this is the last known host-side difference before the DMA/MAC-TX/RF layer.
+0. **Fix the air instrument, then re-test, then the transport/RF differential.** (a) Replace the
+   wrapper's monitor capture with a **managed-mode `iw scan`** for the AP's SSID/BSSID after the AP
+   start, plus a busy-channel monitor self-test (the monitor capture is blind - EV-362). (b)
+   Re-test the two-cycle emission-proven line and the stock route under the scan instrument. (c) If
+   still none, diff the vendor driver's transport/DMA/PCIe init and RF-calibration programming
+   against ours (host-side) - the last layer below every readable firmware state.
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds
