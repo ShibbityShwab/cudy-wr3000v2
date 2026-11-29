@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 16:45 +07
+**Updated:** 2026-11-29 17:00 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,17 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 17:00) - SESSION CLOSE: NOTEBOOK COMMITTED, IMAGE OVERLAY UPDATED, DSH HANDOFF WRITTEN (round 187):** (1) the notebook is
+committed (tree clean, guards PASS, ledger 1,336); (2) the OpenWrt image tree's overlay
+(`openwrt-lab-upstream-dts/files/`) now carries the session's fixes - `lib/firmware/hi_wifi/
+FIRMWARE.PD21-MACSTAY.bin` + `FIRMWARE.PD26-BASEMACSTAY.bin` and `root/{bar0write3min,bar0read3,
+clean-box.sh}` - but the image **rebuild failed at `target/linux`** (the tree's kernel compile state is
+broken/incomplete, independent of the overlay; the last built image is from 2026-11-24/25); the failure
+and the finish steps are in `build/image-update/IMAGE-UPDATE.md`; the bench is not blocked because the
+fire wrapper deploys the artifacts at fire time; (3) `HANDOFF-DSH.md` is written for a fresh DSH session
+(goal, live state, solved items with EV refs, ranked next steps, instruments+shas, hard rules, resume
+prompt). Box on pair B with the PD26 clean boot (AP up, one load); recovery READY; UART capture running.
 
 **Current phase (2026-11-29 16:45) - OUR DRIVER HAS NO BEACON-FRAME CODE (round 186, host-only):** `grep beacon|BCN|bcn` over every driver .c/.h
 returns zero hits - beaconing is entirely delegated to the firmware's event-0x1F sub-3 wheel. So the
