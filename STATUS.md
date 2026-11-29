@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 11:20 +07
+**Updated:** 2026-11-29 12:30 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,14 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 12:30) - PD22-WHEELDRIVE BUILT AND STAGED (round 176):** PD21 + one 2-byte patch at CA 0x4C76E
+(`movs r3,#0` -> `movs r3,#1`) makes the SMAC common-timer drive block post the event-0x1F **sub-3**
+every tick (the timer fires ~10/s; the live PD21 read showed it firing while the sub-3 counter stayed
+frozen) - so the beacon build/submit runs ~10/s with the PD21 MAC-stay, and the staged beacons should
+finally radiate. sha256 ca9aaa05…56cf, staged tftp/ + fwpatch20/, wrapper wired. NEXT: the attended
+fire `bash build/bench-armparity-fire.sh --attended --fw FIRMWARE.PD22-WHEELDRIVE.bin` (no levers).
+Box on the PD21 boot (AP up, one load), recovery READY, UART capture running.
 
 **Current phase (2026-11-29 11:20) - PD21 WORKS: THE BAND-0 MAC NOW STAYS ENABLED LIKE THE STOCK (round 175, attended):** the PD21
 fire (sha 7b3025c2) keeps `enable=0xF` / `start=0x5` at rest - matching the stock's resting state
