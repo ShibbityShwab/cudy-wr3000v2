@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 15:45 +07
+**Updated:** 2026-11-29 16:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,15 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 16:15) - THE DRIVER SOURCE FOR THE NEXT DIFFERENTIAL IS LOCATED (round 185, host-only):** the clean-room driver's work
+tree is `/home/shibbityshwab/wifi-driver-port-work/driver/` (hi5622_drv_main.c, hi5622_d2h.c,
+hi5622_alg.c, hi5622_ete.c; gitignored) - this is the entry point for the driver/firmware-interaction
+differential (round 183's conclusion): diff OUR driver's pre-AP-start setup (the H2D command sequence
+and the beacon-state submission) against the vendor driver's behaviour, now that every stock-comparable
+register/lever axis matches. The lane snapshots under `opensource/docs/incoming/wifi-*/src` are only
+shim/selftest slices. Box on the PD26 clean boot (AP up, one load); recovery READY; UART capture
+running.
 
 **Current phase (2026-11-29 15:45) - THE ROUND-89 EMITTING MODULE IS GONE (round 184, host-only):** no hi5622_wifi.ko on the host matches the
 ledger's old module sha `8a3afdcd` (the round-113 A/B's old module) - the artifact was overwritten in
