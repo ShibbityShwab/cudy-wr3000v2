@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 12:27 +07 (host clock; rounds 190/190b - the attended control fires)
+**Updated:** 2026-11-29 12:52 +07 (host clock; round 191 - the pair-A expedition + the stock-route fires)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,26 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 191 (2026-11-29 12:3x-12:5x, ATTENDED - human at the bench): THE PAIR-A EXPEDITION + THE
+STOCK-ROUTE FIRES - THE STOCK'S IDLE CPU0 STATE REPRODUCES, STILL NO AIR.** (1) The beaconing stock
+(pair-A F-pack read over MQTT+devmem; restored to pair B, verified) leaves its CPU0 sub-3 builder
+**never run** (s60=0) and its band state machine **idle** (state1=0, state4=0xFF, state8=0) while
+its device words match ours (band0 enable 0xF, start 0x5, timing 0x4652D013, arm 0x10290D5C,
+per-link +0x6C4/+0x6C6 = 16/1); the SMAC `+0x116` byte is stamped live on the stock too (0x00 then
+0x1F). (2) Round 191 = `stock_parity=1` with no two-cycle and no host levers: **accepted** (0x0065
+body bandwidth 2, mctx[0x0f]=5) and right after start_ap the state is `state1=0 state4=0xFF`; our
+non-stock `0x0242` band_start then flips it active (`state1=2 state4=0x00`); 0 frames, s60=278.
+(3) Round 191b = the same with `band_start=0` (no 0x0242): reproduces the stock's **exact** device +
+idle CPU0 state and radiates **0 frames** on a valid capture; s60=0. **Conclusion: the emission
+differential is beyond the host-visible state - it is the payload CONTENTS (the key-0x0127 156-B
+AP-config/beacon-template body) and/or the vendor keys our ladder never sends
+(0x003c/0x03e4/0x01cf/0x0052/0x000b/0x07e8/0x07d9/0x00f7/0x0078/0x011e).** NEXT (host-only):
+byte-diff our 0x0127 body against the stock capture's body, triage the missing keys; only then
+fire again - do not spend more host-lever fires before that diff. Bench state at close: box on the
+round-191b boot (module loaded, AP up, one load), recovery READY, UART capture stopped. Evidence:
+`build/stock-diff/20261129-pairA-fpack-reads.txt`, `build/linux-kbuild/waves/round191*-fire/`,
+EV-356/357, lane `wifi-emission-control` §8.
 
 **ROUNDS 190/190b (2026-11-29 12:19-12:25, ATTENDED - human at the bench): TWO VALID CLASS-C
 NEGATIVES; THE CONTROL LINE AND THE CORRECTED STOCK SMAC WORD DO NOT EMIT.** Round 190 = the

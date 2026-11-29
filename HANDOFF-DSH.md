@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 12:27 host clock (rounds 189-190b: the DSH pickup + the attended control fires; root HEAD + this handoff)
+**Written:** 2026-11-29 12:52 host clock (rounds 189-191b: the DSH pickup, the attended control fires, the pair-A expedition and the stock-route fires; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,11 +17,12 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, running the **round-190b control boot** (module
-  loaded, AP up, one load, no flash/rmmod, no reboot since the fire); TFTP recovery armed
-  (`recovery.bin` = 2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. The read-only
-  UART capture was **stopped at close** - restart it with `tools/uart-capture.sh start` before any
-  attended boot.
+- Box on **pair B** with our 6.18.60 research image, running the **round-191b stock-route boot**
+  (stock-parity AP up in the stock's idle state, module loaded, one load, no flash/rmmod, no reboot
+  since). Pair A = stock 2.4.15 (booted for the round-191 expedition and restored; `raw=0x11`
+  verified). TFTP recovery armed (`recovery.bin` = 2.5.24, md5
+  `bc40580943e8a9865bb8288d3294f687`), bench link PASS. The read-only UART capture was **stopped at
+  close** - restart it with `tools/uart-capture.sh start` before any attended boot.
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -85,15 +86,26 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    `0x00010100` (sets `+0x116=0x01`, leaves the boot-default `+0x115=1`), so the "+0x115" hypothesis
    was never actually tested; the stock's word is `0x00000100` and 190b tested it. **EV-354/355**,
    lane §7, `build/linux-kbuild/waves/round190*-fire/`.
+7. **The pair-A expedition + the stock-route fires (round 191, ATTENDED): the beaconing stock's CPU0
+   sub-3 builder NEVER RAN (s60=0, state1=0, state4=0xFF, state8=0) - its beacons are MAC hardware
+   descriptor/TBTT repeats; its device state (band0 enable 0xF, start 0x5, timing 0x4652D013, arm
+   0x10290D5C) and per-link `+0x6C4/+0x6C6=16/1` match ours, and its SMAC `+0x116` is stamped live
+   (0x00 then 0x1F). Our stack **reproduces the stock's exact device + idle CPU0 state** with
+   `stock_parity=1` (no two-cycle, no host levers) and `band_start=0`, and still radiates **0
+   frames** on a valid capture; the non-stock `0x0242` band_start (which the stock census never
+   sends) flips the state machine active (state1=2/state4=0). => **the residual is the payload
+   CONTENTS (the key-0x0127 156-B AP-config/beacon-template body) and/or the vendor keys our ladder
+   never sends** (0x003c/0x03e4/0x01cf/0x0052/0x000b/0x07e8/0x07d9/0x00f7/0x0078/0x011e). **EV-356/357**,
+   lane §8, `build/stock-diff/20261129-pairA-fpack-reads.txt`, `build/linux-kbuild/waves/round191*-fire/`.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **(DONE - negative)** the control fire and the corrected-SMAC-word fire both gave class-C
-   boots with 0 frames on valid captures (rounds 190/190b, §3 item 6). **Do not spend more
-   host-lever fires**: every stock-comparable host-visible axis already matches on a failing
-   boot. The bench-able next differential is a **stock-side (pair A) F-pack + wheel/descriptor read
-   expedition on a beaconing boot**, which needs host-side address-map prep first (the stock's alias
-   windows differ from ours).
+0. **(host-only, next) byte-diff our key-0x0127 156-B AP-config/beacon-template body against the
+   stock capture's body; triage the vendor keys our ladder never sends** (`0x003c`, `0x03e4`,
+   `0x01cf`, `0x0052`, `0x000b`, `0x07e8`, `0x07d9`, `0x00f7`, `0x0078`, `0x011e`). The control
+   fires (190/190b) and the stock-route fires (191/191b) are all negative on valid captures, and
+   the stock-route fire reproduces the stock's exact device + idle CPU0 state, so no further
+   host-lever fire is justified before that diff.
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds
@@ -150,13 +162,15 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 > resume the campaign
 >
 > Read `HANDOFF-DSH.md`, `STATUS.md` §4 and the newest appended ledger entries first. The bench is
-> on pair B with the round-190b control boot (AP up, recovery armed, UART capture stopped -
+> on pair B with the round-191b stock-route boot (AP up, recovery armed, UART capture stopped -
 > restart it); no fire is possible
 > without a human at the bench. Round 189 corrected the driver-tree premise (the campaign driver is
 > `stockparity/tree`, not the old transport port), closed step (b) (the stock's beacons are
 > firmware-generated), and established that the recent 0-frame fires are not a controlled
 > reproduction of the on-air boots. Rounds 190/190b followed: the control line and the corrected
 > stock SMAC word both gave valid-capture class-C negatives (the SMAC +0x116 byte is firmware
-> re-stamped). Continue with host-only step (c) (the wheel/descriptor/TX front) and, before more
-> bench time, prepare the stock-side (pair A) F-pack/wheel differential; update the notebook after
-> every step.
+> re-stamped); the pair-A expedition showed the beaconing stock's CPU0 wheel never runs, and the
+> stock-route fires reproduced the stock's exact device + idle CPU0 state yet still radiated
+> nothing. The residual is the payload contents (key-0x0127 156-B body) and/or the vendor keys our
+> ladder never sends; continue host-only with the 0x0127 body byte-diff and the missing-key triage
+> before any further fire; update the notebook after every step.

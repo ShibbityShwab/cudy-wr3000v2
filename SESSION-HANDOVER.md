@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 12:27 host clock, after the attended control fires 190/190b)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 12:52 host clock, after the pair-A expedition + the stock-route fires 191/191b)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
@@ -11,10 +11,11 @@ over any older claim. Refresh this file instead of appending to it.
 
 ## 1. State (verified; last ledger block 2026-11-29 17:30; ledger 1,337)
 
-- **Bench box (2026-11-29 12:27, at the control-fire close).** pair B = our 6.18.60 image (bench
-  image, not a release), running the round-190b control boot (module loaded, AP up, one load; no
-  reboot since); pair A = stock 2.4.15. Recovery door READY (TFTP, 2.5.24); the read-only UART
-  capture is stopped at close - restart it before any attended boot.
+- **Bench box (2026-11-29 12:52, at the stock-route fire close).** pair B = our 6.18.60 image (bench
+  image, not a release), running the round-191b boot (stock-route AP up in the idle state, module
+  loaded, one load; no reboot since); pair A = stock 2.4.15 (it was booted for the expedition and
+  restored; `raw=0x11/current_pair=b` verified). Recovery door READY (TFTP, 2.5.24); the read-only
+  UART capture is stopped at close - restart it before any attended boot.
   The AP line fires to a **golden boot** (page `0x86807fef`, `+8==2`) with the full 89-param
   line + `fw_path=hi_wifi/FIRMWARE.PD13R.bin` + the PCIe prepare/upload/verify/seed/hcc_arm/
   hcc_loop/release sequence + `wlan0 __ap` + `h2d_ctx_create` + `/root/apstart-guard.sh` +
@@ -136,12 +137,22 @@ over any older claim. Refresh this file instead of appending to it.
   Every stock-comparable host-visible axis now matches on a failing class-C boot; the residual is
   firmware-internal. Evidence: `build/linux-kbuild/waves/round190*-fire/`, EV-354/355, lane §7.
 
+- **The pair-A expedition + stock-route fires (round 191, ATTENDED):** the beaconing stock's CPU0
+  sub-3 builder never ran (s60=0, state1=0, state4=0xFF, state8=0) - beacons are MAC hardware
+  descriptor/TBTT repeats; our stack **reproduces the stock's exact device + idle CPU0 state**
+  (`stock_parity=1`, no two-cycle, `band_start=0`: enable 0xF, start 0x5, timing 0x4652D013,
+  state1=0, state4=0xFF, s60=0) and still radiates 0 frames on a valid capture. The residual is now
+  the **payload contents** (key-0x0127 156-B body) and/or the vendor keys our ladder never sends.
+  Evidence: `build/stock-diff/20261129-pairA-fpack-reads.txt`, `build/linux-kbuild/waves/round191*-fire/`,
+  EV-356/357, lane §8.
+
 ## 2. Open items (ranked)
 
-0. **The next bench-able differential = a stock-side (pair A) F-pack + wheel/descriptor read
-   expedition on a beaconing boot**, after host-side address-map prep (the stock's alias windows
-   differ from ours). Do not spend more host-lever fires before it: rounds 190/190b showed every
-   stock-comparable host-visible field already matches on a failing class-C boot.
+0. **The next step is host-only: byte-diff our key-0x0127 156-B AP-config body against the stock
+   capture's body, and triage the vendor keys our ladder never sends** (`0x003c`, `0x03e4`,
+   `0x01cf`, `0x0052`, `0x000b`, `0x07e8`, `0x07d9`, `0x00f7`, `0x0078`, `0x011e`). Only after that
+   diff is another fire justified - the stock-route fires (191/191b) already reproduce the stock's
+   device + idle CPU0 state and still do not radiate.
 1. **Host-only front: the wheel/descriptor/TX decode** - what stops the sub-3 build/submit after the
    start window, and why the queued frames never reach the air (starting points in §4 item 2 of the
    handoff / the fires' live state: arm 0x10290D5C, enable 0xF, start 0x5, timing 0x4652D013, SMAC
