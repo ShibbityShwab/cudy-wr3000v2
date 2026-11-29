@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 17:30 host clock, after the PD27 firmware patch: the init site is overridden; next = the SMAC branch-condition patch (PD28))
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 17:45 host clock, after PD28/PD29 + the DP block: the SMAC builder queues (89-96%); the last gate is the MAC TX drain)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical

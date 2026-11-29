@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 17:30 +07 (host clock; round 205 - the PD27 SMAC-gate firmware patch: the init site is overridden; next = the branch condition)
+**Updated:** 2026-11-29 17:45 +07 (host clock; round 207 - **PD28 activates the SMAC beacon builder; the queues load (89-96%) - the last gate is the MAC TX drain**)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,22 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 207 (ATTENDED): PD28 ACTIVATES THE SMAC BEACON BUILDER - THE QUEUES NOW LOAD; THE LAST GATE IS THE MAC TX
+DRAIN.** The PD28 firmware patch (the SMAC pre-TX gate's expected value `movs r0,#1 -> #0` at ITCM
+0x4FCC, file 0x0DCB90 one byte; `FIRMWARE.PD28-SMACGATE.bin` sha `7a17ff6b`) opens the SMAC's
+pre-TX beacon branch for our runtime `+0xEE=0` state: **the per-AC TX queue occupancy jumped from
+all-zero (every prior fire) to 3,488/3,612 readings (96.6%), q4=2/q8=1** - the SMAC's beacon-build
+path is submitting frames into the queues for the first time. The frames are built but **not
+drained to the air** (0/22 sightings). The DP/TXQ block (round 217: `dp_probe/dp_setup/
+dp_txq_sync/h2d_txq_addr_sync`; probe_ok=1 setup_done=1 txq_sent=1 mac_regs=14 table_entries=8) and
+the full **PD29** firmware (PD16's chain-A+record + the PD28 gate byte, sha `b2805d36`, plus PD16's
+slot-zero write) both leave the queues loaded (89.2%) with **0/22 on air**. **The chain now reads:
+host AP start -> CPU0 staging -> PD28 SMAC beacon build+queue -> DP/TXQ config -> the MAC's
+hard-MAC TX engine must fetch/transmit - and that last step never happens.** The single remaining
+gate is the MAC TX-engine/hard-MAC drain (the macair lane's TX work path). **EV-380/381**, lane
+`wifi-emission-control` §24/§25. Bench: box on the round-218 PD29 boot, recovery READY, host wlan0
+managed.
 
 **ROUND 205 (ATTENDED): THE RESEARCH-FIRMWARE SMAC-GATE PATCH (PD27) - THE INIT-SITE STORE IS OVERRIDDEN.**
 Built PD27 (PD26 + one SMAC byte: the init's `movs r4,#0` -> `#1` so its own

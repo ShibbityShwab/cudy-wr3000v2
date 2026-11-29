@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 17:30 host clock (rounds 189-205: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
+**Written:** 2026-11-29 17:45 host clock (rounds 189-207: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,14 +17,13 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, round-215 PD27 control-config boot (the
-  SMAC-gate init-firmware patch, module `hi5622_wifi_mask.ko` sha b3c5d423, firmware
-  `FIRMWARE.PD27-SMACEE.bin` sha edefbcd0, module loaded, AP started; the ~35-45 s beacon burst is
-  over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` = 2.5.24, md5
-  `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is blind**
-  (EV-362) - air evidence is the wrapper's managed-mode scan loop (the AP seen at -37 dBm for
-  ~35-45 s; EV-363/366/372). **The host-writable surface is exhausted** (EV-375-378); the PD27
-  init-site firmware patch is negative (the store is overridden - EV-379).
+- Box on **pair B** with our 6.18.60 research image, round-218 PD29 boot (the PD16+PD28 firmware
+  sha `b2805d36`, the DP/TXQ block + the slot-zero write, module `hi5622_wifi_mask.ko` sha
+  b3c5d423, AP up with the per-AC queues loaded, nothing on air); pair A = stock 2.4.15. TFTP
+  recovery armed (`recovery.bin` = 2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link
+  PASS. **The host monitor capture is blind** (EV-362) - air evidence is the wrapper's managed-mode
+  scan loop. **The SMAC beacon builder now works** (PD28: the queues load 89-96% - EV-380); the
+  single remaining gate is the **MAC TX-engine/hard-MAC drain** (EV-381).
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -248,17 +247,24 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    pre-TX handler's **branch condition** (`u8[bandctx+0xEE]==1` at ITCM 0x5022..0x5030, the branch
    to the 0x5346 beacon block) so the beacon branch opens regardless of the byte's writer race
    (host-only design + one attended fire). **EV-379**, lane §23.
+22. **Rounds 206-207 (ATTENDED): PD28 activates the SMAC beacon builder; the last gate is the MAC
+   TX drain.** PD28 = the SMAC pre-TX gate's expected value `movs r0,#1 -> #0` (ITCM 0x4FCC, file
+   0x0DCB90, sha `7a17ff6b`): the SMAC's beacon-build path submits frames into the per-AC queues -
+   the occupancy jumps from all-zero to **96.6% (q4=2/q8=1)**, the first queue work any fire has
+   shown. The frames are not drained (0/22 on air). The DP/TXQ block (probe_ok=1 setup_done=1
+   txq_sent=1 mac_regs=14 table_entries=8) and the full PD29 (PD16 chain-A+record + the PD28 byte
+   + the slot-zero write, sha `b2805d36`) leave the queues loaded (89.2%) and the AP 0/22. **The
+   single remaining gate is the MAC's hard-MAC TX-engine drain** (the macair lane's TX work path).
+   **EV-380/381**, lane §24/§25.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **The host-writable surface is exhausted (EV-375-378); PD27 (the init-site firmware patch) is
-   negative - the store is overridden (EV-379).** Next in-reach: **PD28** - patch the SMAC pre-TX
-   handler's **branch condition** (`u8[bandctx+0xEE]==1` at ITCM 0x5022..0x5030, the conditional
-   branch to the 0x5346 beacon block) so the beacon branch opens regardless of the byte's writer
-   race: disassemble the exact compare/branch, choose the patch (accept the runtime value or
-   NOP/invert the branch), rebuild the firmware, verify, then one attended fire. If PD28 is
-   negative too, the remaining paths are external (the physical stock+client session, ROM/JTAG). The
-   goal stays active.
+0. **The SMAC beacon builder now works (PD28/PD29: the queues load 89-96%) - the single remaining
+   gate is the MAC TX-engine/hard-MAC drain.** Next: the **macair lane's TX work path** - decode
+   what the vendor's MAC does to fetch/transmit the queued frames (the hard-MAC device-chain
+   fetch/scheduling); read the chain-A block correctly (the host-phys for CA 0x40042000 =
+   0x403FA000); identify and test the remaining drain levers (the MAC TX queue/MSDU arbitration,
+   the SMAC device-chain chain-A words). The goal stays active.
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds
