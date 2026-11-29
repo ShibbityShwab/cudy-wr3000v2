@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 17:10 +07 (host clock; round 203 - the SMAC gates read-safe/write-closed; the periodic keep-alives negative; the host-writable lever set exhausted)
+**Updated:** 2026-11-29 17:20 +07 (host clock; round 204 - the 20 ms wheel_ka timer negative; the SMAC beacon-resume path firmware-internal)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,24 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 204 (ATTENDED): THE 20 ms WHEEL_KA TIMER IS NEGATIVE; THE SMAC BEACON-RESUME PATH IS FIRMWARE-INTERNAL.**
+Implemented a driver timer (`wheel_ka` sysfs poke) that re-clears state[0xb] (CA 0x15DEE3, the F2c
+gate) every 20 ms - the TBTT cadence. The fire: the timer ran **1,830 re-clears** (ticks
+1/501/1501 logged, stop at 104 s, ticks 1830) with the wheel live - the emission window is
+**unchanged** (scans 4-8, ~30-45 s). So the wheel's state[0xb] gate is **definitively not the
+sustain gate**. Also: the **SMAC beacon-resume message cannot be posted by the host** (the only
+writers of the per-band beacon-TX gates are four SMAC message processors invoked with a
+firmware-internal message - the 5G TX-scheduler lane T9 [V]); the gate words are **open** on our
+stack (`0x40101220 = 0xB`, `0x40101208 = 0`) and the same on the stock - the halt is not in the
+gate. **Second independent confirmation that the residual is outside the host-writable machine:**
+the SMAC/DTCM path write-faults, the wheel state[0xb] held clear at 20 ms, the arm word held set
+64.8%, the ETE engine deposits bypass it, the mailbox/DR self-contained, the message surface
+firmware-internal; every host-readable gate identical stock-vs-ours. Next moves are external: (a)
+a physical stock-boot + client session; (b) ROM/JTAG-level access; (c) a research-firmware change
+(patch the SMAC's init to set its own gate from reset - a blob modification, not a host write).
+**EV-377/378**, lane `wifi-emission-control` §22. Bench: box on the round-214 control-config boot,
+recovery READY, host wlan0 managed.
 
 **ROUND 203 (ATTENDED): THE SMAC GATES READ-SAFE / WRITE-CLOSED; THE PERIODIC ARM/WHEEL KEEP-ALIVES ARE
 NEGATIVE.** The 2.4 SMAC beacon gates read via the DTCM window (the T7/T8 mapping: the SMAC DTCM =

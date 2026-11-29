@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 17:10 host clock, after the SMAC-gate reads + the periodic keep-alives: the host-writable lever set is exhausted)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 17:20 host clock, after the 20 ms wheel_ka timer: the host-writable surface is exhausted; next moves are external)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
