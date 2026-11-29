@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 14:45 +07
+**Updated:** 2026-11-29 15:15 +07
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,17 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**Current phase (2026-11-29 15:15) - TWO CLEAN-LINE NEGATIVES: EVERY STOCK-COMPARABLE AXIS NOW MATCHES, YET NOTHING RADIATES (round 183, attended):** (A) the clean
+line + `+0x115 = 1` (the stock's ACK state) held but still 0 frames; (B) **PD26 = vendor PD4 base (NO
+wheel patches) + MAC-stay, clean line** -> golden boot, enable 0xF/start 0x5, s60=632, arm 1/5862, 0
+frames - so the wheel patches are NOT the cause; even the vendor's own wheel code stops building after
+the start window in our stack. Every stock-comparable axis now matches: MAC enable/start, timing
+0x4652D013, arm 0x10290D5C, the SMAC entry (except +0x115, tested), and the vendor wheel code. The
+remaining difference is therefore the **host-driver/firmware interaction** in our stack - what OUR
+driver sets up before AP start versus the vendor driver's H2D/beacon-state setup (or the round-89
+emitting module artifact path). That differential is the next front. Box on the PD26 clean boot (AP up,
+one load); recovery READY; UART capture running.
 
 **Current phase (2026-11-29 14:45) - CLEAN-LINE FIRE: F2r WAS CORRUPTING THE TIMING WORD; ONLY +0x115 DIFFERS FROM THE STOCK (round 182, attended):** with
 `--clean` (no D2/F2r/F2c) the firmware's own `0x4004C8C4 = 0x4652D013` - exactly the stock's; all
