@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 16:55 host clock (rounds 189-201: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
+**Written:** 2026-11-29 17:00 host clock (rounds 189-202: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,14 +17,13 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, round-210 emission-era boot (the recovered
-  `8a3afdcd` module deployed as `hi5622_wifi.ko`, PD13R, module loaded, AP started; the ~35-45 s
-  beacon burst is over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` = 2.5.24, md5
-  `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is blind**
-  (EV-362) - air evidence is the wrapper's managed-mode scan loop (the AP seen at -37 dBm for
-  ~35-45 s; EV-363/366/372). The D2H stream stalls at the 64-frame boot burst; the ETE ring
-  programming is byte-identical to the vendor's and the remap enable is verified, but the
-  **engine copies only 16 frames then stops** (EV-367/369/370/371/373).
+- Box on **pair B** with our 6.18.60 research image, round-211 control-config boot (`rd_ab_write=1`
+  + the intr-ack loop, module `hi5622_wifi_mask.ko` sha 4fb7325e, PD26, module loaded, AP started;
+  the ~35-45 s beacon burst is over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` =
+  2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is
+  blind** (EV-362) - air evidence is the wrapper's managed-mode scan loop (the AP seen at -37 dBm
+  for ~35-45 s; EV-363/366/372). The D2H stream stalls at the 64-frame boot burst; the ETE engine
+  direction is **closed** (the firmware's deposits bypass the engine - EV-374).
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -211,17 +210,26 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    `pcie_ete_d2h_isr_handle(chip,0,0x1f)`, intr block CA 0x40039508). Disassemble the ISR/intr
    helper for the per-transfer ack writes, implement the ack in the direct-reader path, re-test the
    D2H stream. **EV-372/373**, lane §19.
+18. **Round 202 (ATTENDED): the first complete ETE register readout - the engine path is not the
+   D2H route.** The new `ete_dump` attr (global + every SR/DR channel + the intr block) and the
+   `ete_intr_ack` poke show: **SR0 (H2D) alive** (A producer/consumer 0x15/0x15; the firmware
+   consumed 21 nodes), **every DR (D2H) channel A producer/consumer = 0** while the direct reader
+   sees 64 frames tracked by the firmware shadow -> the firmware's deposits **bypass the ETE
+   engine**; the intr status reads 0 (nothing to ack). **The ETE-engine direction is closed**;
+   the D2H stall is a firmware-side shadow-ring-full condition. The primary emission lead returns
+   to the **SMAC / MAC per-slot descriptor/TTBT path**. **EV-374**, lane §20.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **The ETE static decode is exhausted (our arm is byte-identical to the vendor's ring init -
-   EV-373); the engine copied 16 frames then stopped with the A consumer at 0.** Next: the **ETE
-   completion/credit path** - the vendor's D2H flow is interrupt-driven
-   (`pcie_ete_transfer_done_handle` 0x8730 -> `pcie_ete_d2h_isr_handle(chip,0,0x1f)`, intr block
-   CA 0x40039508); the engine may be credit/ack-gated per transfer batch. Disassemble the
-   ISR/intr helper for the per-transfer ack writes, implement the ack in the direct-reader path,
-   re-test the D2H stream; then the G18 response wait -> the AP-config worker / beacon sustain;
-   also the exception-mask decode vs a stock boot, then the client association.
+0. **The ETE-engine direction is CLOSED (EV-374): the firmware's D2H deposits bypass the engine
+   (DR A producer/consumer = 0, intr status 0, SR0 alive).** The primary emission lead is the
+   **SMAC / MAC per-slot descriptor/TTBT path**: the ~35-45 s burst-then-stop is common to every
+   configuration and independent of the D2H; the stock's SMAC sustains the hardware repeat while
+   ours does not. Next: (a) read the `wifi-smac-rev` lane's SMAC beacon-timer/per-slot model; (b)
+   a stock-vs-ours SMAC-state comparison (the SMAC RAM/DTCM readable paths); (c) the firmware
+   deposit-path condition decode (the shadow consumer field) if the AP-config ack still matters.
+   Then the G18 response wait, the exception-mask decode vs a stock boot, and the client
+   association.
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds

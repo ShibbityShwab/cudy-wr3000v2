@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 16:55 host clock, after the ETE static-delta close + the emission-era scan test: next = the ETE completion/credit path)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-29 17:00 host clock, after the full ETE readout: the engine path is closed; the primary lead returns to the SMAC/TTBT path)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical

@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 16:55 +07 (host clock; round 201 - the ETE static delta closed; the emission-era config under the scan: same burst)
+**Updated:** 2026-11-29 17:00 +07 (host clock; round 202 - the first complete ETE readout: the engine path is NOT the D2H route)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,22 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 202 (ATTENDED): THE FIRST COMPLETE ETE REGISTER READOUT - THE ENGINE PATH IS NOT THE D2H ROUTE.** The new
+`ete_dump` attr (global + every SR/DR channel + the intr block) shows: **SR0 (H2D) alive** (A
+producer/consumer `0x15/0x15` = the firmware consumed 21 of our H2D nodes; B base 0x01060750) but
+**every DR (D2H) channel has A producer/consumer = 0** while the direct reader sees 64 deposited
+frames tracked by the firmware shadow (`record+0xc=0x400`) -> **the firmware's D2H deposits bypass
+the ETE engine hardware**, so no engine consumer/completion can advance; the `ete_intr_ack` poke
+(the vendor ISR ack) then reads the interrupt status **0** (nothing to ack). **This closes the
+ETE-engine direction**: the static programming is byte-identical to the vendor's, the remap enable
+holds (`g+0x200=1`), and the D2H stall is a firmware-side shadow-ring-full condition, not a host
+transport gap. The primary emission lead returns to the **SMAC / MAC per-slot descriptor/TTBT
+path**: the ~35-45 s burst-then-stop is common to every configuration and independent of the D2H
+path; the stock's SMAC sustains the hardware repeat while ours does not. Next: decode the
+`wifi-smac-rev` lane's SMAC beacon-timer model + a stock-vs-ours SMAC-state comparison. **EV-374**,
+lane `wifi-emission-control` §20. Bench: box on the round-211 control-config boot, recovery READY,
+host wlan0 managed.
 
 **ROUND 201 (ATTENDED): THE ETE STATIC DELTA IS CLOSED; THE EMISSION-ERA CONFIG ALSO STOPS.** (1) The
 stock-vs-ours ETE register comparison via devmem is impossible (both return 0xFFFFFFFF for the ETE
