@@ -1,6 +1,6 @@
 # STATUS - Cudy WR3000 v2.0
 
-**Updated:** 2026-11-29 13:55 +07 (host clock; round 196 - the keepalive rung + the stop characterized)
+**Updated:** 2026-11-29 16:30 +07 (host clock; round 197 - the D2H ring-full stall + the exception mask)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
@@ -1158,6 +1158,24 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**ROUND 197 (ATTENDED): THE POST-BOOT D2H STALL IS THE DEPTH-32 RING FILLING; THE `+0x1C` CONSUMER IS
+ENGINE-AUTHORED.** (1) The variance sample #1 (plain control config, per-scan totals logged) shows the
+later scans returning 9-10 neighbour BSSes while `bench-ap=0` -> the **~35-40 s stop is real**. (2) The
+EDCA-opt keepalive (`h2d_send edca`, the stock's per-VAP g0 id29 shape; 9 frames committed): no
+extension. (3) D2H forensic: on a stalled boot `nodes=64 frames=64`, the firmware producer stopped,
+`cons(+0x1c)=0`; the implemented continuous consumer advance (`rd_advance_consumer()`, gated on
+`rd_ab_write=1`) ran **16,499 +0x1C writes but every readback is 0** -> the +0x1C device consumer is
+engine-authored (host writes ignored) and the direct-read path cannot free the ring; the vendor's
+**ETE DMA engine** (normal +0x1C writer) is idle in our boot and must be programmed/started. (4) New
+lead: the boot is **not golden** - the firmware exception mask `CA 0x00040008 = 0x04000010`
+(non-zero) while the handshake page is golden/state=1/gate 0xcece; the stock's mask value is the
+comparison. Next: (a) read the `wifi-d2h-direct`/transport lanes for the **ETE engine programming**
+and implement the engine-driven D2H drain; (b) decode the exception-mask bits and compare with a
+stock boot; (c) once the D2H stream resumes, implement the per-message response wait (G18) and
+re-test the AP-config worker / beacon sustain. **EV-367/368**, lane `wifi-emission-control` §15.
+Bench: box on the round-207 control-config boot (`rd_ab_write=1`), recovery READY, host wlan0
+managed.
 
 **ROUND 196 (ATTENDED): THE BEACON STOPS DETERMINISTICALLY ~35-40 s AFTER AP-UP, ENGINE-SIDE.** (1) The
 `apcfg_repost` keepalive is implemented (the driver caches the start_ap key-0x0127 wire; a sysfs

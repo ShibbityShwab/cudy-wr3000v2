@@ -1,6 +1,6 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
-**Written:** 2026-11-29 13:55 host clock (rounds 189-196: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
+**Written:** 2026-11-29 16:30 host clock (rounds 189-197: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
@@ -17,12 +17,12 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 
-- Box on **pair B** with our 6.18.60 research image, running the round-202b control-config boot (the
-  keepalive-enabled module `hi5622_wifi_mask.ko` sha 82d1d572, PD26, module loaded, AP started; the
+- Box on **pair B** with our 6.18.60 research image, running the round-207 control-config boot
+  (`rd_ab_write=1` module `hi5622_wifi_mask.ko` sha 28a22b79, PD26, module loaded, AP started; the
   ~35-40 s beacon burst is over); pair A = stock 2.4.15. TFTP recovery armed (`recovery.bin` =
   2.5.24, md5 `bc40580943e8a9865bb8288d3294f687`), bench link PASS. **The host monitor capture is
   blind** (EV-362) - air evidence is the wrapper's managed-mode scan loop (the AP seen at -37 dBm
-  for ~35-40 s; EV-363/366).
+  for ~35-40 s; EV-363/366). The D2H stream stalls at the 64-frame boot burst (EV-367).
 - Pair A = stock 2.4.15; root access to the stock is the MQTT channel
   (`tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
   --cmd '<cmd>'`; the fleet secret is decrypted from the archived dump — never commit it).
@@ -154,16 +154,28 @@ Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
    repeating. Next leads: (a) boot-variance sample; (b) the stock's periodic `g0 id29` EDCA (72-B
    direct message) / `0x00D8` MIB keepalive; (c) the SMAC descriptor-refresh lifecycle.
    **EV-365/366**, lane §14.
+13. **Round 197 (ATTENDED): the D2H ring-full stall + the exception mask.** The variance sample #1
+   (per-scan totals: later scans see 9-10 neighbours while bench-ap=0) confirms the ~35-40 s stop is
+   real; the EDCA-opt keepalive (9 committed g0 id29 frames) does not extend it. D2H: a stalled boot
+   shows `nodes=64 frames=64`, producer stopped, `cons(+0x1c)=0`; the implemented continuous
+   consumer advance (`rd_advance_consumer()`, `rd_ab_write=1`) ran 16,499 +0x1C writes, **all
+   readbacks 0** -> the +0x1C consumer is engine-authored; the vendor's ETE DMA engine (normal
+   writer) is idle in our boot and must be started for the D2H stream to resume. New lead: the boot
+   is **not golden** - mask `CA 0x00040008 = 0x04000010` (firmware exception recorded) while the
+   handshake page is golden. Next: ETE engine programming (lanes `wifi-d2h-direct`/transport), the
+   mask-bit decode vs a stock boot, then the per-message response wait (G18) and the beacon sustain.
+   **EV-367/368**, lane §15.
 
 ## 4. Next steps (ranked, fresh context)
 
-0. **Sustain the beacon (the emission is CONFIRMED - EV-363; it stops deterministically ~35-40 s,
-   engine-side - EV-366).** The apcfg_repost keepalive and the minimal-instrumentation fire are
-   negative. Next: (a) a boot-variance sample (3-5 control boots; if any sustains, the residual is
-   boot-state variance); (b) implement/replay the stock's periodic `g0 id29` EDCA direct message
-   (72 B, bursts with ~7-10 s gaps) and the `0x00D8` MIB as the keepalive and test whether the MAC
-   TX path survives; (c) the SMAC descriptor-refresh lifecycle ([slot+0x14]/[slot+0x8c4]); then the
-   client association (the connect attempt fails on the host client TX - the known separate issue).
+0. **Sustain the beacon (CONFIRMED - EV-363; stops ~35-40 s engine-side - EV-366; the D2H stream
+   stalls at the depth-32 ring because the ETE engine is idle - EV-367).** Next: (a) read the
+   `wifi-d2h-direct`/transport lanes for the **ETE engine programming** (channel config/doorbell/
+   start) and implement the engine-driven D2H drain; (b) decode the exception-mask
+   `CA 0x00040008 = 0x04000010` bits and compare with a stock boot (EV-368); (c) once the D2H stream
+   resumes, implement the per-message response wait (G18) and re-test the AP-config worker / beacon
+   sustain; then the client association (the connect attempt fails on the host client TX - the
+   known separate issue).
 1. **(a) the two-route firmware-state differential** — compare the firmware wheel/beacon state left
    by the **two-cycle** AP start (the emitting route) vs the **stock-parity** AP start (the
    stock-exact route; built, fired once per EV-291 without an on-air proof), on the fields rounds
