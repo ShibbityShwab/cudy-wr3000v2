@@ -1161,8 +1161,8 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 **OVERNIGHT (rounds 26-29, host-only): the mgmt-TX last mile decoded + a host-side fix staged.**
 The g0-id6 handler (firmware CA 0x601FC) resolves the AP VAP by hdr[3] through
-`*(u32*)(obj+(id+0x18c)*4) + (u16)obj[0x6dc]`; a live read-only probe shows the band object's
-id-0 array entry = 0 (the handler's drop path, matching the client's AUTH_TIMED_OUT). The
+`*(u32*)(obj+(id+0x18c)*4) + (u16)obj[0x6dc]`; a live read-only probe shows the LOOKUP OBJECT (the runtime global DAT_000943c8 = 0x00170E28,
+NOT the band object) has its id-0 VAP array entry = 0 (the handler's drop path, matching the client's AUTH_TIMED_OUT). The
 `vap_array_fix` attribute (the accepted firmware-RAM write class, the m4b_gate/double-setmac
 helper) is implemented and built into the corrected association module
 (`/tmp/assoc-build/hi5622_wifi.ko`, 1,443,920 B): mode 1 = the offset form, mode 2 = the direct
