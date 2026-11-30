@@ -1,4 +1,4 @@
-**Updated:** 2026-12-02 00:15 +07 (host clock; THE STOCK ON-AIR ORACLE: the stock's AP Cudy-1C73 is ON AIR at 2437 MHz/-30 dBm while OUR cudy-ap-test is INVISIBLE across three scans on the same host radio - the campaign's "TX works" premise is conclusively falsified; the difference is the stock's boot-carried MAC/firmware activation (or VAP context) our custom ladder does not reproduce; the four-expert weigh-in is running; see lane §195-§196)
+**Updated:** 2026-12-02 10:45 (host clock; THE FOUR-EXPERT FIX SET IMPLEMENTED AND HARDWARE-VERIFIED + THE EMISSION A/B CLOSED: the band-start arm (0x0242) posts with CA 0x40108214=0xF, the wheel lever applied (F2c=0), the complete emission-era config realized and measured SILENT on BOTH firmware images (PD4-family and PD13R) - the residual is precisely two candidates (the boot class via the F1-F6 classifier; the pre-release block non-pointer content); see lane §182-§234)
 
 **Updated:** 2026-11-29 19:00 +07 (host clock; round 209 - PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
