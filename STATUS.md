@@ -1,4 +1,4 @@
-**Updated:** 2026-12-01 08:45 +07 (host clock; THE CAMPAIGN IS AT ITS DOCUMENTED END STATE: every host-visible/host-writable lever is exercised and matches the stock; the remaining stage - the enable-TRX worker's arming - is firmware-internal with no host key, and the TRX register re-derives; the full record is lane §42-§142)
+**Updated:** 2026-12-01 18:55 +07 (host clock; THE CAMPAIGN CLOSES AT ITS DOCUMENTED EXTERNAL BOUNDARY: the COMPLETE vendor calibration sequence (data + params + RUN + CTL + SLAVE) delivered rc=0 and the machw runtime still unpopulated vs the stock; every host lever exercised, verified and matched - the complete stock-vs-ours table is the end record)
 
 **Updated:** 2026-11-29 19:00 +07 (host clock; round 209 - PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
