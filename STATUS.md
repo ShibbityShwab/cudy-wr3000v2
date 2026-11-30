@@ -1,4 +1,4 @@
-**Updated:** 2026-12-01 18:55 +07 (host clock; THE CAMPAIGN CLOSES AT ITS DOCUMENTED EXTERNAL BOUNDARY: the COMPLETE vendor calibration sequence (data + params + RUN + CTL + SLAVE) delivered rc=0 and the machw runtime still unpopulated vs the stock; every host lever exercised, verified and matched - the complete stock-vs-ours table is the end record)
+**Updated:** 2026-12-01 19:50 +07 (host clock; the expert review WITHDREW the external-boundary verdict: the stock measurement read the firmware image; the RX ring geometry was wrong (4-byte, now fixed); the open work is the host RX completion path + the unverified cali/TRX/bind levers) - see lane §182-§184
 
 **Updated:** 2026-11-29 19:00 +07 (host clock; round 209 - PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and

@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-12-01: the campaign is at its documented end state - the host side is complete and matches the stock; the residual is the firmware-internal TRX arming)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (2026-12-01: the expert review withdrew the boundary verdict; the 4-byte RX rings are fixed and armed; the RX completion path and the cali/TRX/bind levers are the open work - lane §182-§184)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
