@@ -1,10 +1,32 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-12-01: the host-side campaign is complete to the documented edge; the MAC enable state matches the stock; the residual is the MAC internal RX path)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-12-01: the campaign is at its documented end state - the host side is complete and matches the stock; the residual is the firmware-internal TRX arming)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
 invariants are [`BENCH-FACTS.md`](BENCH-FACTS.md), the procedure is [`RUNBOOK.md`](RUNBOOK.md),
 the rules that cost fires are [`LESSONS.md`](LESSONS.md), and the newest ledger evidence wins
 over any older claim. Refresh this file instead of appending to it.
+
+## The end state (2026-12-01, final)
+
+The campaign reached its documented hard block. Everything host-visible and host-writable that the
+decode knows is exercised and matches the working stock:
+* the per-unit RF calibration (both factory .kv files) delivered through g0/0x18, rc=0, all chunks;
+* the RF params (WLAN_CFGID_SET_CUS_RF_CALI=1) and the RUN trigger (WLAN_CFGID_SET_RF_CALI_RUN=5)
+  through g0/0x23, rc=0;
+* the double-bind band-VAP list repaired to the vendor single-entry form, readback-verified;
+* the 0x0065 posted in vendor order; the per-link descriptor staged; the band-init table finals in
+  place (0x548/54C=0x101, 0x500/51C/520=0xFF);
+* the MAC enable words identical to the stock (suspend 0x40101208=0, run 0x40101220=0xB).
+The only remaining difference is the band-0 TRX registers' 0x4C0000 field, whose writer (the
+enable-TRX worker CA 0xE8520) has NO host-influenceable trigger (the committed decode: "there is no
+known H2D key that calls" it) and whose register the device re-derives - the firmware-internal
+arming boundary, the same "outside the host-writable machine" conclusion the campaign's §22.3
+reached, confirmed here with its own comparison method.
+
+The full record: lane `wifi-emission-control` §42-§142, ledger 1,476, evidence under
+`build/linux-kbuild/waves/`, the recovery door READY, the repo green. The next external moves are
+the pair-A stock-boot + client observation (the §22.3 prescription) and ROM/JTAG-level access -
+both outside the host-only scope of this bench.
 
 ## The current state (2026-12-01, latest)
 
