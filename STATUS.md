@@ -1,4 +1,4 @@
-**Updated:** 2026-11-30 21:35 +07 (host clock; the per-unit RF calibration now REACHES the device (rc=0, all chunks); the receiver is still deaf => the INI calibration config (cali_mask 0x80 + txpwr/Vref) is the next step)
+**Updated:** 2026-12-01 00:05 +07 (host clock; the complete calibration sequence + the band-0 TRX RX-enable words (trx_enable=1) are armed in module 8f8ed7fa; the fire awaits a cold cycle)
 
 **Updated:** 2026-11-29 19:00 +07 (host clock; round 209 - PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
