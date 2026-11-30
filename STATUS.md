@@ -1198,3 +1198,14 @@ entry wins over any older claim.
 [`docs/archive/README.md`](docs/archive/README.md). Retired pages include
 `STATE-2026-10-30.md`, `STATUS-2026-11-12.md`, `START-HERE-2026-11-15.md`, and
 `PROGRESS-2026-10-15.md`.
+
+## Next action (2026-12-01, post-campaign)
+
+**The host side is complete and matches the stock; the documented block is the firmware-internal
+TRX arming.** The next concrete step is the **pair-A stock observation**: boot the stock (pair A),
+bring up its AP, and read the same words our diagnostic module reads -
+`0x40101208` (suspend), `0x40101220` (run), `0x40050000` (live interrupt status) and the TRX pair
+`0x4010820C`/`0x40108214` - through the stock's own devmem/alias windows. If the stock's TRX field
+is live while ours is not, the difference is a firmware-state path the host cannot reach (the §142
+conclusion); if the stock's TRX also reads 0x20C, the difference is timing/lifecycle and a further
+host experiment is justified. Then decide: ROM/JTAG prep or the remaining host levers.
