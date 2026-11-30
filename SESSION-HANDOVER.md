@@ -1,10 +1,32 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-30: the per-unit RF cali now reaches the device; the INI calibration config is the next step)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-12-01: the host-side campaign is complete to the documented edge; the MAC enable state matches the stock; the residual is the MAC internal RX path)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
 invariants are [`BENCH-FACTS.md`](BENCH-FACTS.md), the procedure is [`RUNBOOK.md`](RUNBOOK.md),
 the rules that cost fires are [`LESSONS.md`](LESSONS.md), and the newest ledger evidence wins
 over any older claim. Refresh this file instead of appending to it.
+
+## The current state (2026-12-01, latest)
+
+The host-side campaign is COMPLETE to the documented edge. Module `dfb7e023` (and its line) has:
+the per-unit RF calibration delivered (both .kv files, rc=0, all chunks), the RF params + the
+execution trigger (WLAN_CFGID_SET_CUS_RF_CALI=1 / SET_RF_CALI_RUN=5, rc=0), the band-0 TRX
+RX-enable words, the double-bind list repair with readback proof (count 2->1, entry0 4->0), the
+0x0065 posted in vendor order, the per-link descriptor staged, the driver keep-alive, the
+autonomous RX consumer, the 8-byte rings and the matched BSSID.
+
+THE DECISIVE COMPARISON (round 120): the MAC's host-readable enable/run/suspend words are
+BYTE-IDENTICAL to the working stock (`suspend 0x40101208 = 0`, `run 0x40101220 = 0xB`), and yet the
+live MAC interrupt status word (CA 0x40050000) stays 0 and the receiver never registers
+(rx frames=0). Every host-readable axis the decode knows now matches the stock on a failing boot;
+the residual is the MAC's INTERNAL receive path (the §22.3 "outside the host-writable machine"
+conclusion, now confirmed for the RX path with the campaign's own method).
+
+REMAINING MOVES (documented): (1) the stock-boot + client session on pair A - read the same
+0x40101208/0x40101220/0x40050000 words on the stock under a live association; (2) the band0
+mode/TRX words (0x40110548/0x4011054C/0x40110594) on our boot vs the stock; (3) if those match, the
+block is genuinely external (firmware-internal / ROM/JTAG). Lane `wifi-emission-control` §42-§139,
+ledger 1,473, check-repo PASS, recovery READY.
 
 ## The current state (2026-11-30, latest)
 

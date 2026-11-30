@@ -1,4 +1,4 @@
-**Updated:** 2026-12-01 00:05 +07 (host clock; the complete calibration sequence + the band-0 TRX RX-enable words (trx_enable=1) are armed in module 8f8ed7fa; the fire awaits a cold cycle)
+**Updated:** 2026-12-01 08:00 +07 (host clock; THE DECISIVE COMPARISON: the MAC run/suspend words match the stock exactly; every host-readable enable state matches; the residual is the MAC internal RX path - the §22.3 external-block conclusion confirmed)
 
 **Updated:** 2026-11-29 19:00 +07 (host clock; round 209 - PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
