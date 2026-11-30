@@ -1,4 +1,4 @@
-**Updated:** 2026-12-01 19:50 +07 (host clock; the expert review WITHDREW the external-boundary verdict: the stock measurement read the firmware image; the RX ring geometry was wrong (4-byte, now fixed); the open work is the host RX completion path + the unverified cali/TRX/bind levers) - see lane §182-§184
+**Updated:** 2026-12-02 00:15 +07 (host clock; THE STOCK ON-AIR ORACLE: the stock's AP Cudy-1C73 is ON AIR at 2437 MHz/-30 dBm while OUR cudy-ap-test is INVISIBLE across three scans on the same host radio - the campaign's "TX works" premise is conclusively falsified; the difference is the stock's boot-carried MAC/firmware activation (or VAP context) our custom ladder does not reproduce; the four-expert weigh-in is running; see lane §195-§196)
 
 **Updated:** 2026-11-29 19:00 +07 (host clock; round 209 - PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
