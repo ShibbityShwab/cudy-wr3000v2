@@ -1,4 +1,4 @@
-# STATUS - Cudy WR3000 v2.0
+**Updated:** 2026-11-30 08:30 +07 (host clock; OVERNIGHT ROUNDS 26-39 COMPLETE - the mgmt-TX last mile decoded + the vap_array_fix staged; the morning package in MORNING-CHECKLIST.md)
 
 **Updated:** 2026-11-29 19:00 +07 (host clock; round 209 - PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
@@ -1158,6 +1158,21 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
   internet is the USB-C tether). The 2026-11-23 W27b recovery record in section 1 is history.
 
 ## 4. Next action
+
+**OVERNIGHT (2026-11-29 22:40 - 2026-11-30 08:30, host-only): the mgmt-TX last mile decoded and a host-side fix staged.**
+The g0-id6 mgmt-TX handler (firmware CA 0x601FC, force-decompiled) validates the message, looks
+up the AP VAP by `hdr[3]` through the runtime global `DAT_000943c8` (= `0x00170E28`), and DROPS
+the frame when the lookup is NULL (log 0x972) - the live probe shows the global's id-0 VAP array
+is zero, matching the client's AUTH_TIMED_OUT. The completion is the `0x01F3` config-syn event
+(the DMAC TX status). The corrected **`vap_array_fix`** driver attribute (the accepted firmware-RAM
+write class) reads the global and writes the id-0 entry (the VAP pointer 0x01010F18); the
+association module was rebuilt with it + the `0x01F3` D2H observation (persisted at
+`build/assoc-build-artifacts/hi5622_wifi.mgmttx-vapfix.ko`, sha `9fe5cba6...`). The sustained
+emission's driver chain is identified (the firmware's TX-event-driven MAC-start/arm state machine;
+its two callers: the frame TX submissions + the mgmt-TX completion). **MORNING: run
+`MORNING-CHECKLIST.md` Fire 1 (the staged `nohup bash build/assoc-final-fire.sh` + a cold cycle);
+the `vap_array_fix` readback and the `0x01F3` line are the decision evidence.** Lane §45-§57,
+ledger 1,390.
 
 **OVERNIGHT (rounds 26-29, host-only): the mgmt-TX last mile decoded + a host-side fix staged.**
 The g0-id6 handler (firmware CA 0x601FC) resolves the AP VAP by hdr[3] through
