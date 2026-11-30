@@ -1,4 +1,4 @@
-**Updated:** 2026-11-30 19:15 +07 (host clock; the campaign has the per-unit RF calibration + the driver keep-alive + the RX drain/escalation in one armed module b501a877; the fire awaits a cold cycle)
+**Updated:** 2026-11-30 21:35 +07 (host clock; the per-unit RF calibration now REACHES the device (rc=0, all chunks); the receiver is still deaf => the INI calibration config (cali_mask 0x80 + txpwr/Vref) is the next step)
 
 **Updated:** 2026-11-29 19:00 +07 (host clock; round 209 - PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and

@@ -1,10 +1,25 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-30: the cali + keep-alive + RX fixes combined in module b501a877; the decisive fire armed)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-30: the per-unit RF cali now reaches the device; the INI calibration config is the next step)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
 invariants are [`BENCH-FACTS.md`](BENCH-FACTS.md), the procedure is [`RUNBOOK.md`](RUNBOOK.md),
 the rules that cost fires are [`LESSONS.md`](LESSONS.md), and the newest ledger evidence wins
 over any older claim. Refresh this file instead of appending to it.
+
+## The current state (2026-11-30, latest)
+
+The per-unit RF calibration is DELIVERED: both factory files (2336 B + 8912 B) are accepted by
+the firmware via HCC g0/0x18 (CALI_HMAC2DMAC) - `cali: ... done rc=0 sent=...` (module `671d3441`,
+which also carries the driver keep-alive, the autonomous RX consumer, the 8-byte rings, the BSSID
+match and the mgmt escalation). The receiver is STILL DEAF (rx frames=0): the calibration DATA
+alone does not wake the RX.
+**NEXT: the INI calibration configuration** - the vendor INI (`cfg_hi5622v100_hisi.ini`) carries
+`cali_mask_2g/5g = 0x00080` + the per-band target-power/Vref/PA-DC-ref tables; the plat's
+`hwifi_get_ini_customize_param` -> the driver's `g_cust_cap` applies them (the cali enable bits +
+the RF parameters) - decode how the vendor emits that config to the device (the custom-cali path's
+config messages) and implement it; then re-read the RX completion wptr during a client auth.
+Fallback arms staged: `BVS=0` (the double-0x0065 beacon fix).
+Lane `wifi-emission-control` §42-§110, ledger 1,444, check-repo PASS, recovery READY.
 
 ## The current state (2026-11-30, latest)
 
