@@ -1,10 +1,23 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-30, after the day's fires 1-4: the attr-array bug fixed, the start_ap auto-fix proven, the CONVERGENCE documented, the RESP_MS A/B staged; the box on the stock with the MQTT return READY)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-30: the cali + keep-alive + RX fixes combined in module b501a877; the decisive fire armed)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
 invariants are [`BENCH-FACTS.md`](BENCH-FACTS.md), the procedure is [`RUNBOOK.md`](RUNBOOK.md),
 the rules that cost fires are [`LESSONS.md`](LESSONS.md), and the newest ledger evidence wins
 over any older claim. Refresh this file instead of appending to it.
+
+## The current state (2026-11-30, latest)
+
+The campaign now has all three reviewed fixes in one module (`b501a877`, 69 params, persisted):
+1. the per-unit RF calibration sent as g0 id 0x18 (the vendor CALI_HMAC2DMAC path; hi5622_cali.c,
+   the `cali_send` attr; the .kv files extracted from the live stock);
+2. the driver TX keep-alive (hi5622_keepalive.c, 15 s, from the start_ap commit);
+3. the RX path (8-byte ring entries + the background drain + the mgmt escalation) with the host
+   MAC matching the on-air BSSID (base_mac).
+The fire (build/assoc-final-fire.sh) is armed; the readout: RX completion wptr moving + rx
+frames>0 + the client's auth/assoc. Fallback arms staged: `BVS=0` (the double-0x0065 beacon fix);
+the NAPI-analog consumer.
+Lane `wifi-emission-control` §42-§101, ledger 1,435, check-repo PASS, recovery READY.
 
 ## The current state (2026-11-30)
 

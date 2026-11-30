@@ -1,4 +1,4 @@
-**Updated:** 2026-11-30 11:00 +07 (host clock; the day's fires through fire 4 - the attr-array bug fixed, the start_ap auto-fix proven in-time, the CONVERGENCE; the box on the stock 2.4.15 with the MQTT return channel READY)
+**Updated:** 2026-11-30 19:15 +07 (host clock; the campaign has the per-unit RF calibration + the driver keep-alive + the RX drain/escalation in one armed module b501a877; the fire awaits a cold cycle)
 
 **Updated:** 2026-11-29 19:00 +07 (host clock; round 209 - PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
@@ -1159,28 +1159,20 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**CURRENT (2026-11-30, after fires 1-4): the host-visible campaign is decoded and the box is on the stock pair with a live root channel; the next physical step is the return.**
-* **Fire 1-2**: the first morning fire exposed an **attr-array bug of mine** (the new sysfs attrs were
-  appended after the group's `NULL` terminator and never registered) - fixed, and the corrected fires
-  then PROVED the probes: `vap_array_fix` lands (`entry 0x0 -> 0x01010f18`), the **SMAC H2D handler
-  table is fully populated** (ids 7/8 = `beacon_tx_resume`/`suspend`), the **beacon-TX gate reads
-  CLEAR (0x0000) both bands**, and the per-link shows the beacon descriptor staged.
-* **Fire 3-4**: a pre-start fix is useless (the VAP pointer is 0 until `start_ap` creates it) and a
-  post-start fix is too late (the client's auth lands ~0.1 s after the start) - so the fix moved
-  **inside the start_ap** (`vap_fix_auto`, proven in-time at t=56.145 vs the client's t=56.326).
-  **Still no `0x01F3`** => with every host-writable condition satisfied the frame does not leave:
-  the residual is the **hard MAC's TXQ/descriptor fetch** (EV-382). **THE CONVERGENCE (EV-393)**:
-  both gaps submit into the same firmware TX scheduler (CA 0xBFE54).
-* **The new hypothesis (staged)**: the vendor's `wal_cfg80211_start_ap` is a synchronous sequence
-  with `wal_check_and_release_msg_resp` response waits; ours posts fire-and-forget. The A/B is one
-  boot with `RESP_MS=0` vs `RESP_MS=50` on module `67ef2374` (`start_ap_resp_ms`).
-* **Bench state**: the box is on **pair A = the stock 2.4.15** (the wizard state); the vendor **MQTT
-  broker on 1883 is OPEN** and `tools/box-provision.sh --dry-run` returned `code:0` - the root
-  channel is live. **Pair B already holds our image.** The return is one attended command:
-  `tools/box-provision.sh --bdinfo dumps/router-20261108/full/mtd6-bdinfo.bin --host 192.168.10.1
-  --stage base --telnetd`, then in the root shell
-  `ln -sf /bin/fw_printenv /tmp/fw_setenv; /tmp/fw_setenv bootflag b; echo 0x11 > /sys/devices/platform/sysenv/boot_reg; sync; reboot -f`.
-  The recovery card is READY (2.5.24 armed + TFTP).
+**CURRENT (2026-11-30, the latest state): the three fixes are combined and the fire is armed.**
+* **The per-unit RF calibration**: the factory files (wifi_cali_data.kv 8912 B + _2g 2336 B) were
+  extracted from the live stock (the MQTT root + TFTP) and the driver now sends them as HCC group 0
+  id 0x18 (the vendor DMAC CALI_HMAC2DMAC path; the alloc-nibble fix landed round 80; the cali
+  builder is hi5622_cali.c + the `cali_send` attr, run before the AP start).
+* **The driver TX keep-alive** (hi5622_keepalive.c): a delayed work posts a benign mgmt frame every
+  15 s while the AP is up - the proven beacon sustainment, now permanent (scheduled at start_ap).
+* **The RX path**: the 8-byte ring entries (the vendor HAL_RX_ENTRY_SIZE) + the background drain +
+  the mgmt escalation (cfg80211_rx_mgmt) + the matching host/on-air MAC (base_mac).
+* The module `b501a877` (69 params) is persisted; the fire (`build/assoc-final-fire.sh`) deploys the
+  .kv files + the module and runs the rung; the READOUT is the RX completion wptr (CA 0x40050010)
+  advancing + rx frames>0 + the client's auth/assoc.
+* Still unproven: whether the receiver wakes with the cali (the next fire decides). The fallback
+  arms are staged: `BVS=0` (the double-0x0065 beacon fix) and the NAPI-analog consumer.
 
 ## 5. Reading the console (read-only)
 
