@@ -1,10 +1,24 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-30 overnight, after rounds 26-35: the mgmt-TX last mile decoded + the vap_array_fix staged; the morning package in MORNING-CHECKLIST.md)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (refreshed 2026-11-30, after the day's fires 1-4: the attr-array bug fixed, the start_ap auto-fix proven, the CONVERGENCE documented, the RESP_MS A/B staged; the box on the stock with the MQTT return READY)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
 invariants are [`BENCH-FACTS.md`](BENCH-FACTS.md), the procedure is [`RUNBOOK.md`](RUNBOOK.md),
 the rules that cost fires are [`LESSONS.md`](LESSONS.md), and the newest ledger evidence wins
 over any older claim. Refresh this file instead of appending to it.
+
+## The current state (2026-11-30)
+
+The host-visible decode is complete and the bench is one attended command from the next evidence:
+* fired 1-4 evidence: the probes work; the SMAC command table + per-link + gates are healthy;
+  the `start_ap` auto-fix lands before any client can auth; **no `0x01F3`** => the residual is the
+  hard MAC TXQ/descriptor fetch (EV-382), and both gaps converge on the same TX scheduler (EV-393).
+* staged A/B: module `67ef2374` with `start_ap_resp_ms` (`RESP_MS=50`) - the vendor's synchronous
+  response-release hypothesis.
+* bench: box on **pair A = stock 2.4.15**, MQTT 1883 OPEN, `box-provision --dry-run` = `code:0`,
+  **pair B = our image**. The return (attended) = `tools/box-provision.sh --stage base --telnetd`
+  then `fw_setenv bootflag b` + `echo 0x11 > /sys/devices/platform/sysenv/boot_reg; sync; reboot -f`
+  in one command. Recovery card READY.
+* lane `wifi-emission-control` §42-§74, EV-382..395, ledger ~1,408.
 
 > **Reading the ledger (the tail rule).** `mem-entries.md` is append-only and its dates are
 > clock-skewed; read the **last-appended** block for state. Never reorder or edit the ledger.
