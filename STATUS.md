@@ -1204,7 +1204,8 @@ below as history; it is superseded because those fires ran a rung whose `start_a
 (§0). The next concrete step is:
 
 ```sh
-# human at the bench; recovery card READY first (tools/recovery-card.sh)
+# human at the bench; the wrapper now arms + verifies the recovery door itself
+# (tools/recovery-card.sh --arm, fail-closed: refuses to fire if not READY)
 bash build/assoc-final-fire-lineA.sh      # then cold power-cycle the box while it waits
 ```
 
