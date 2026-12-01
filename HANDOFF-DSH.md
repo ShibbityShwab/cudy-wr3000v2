@@ -10,7 +10,7 @@ the full emission-proven 89-param line, asserts `AP_START=OK/FAILED`, and record
 read-only devmem; `build/assoc-final-fire-lineA.sh` prints a `RUN VERDICT`). The corrected A/B is
 **armed and awaits one human-attended cold boot**. Evidence:
 `build/linux-kbuild/waves/round210-lineA-aprefused/`; tracked record: lane
-`wifi-emission-control` REPORT.md §235, `STATUS.md` §0, ledger 1,569.
+`wifi-emission-control` REPORT.md §235, `STATUS.md` §0, ledger 1,570.
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
 campaign"** and read this file, then `STATUS.md` §0/§4 → `SESSION-HANDOVER.md` top → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.

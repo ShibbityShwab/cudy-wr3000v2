@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (2026-12-01 14:00: THE ROUND-211 CORRECTION - the emission-era A/B never started an AP; "silent on both firmware images" is a false negative and is WITHDRAWN; the fixed rung runs the full emission-proven 89-param line, asserts AP_START=OK/FAILED and records the boot class; the corrected A/B is ARMED and awaits one human-attended cold boot - lane §235, ledger 1,569)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (2026-12-01 14:00: THE ROUND-211 CORRECTION - the emission-era A/B never started an AP; "silent on both firmware images" is a false negative and is WITHDRAWN; the fixed rung runs the full emission-proven 89-param line, asserts AP_START=OK/FAILED and records the boot class; the corrected A/B is ARMED and awaits one human-attended cold boot - lane §235, ledger 1,570)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 0/4 is the current state), the physical
