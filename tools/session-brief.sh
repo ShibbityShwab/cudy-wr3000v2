@@ -151,6 +151,14 @@ if [ -n "$SNAP" ] && [ -f "$SNAP/MANIFEST.sha256" ]; then CAL_LINE="$SNAP (MANIF
 DEV_LINE='skipped (--offline)'
 if [ "$OFFLINE" -eq 0 ]; then
 	PROBE=$(timeout 20 "$ROOT/tools/rsh.sh" 'echo "UP=$(cut -d. -f1 /proc/uptime)"; echo "KERNEL=$(uname -r)"; echo "BOOTFLAG=$(fw_printenv bootflag 2>/dev/null | cut -d= -f2)"; echo "BOOTREG=0x$(cat /sys/devices/platform/sysenv/boot_reg 2>/dev/null)"; echo "WIPHY=$(ls /sys/class/ieee80211 2>/dev/null | wc -l)"; echo "HI=$(lsmod | grep -c "^hi_")"; echo "OMO=$(ls /lib/modules/5.10.201/*.omo-off 2>/dev/null | wc -l)"; echo "OVERLAYKO=$(ls /overlay/upper/lib/hisilicon/ko/*.ko 2>/dev/null | wc -l)"; echo "CAL2=$(dmesg | grep -c "hwifi_rf_cali_file_load_2g succ")"; echo "CAL5=$(dmesg | grep -c "hwifi_rf_cali_file_load_5g succ")"' 2>/dev/null)
+	# The stock LAN (192.168.10.1) is only one of the two bench states: when the box runs OUR
+	# image it answers at 192.168.1.1 (pair B). Probe that before claiming "unreachable" - a
+	# living pair-B box must not read as an absent one (the 2026-12-01 correction session's box
+	# was up 15 h while the brief said UNREACHABLE).
+	PROBE_OUR=''
+	if [ -z "$PROBE" ]; then
+		PROBE_OUR=$(ROUTER_HOST=root@192.168.1.1 timeout 20 "$ROOT/tools/rsh.sh" 'echo "UP=$(cut -d. -f1 /proc/uptime)"; echo "KERNEL=$(uname -r)"; echo "WIPHY=$(ls /sys/class/ieee80211 2>/dev/null | wc -l)"; echo "MOD=$(grep -c hi5622_wifi /proc/modules)"' 2>/dev/null)
+	fi
 	if [ -n "$PROBE" ]; then
 		declare -A P=()
 		while IFS='=' read -r k v; do [ -n "$k" ] && P["$k"]=$v; done <<< "$PROBE"
@@ -159,9 +167,15 @@ if [ "$OFFLINE" -eq 0 ]; then
 		[ "${P[WIPHY]:-0}" -ge 2 ] 2>/dev/null || warn "device reports fewer than 2 wiphys"
 		[ "${P[OMO]:-1}" = "0" ] 2>/dev/null || warn "device has .omo-off leftovers; restore before experiments"
 		[ "${P[HI]:-0}" -ge 30 ] 2>/dev/null || warn "device reports fewer than 30 hi_ modules (vendor stack not loaded?)"
+	elif [ -n "$PROBE_OUR" ]; then
+		declare -A Q=()
+		while IFS='=' read -r k v; do [ -n "$k" ] && Q["$k"]=$v; done <<< "$PROBE_OUR"
+		UPO=${Q[UP]:-0}; HRSO=$((UPO / 3600)); MINO=$(( (UPO % 3600) / 60 ))
+		DEV_LINE="OUR IMAGE 192.168.1.1 UP ${HRSO}h${MINO}m kernel ${Q[KERNEL]:-?} | wiphy=${Q[WIPHY]:-?} hi5622_wifi_mod=${Q[MOD]:-?} | stock 192.168.10.1: no SSH"
+		[ "${Q[WIPHY]:-0}" -ge 1 ] 2>/dev/null || warn "our image reports no wiphy (the driver did not register)"
 	else
-		DEV_LINE='UNREACHABLE (192.168.10.1: no SSH)'
-		warn "router unreachable over SSH; recovery requires hands on the box (tools/recovery-card.sh)"
+		DEV_LINE='UNREACHABLE (192.168.10.1 stock and 192.168.1.1 our image: no SSH)'
+		warn "router unreachable over SSH at both addresses; recovery requires hands on the box (tools/recovery-card.sh)"
 	fi
 fi
 
