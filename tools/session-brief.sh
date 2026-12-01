@@ -58,7 +58,9 @@ detect_bench_iface() {
 		d=$(basename "$(readlink -f "$n/device/driver" 2>/dev/null)" 2>/dev/null)
 		case "$d" in r8152|ax88179_178a|cdc_ncm) basename "$n"; return;; esac
 	done
-	echo enp195s0f3u1
+	# Never invent a stale name: the adapter is identified by MAC and its kernel name changes
+	# across boots (the old enp195s0f3u1 fallback was misleading on a bench without the adapter).
+	echo "NO-BENCH-ADAPTER"
 }
 IFACE=${BENCH_IFACE:-$(detect_bench_iface)}
 HOST_LINE=''

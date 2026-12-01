@@ -46,7 +46,10 @@ echo
 
 echo "1. host bench link"
 if "$ROOT/tools/bench-link.sh" >/tmp/recovery-bench-link.out 2>&1; then
-	echo "   PASS: enp195s0f3u1 is unmanaged, has 192.168.1.88/24 + 192.168.10.44/24, carrier up"
+	# report the interface the detector actually found; the bench adapter is identified by
+	# MAC 00:e0:4c:68:02:14 and its kernel name changes across boots - never hardcode a name.
+	IFACE=$(sed -n 's/^bench link: //p' /tmp/recovery-bench-link.out | head -1)
+	echo "   PASS: ${IFACE:-bench link} is unmanaged, has 192.168.1.88/24 + 192.168.10.44/24, carrier up"
 else
 	echo "   FAIL: bench link is not ready; fix with tools/bench-link.sh --apply"
 	sed 's/^/   /' /tmp/recovery-bench-link.out

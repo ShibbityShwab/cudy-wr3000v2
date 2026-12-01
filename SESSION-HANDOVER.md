@@ -1,12 +1,50 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (2026-12-02: THE FOUR-EXPERT FIX SET COMPLETE - the band-start arm hardware-verified (0x40108214=0xF), the wheel applied (F2c=0), the complete emission-era config silent on both firmware images; the emission A/B closed with the residual precisely two candidates (the boot class, the pre-release block content); the record corrected throughout - lane §182-§234, ledger 1,568)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (2026-12-01 14:00: THE ROUND-211 CORRECTION - the emission-era A/B never started an AP; "silent on both firmware images" is a false negative and is WITHDRAWN; the fixed rung runs the full emission-proven 89-param line, asserts AP_START=OK/FAILED and records the boot class; the corrected A/B is ARMED and awaits one human-attended cold boot - lane §235, ledger 1,569)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
-live page: [`STATUS.md`](STATUS.md) wins (section 4 is the current state), the physical
+live page: [`STATUS.md`](STATUS.md) wins (section 0/4 is the current state), the physical
 invariants are [`BENCH-FACTS.md`](BENCH-FACTS.md), the procedure is [`RUNBOOK.md`](RUNBOOK.md),
 the rules that cost fires are [`LESSONS.md`](LESSONS.md), and the newest ledger evidence wins
 over any older claim. Refresh this file instead of appending to it.
 
-## The end state (2026-12-01, final)
+## THE CURRENT STATE (2026-12-01 14:00): the A/B was a false negative; the fix is armed
+
+**What happened.** Rounds 183-210's LINE A rung (`build/lineA-box.sh`, deployed by
+`build/assoc-final-fire-lineA.sh` with the stockparity module) set `vap_two_cycle=1` but omitted
+`vap_start_g0=1`. The module's two-cycle validator (`hi5622_bind_cycle_check`) refuses `start_ap`
+with `-EINVAL` in that combination, so **hostapd failed and no AP existed on any of those boots**.
+A stack with no AP cannot emit: the A/B's "the COMPLETE emission-era configuration is silent on
+BOTH firmware images" (§226/§229/§234) is a **false negative**; the §230 residual candidates (boot
+class; pre-release block content) were never tested. Evidence:
+`build/linux-kbuild/waves/round210-lineA-aprefused/` (round-210 box log with hostapd=1 and no
+AP-ENABLED; the loaded instance's `vap_two_cycle=1 beacon_static=1 vap_start_g0=0`; the boot-time
+`start_ap REFUSED` at t=35 s; the live re-reproduction; the host validator proof
+`(1,1,0)->-EINVAL`, `(1,1,1)->0`; the devmem classifier showing the per-link ABSENT). Tracked
+record: lane `wifi-emission-control` REPORT.md §235, STATUS.md §0.
+
+**The fix (applied, tracked in the lane's `tools/`):**
+* `build/lineA-box.sh` = the **full emission-proven 89-param insmod line** (the `apmlme-box.sh`
+  line: `vap_start_g0=1`, `band_start=1`, ...; all names exist on the stockparity module), the
+  D2/F2c lever order, the minimal DP phase, an **AP-start assertion**
+  (`AP_START=OK` / `AP_START=FAILED - RUN INVALID`) and the variance lane's **read-only devmem
+  boot classifier** (the §234 devmem fix; `CA -> PA = +0x3B8000`) run after the AP start;
+* `build/assoc-final-fire-lineA.sh` deploys module + PD13R firmware + fixtures + probe/reader, runs
+  the raw host scan loop as the primary instrument (host supplicant opt-in), and prints a
+  `RUN VERDICT` (AP_START, boot class, scans, max sightings, VALID/INVALID).
+
+**NEXT (needs a human at the bench; recovery card READY):**
+
+    bash build/assoc-final-fire-lineA.sh      # then cold power-cycle the box while it waits
+
+Read the verdict: `AP_START=FAILED` = a new defect, run INVALID, never record it as silent;
+`AP_START=OK` + class C + zero sightings = the campaign's first VALID complete-config negative;
+`AP_START=OK` + any sighting = the A/B positive (move to sustained-emission work). Record the
+AP_START / CLASS / sightings triple in the ledger + lane §236. The box was left on the round-210
+boot (AP-less, module loaded, heartbeat only) after the 2026-12-01 read-only diagnosis.
+
+## The end state (2026-12-01, final) - SUPERSEDED by the round-211 correction above
+
+> The "documented hard block" described in this and the following dated sections was measured on
+> AP-less boots (see the correction above). The blocks are kept as history, not as current state.
 
 The campaign reached its documented hard block. Everything host-visible and host-writable that the
 decode knows is exercised and matches the working stock:

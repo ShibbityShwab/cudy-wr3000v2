@@ -1,10 +1,47 @@
-**Updated:** 2026-12-02 10:45 (host clock; THE FOUR-EXPERT FIX SET IMPLEMENTED AND HARDWARE-VERIFIED + THE EMISSION A/B CLOSED: the band-start arm (0x0242) posts with CA 0x40108214=0xF, the wheel lever applied (F2c=0), the complete emission-era config realized and measured SILENT on BOTH firmware images (PD4-family and PD13R) - the residual is precisely two candidates (the boot class via the F1-F6 classifier; the pre-release block non-pointer content); see lane §182-§234)
+**Updated:** 2026-12-01 14:00 +07 (host clock; **THE ROUND-211 CORRECTION: the emission-era A/B never started an AP.** The LINE A rung loaded the stockparity module with `vap_two_cycle=1` but omitted `vap_start_g0=1`, so the module's two-cycle validator refused every `start_ap` (-EINVAL), hostapd failed and NO AP existed - the "complete emission-era config silent on BOTH firmware images" conclusion of lane §226/§229/§234 is a FALSE NEGATIVE and is withdrawn. Fixed: the rung now runs the full emission-proven 89-param line, prints `AP_START=OK/FAILED`, and records the boot class with the read-only devmem classifier; the wrapper prints a RUN VALID/INVALID verdict. The A/B has NOT yet been tested with an AP up. Evidence: `build/linux-kbuild/waves/round210-lineA-aprefused/`, lane §235, ledger 1,569. See §0 below.)
+
+**Updated (SUPERSEDED, history):** 2026-12-02 10:45 (host clock; the emission A/B reported "closed" - withdrawn by the line above; the §226/§229/§234 conclusion is corrected in lane §235)
 
 **Updated:** 2026-11-29 19:00 +07 (host clock; round 209 - PHYSICAL BENCH SESSION: the first real-client-side confirmation of the emission)
 **Pins are not written here.** Derive them with `git rev-parse --short HEAD` and
 `git -C opensource rev-parse --short HEAD`.
 **This is the only live status page.** Regenerate it; do not append to it. The physical
 invariants live in `BENCH-FACTS.md`; the procedure is `RUNBOOK.md`.
+
+## 0. THE 2026-12-01 CORRECTION (read first): the A/B never started an AP
+
+**What was wrong.** Rounds 183-210 ran the LINE A rung (`build/lineA-box.sh`) with a reduced insmod
+parameter set that set `vap_two_cycle=1` but omitted `vap_start_g0=1`. The deployed stockparity
+module's own two-cycle validator (`hi5622_bind_cycle_check`) refuses `start_ap` with `-EINVAL` in
+exactly that combination, so hostapd failed (`Failed to set beacon parameters`, rc=1) and **no AP
+existed on those boots**. A stack with no AP cannot emit: the A/B's "the complete emission-era
+configuration is silent on both firmware images" is a **false negative** and the §230 residual
+candidates (boot class / pre-release block content) were never actually tested. The campaign's
+documented "hard block" was a transcription defect in the rung.
+
+**The evidence** (preserved; README + MANIFEST in the dir):
+`build/linux-kbuild/waves/round210-lineA-aprefused/` - the round-210 box log (hostapd=1, no
+`AP-ENABLED`), the loaded instance's params (`vap_two_cycle=1 beacon_static=1 vap_start_g0=0`), the
+boot-time driver refusal at t=35.02 s, the on-demand live reproduction, the host validator proof
+(`(1,1,0) -> -EINVAL`, `(1,1,1) -> 0`), and the read-only devmem classifier (per-link ABSENT). Tracked
+record: `opensource/docs/incoming/wifi-emission-control/REPORT.md` §235.
+
+**The fix (round 211, applied):**
+* `build/lineA-box.sh` now runs the **full emission-proven 89-param insmod line** (the
+  `build/apmlme-box.sh` line, `vap_start_g0=1` + `band_start=1` included; all names exist on the
+  stockparity module), prints the loaded param values, and asserts the AP start:
+  `AP_START=OK` or `AP_START=FAILED - RUN INVALID`;
+* the boot class is recorded by the variance lane's read-only devmem classifier
+  (`beaconvar-2g-probe.sh`), run after the AP start - the stockparity module has no `mac_word`
+  attr (the §234 gap), and the committed `CA -> PA` rule (+0x3B8000) is used;
+* `build/assoc-final-fire-lineA.sh` deploys the probe/reader, uses the raw host scan loop as the
+  primary instrument (host supplicant opt-in), and prints
+  `RUN VERDICT: AP_START / BOOT CLASS / SCANS / AP SIGHTINGS / RESULT: VALID|INVALID RUN`;
+* the fixed rung + wrapper are tracked in the lane's `tools/` dir (byte-identical copies).
+
+**Status: the corrected A/B is ARMED, not run.** It needs one human-attended fresh **cold** boot
+(`bash build/assoc-final-fire-lineA.sh` then cold power-cycle; recovery card READY). A run with
+`RUN INVALID` must never be recorded as an emission negative. See §4.
 
 ## 1. Bench (re-verified 2026-11-21 12:50 +07)
 
@@ -1159,20 +1196,43 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**CURRENT (2026-11-30, the latest state): the three fixes are combined and the fire is armed.**
-* **The per-unit RF calibration**: the factory files (wifi_cali_data.kv 8912 B + _2g 2336 B) were
-  extracted from the live stock (the MQTT root + TFTP) and the driver now sends them as HCC group 0
-  id 0x18 (the vendor DMAC CALI_HMAC2DMAC path; the alloc-nibble fix landed round 80; the cali
-  builder is hi5622_cali.c + the `cali_send` attr, run before the AP start).
-* **The driver TX keep-alive** (hi5622_keepalive.c): a delayed work posts a benign mgmt frame every
-  15 s while the AP is up - the proven beacon sustainment, now permanent (scheduled at start_ap).
-* **The RX path**: the 8-byte ring entries (the vendor HAL_RX_ENTRY_SIZE) + the background drain +
-  the mgmt escalation (cfg80211_rx_mgmt) + the matching host/on-air MAC (base_mac).
-* The module `b501a877` (69 params) is persisted; the fire (`build/assoc-final-fire.sh`) deploys the
-  .kv files + the module and runs the rung; the READOUT is the RX completion wptr (CA 0x40050010)
-  advancing + rx frames>0 + the client's auth/assoc.
-* Still unproven: whether the receiver wakes with the cali (the next fire decides). The fallback
-  arms are staged: `BVS=0` (the double-0x0065 beacon fix) and the NAPI-analog consumer.
+**CURRENT (2026-12-01 14:00 +07): the corrected emission A/B is armed - run one human-attended
+cold boot, then read the RUN VERDICT.**
+
+The previous "the three fixes are combined and the fire is armed" block (2026-11-30) is retained
+below as history; it is superseded because those fires ran a rung whose `start_ap` was refused
+(§0). The next concrete step is:
+
+```sh
+# human at the bench; recovery card READY first (tools/recovery-card.sh)
+bash build/assoc-final-fire-lineA.sh      # then cold power-cycle the box while it waits
+```
+
+The wrapper waits for a fresh boot (uptime < 300 s, module unloaded), deploys the stockparity
+module + the PD13R firmware + the full fixture set + the classifier probe, runs `build/lineA-box.sh`
+(the full emission-proven 89-param line + D2/F2c + the minimal DP phase), and prints:
+
+* `AP_START=OK` - the fixed rung's own assertion; `AP_START=FAILED` means a NEW defect and the
+  run is INVALID (never record it as "silent");
+* the boot class from the devmem classifier (`=> CLASS A|B|C`, F1-F6, the interval mirror);
+* the raw host scan loop's sightings over the ~35-45 s start window;
+* `RESULT: VALID RUN ...` / `RESULT: RUN INVALID ...`.
+
+Decision: `AP_START=OK` + class C + zero sightings = the first **valid** complete-config negative
+(then the §230 residuals become testable again); `AP_START=OK` + any sighting = the A/B positive
+(move to sustained-emission work); `AP_START=FAILED` = fix the rung, do not scan-record. Record the
+AP_START / CLASS / sightings triple here, in ledger 1,570+ and in lane §236.
+
+**History (2026-11-30, superseded by §0/§235): the three fixes and the fire.**
+* The per-unit RF calibration (wifi_cali_data.kv 8912 B + _2g 2336 B) was extracted from the live
+  stock and sent as HCC group 0 id 0x18 (hi5622_cali.c + the `cali_send` attr). NOTE: the
+  stockparity module used by the LINE A rung has no `cali_send` attr, so the A/B runs report
+  CALI=1; the emission-era line never needed it.
+* The driver TX keep-alive (hi5622_keepalive.c, 15 s) - also absent from the stockparity module
+  (the rung reports KEEPALIVE_LOOP=skipped).
+* The RX path (8-byte rings, background drain, mgmt escalation, base_mac match).
+* Module `b501a877` (69 params) + `build/assoc-final-fire.sh` were the association-line fire, not
+  the LINE A emission A/B; its "three fixes" do not apply to the lineA rung above.
 
 ## 5. Reading the console (read-only)
 
@@ -1199,7 +1259,12 @@ entry wins over any older claim.
 `STATE-2026-10-30.md`, `STATUS-2026-11-12.md`, `START-HERE-2026-11-15.md`, and
 `PROGRESS-2026-10-15.md`.
 
-## Next action (2026-12-01, post-campaign)
+## Next action (2026-12-01, post-campaign) — SUPERSEDED by §0/§4 (2026-12-01 14:00)
+
+> This block's premise ("the host side is complete and matches the stock; the documented block is
+> the firmware-internal TRX arming") was measured on boots on which the LINE A rung's `start_ap`
+> was refused - no AP existed, so the comparison was not a valid emission test. The corrected
+> state and the armed next fire are §0 and §4. Kept as history.
 
 **The host side is complete and matches the stock; the documented block is the firmware-internal
 TRX arming.** The next concrete step is the **pair-A stock observation**: boot the stock (pair A),

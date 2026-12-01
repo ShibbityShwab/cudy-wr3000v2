@@ -1,8 +1,18 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
 **Written:** 2026-11-29 19:00 host clock (rounds 189-209: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
+**UPDATED 2026-12-01 14:00 host clock — READ THIS FIRST:** the emission-era A/B (rounds 183-210)
+**never started an AP.** The LINE A rung omitted `vap_start_g0=1`, the stockparity module's
+two-cycle validator refused every `start_ap` (-EINVAL), hostapd failed, and no AP existed on those
+boots — so "the complete emission-era configuration is silent on both firmware images" is a
+**false negative** and is withdrawn. The fix is applied and tracked (`build/lineA-box.sh` now runs
+the full emission-proven 89-param line, asserts `AP_START=OK/FAILED`, and records the boot class by
+read-only devmem; `build/assoc-final-fire-lineA.sh` prints a `RUN VERDICT`). The corrected A/B is
+**armed and awaits one human-attended cold boot**. Evidence:
+`build/linux-kbuild/waves/round210-lineA-aprefused/`; tracked record: lane
+`wifi-emission-control` REPORT.md §235, `STATUS.md` §0, ledger 1,569.
 **Role of this file:** the pickup brief for a fresh DSH session in this workspace. Say **"resume the
-campaign"** and read this file, then `STATUS.md` §4 → `SESSION-HANDOVER.md` §1/§1c/§2 → the newest
+campaign"** and read this file, then `STATUS.md` §0/§4 → `SESSION-HANDOVER.md` top → the newest
 appended ledger entries. Everything below is established by committed ledger entries and tool results.
 The previous goal object (`goal-4e045beb-…`) does **not** carry into a fresh session; if you want a
 persisted goal, create one with the §1 objective as its text.
