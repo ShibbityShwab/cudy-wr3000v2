@@ -1,4 +1,4 @@
-**Updated:** 2026-12-01 20:20 +07 (host clock; **ROUND 216 - THE FIRE NOW TAKES A POST-WINDOW FIRMWARE SNAPSHOT + THE FALLBACK ARMS ARE PRE-STAGED** (host-only). The rung runs the read-only devmem classifier twice, stamped with the box uptime - at the AP start and after the emission window - so the stop's firmware fingerprint (band state, interval mirror, SMAC timers, arm words) is captured by the same fire; `sustain-arm/FALLBACK-ARMS.md` ranks the next arms (F0 staging; F1 keepalive density env-only; F2 frame shape; F3 SMAC beacon-update pair; F4 firmware lines; F5 boot-class batch; F6 ROM/JTAG out of scope). The combined fire from round 215 remains the next step: one human-attended cold boot. Lane §239-§240.)
+**Updated:** 2026-12-01 19:10 +07 (host clock; **ROUND 217 - THE SUSTAIN ARM EXTENDED THE EMISSION WINDOW ~5x: 11 s -> 54-57 s.** Attended cold fire of the combined arm (keepalive 5000 ms + the g0-id6 handler VAP-array fix `vap_fix_auto=1`, module `e1a9f99c…`, 91 params): `AP_START=OK`, `CLASS C`, **39 consecutive scans with fresh Probe Responses** (54 s span), 43-52 keepalive posts, the VAP-array fix landing (`entry 0x0 -> 0x01010f18 readback match`), and the post-window firmware snapshot still fully armed (only the start-settling fields changed). The window is still bounded, so the next continuity arm is F1 (denser keepalive) in `sustain-arm/FALLBACK-ARMS.md`; the client phase missed the window (timing defect - **fixed**: it now starts inside the window). Lane §241.)
 
 **Updated (SUPERSEDED, history):** 2026-12-02 10:45 (host clock; the emission A/B reported "closed" - withdrawn by the line above; the §226/§229/§234 conclusion is corrected in lane §235)
 
@@ -1199,8 +1199,21 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**CURRENT (2026-12-01 19:55): the combined sustain-arm fire is STAGED - run one attended cold boot
-and read the RUN VERDICT (emission continuity + client phase).**
+**CURRENT (2026-12-01 19:10): the sustain arm WORKS (window 11 s -> 54-57 s); the next fire is the
+client-inside-the-window association test, then the F1 keepalive-density continuity test.**
+
+Round 217 (attended cold fire) measured the first emission-continuity result: the combined arm
+(keepalive `keepalive_ms=5000` + the handler VAP-array fix `vap_fix_auto=1`, module `e1a9f99c…`)
+kept the AP on air for **39 consecutive scans (~54 s)** versus the round-212 ~11 s, with the AP
+answering scans throughout and the VAP-array fix landing (`entry 0x0 -> 0x01010f18`). The window
+is still bounded (~57 s); the keepalive posts continued past the stop and the post-window firmware
+snapshot still read fully armed. Lane §241.
+
+Next: (1) the **client association inside the window** - `bash build/assoc-final-fire-lineA.sh`
+with `CLIENT=1` (the wrapper's round-218 timing fix starts the supplicant as soon as the bounded
+scan phase ends, i.e. during the window); (2) then the **F1 keepalive-density** arm
+(`KEEPALIVE_MS=2000`/`1000`, no rebuild) to test whether the deadline is reset-per-event, per
+`sustain-arm/FALLBACK-ARMS.md`.
 
 Round 215 completed the arm host-only: the round-82 driver TX keepalive (`keepalive_ms`) **plus**
 the g0-id6 handler VAP-array fix (`vap_fix_auto`, ported from the association line - the handler
