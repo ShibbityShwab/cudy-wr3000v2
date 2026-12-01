@@ -1,4 +1,4 @@
-**Updated:** 2026-12-01 14:30 +07 (host clock; **THE ROUND-211 CORRECTION: the emission-era A/B never started an AP.** The LINE A rung loaded the stockparity module with `vap_two_cycle=1` but omitted `vap_start_g0=1`, so the module's two-cycle validator refused every `start_ap` (-EINVAL), hostapd failed and NO AP existed - the "complete emission-era config silent on BOTH firmware images" conclusion of lane §226/§229/§234 is a FALSE NEGATIVE and is withdrawn. Fixed: the rung now runs the full emission-proven 89-param line, prints `AP_START=OK/FAILED`, and records the boot class with the read-only devmem classifier; the wrapper prints a RUN VALID/INVALID verdict. The A/B has NOT yet been tested with an AP up. Evidence: `build/linux-kbuild/waves/round210-lineA-aprefused/`, lane §235, ledger 1,570. See §0 below.)
+**Updated:** 2026-12-01 17:00 +07 (host clock; **ROUND 212 - THE FIRST VALID EMISSION A/B A-SIDE IS POSITIVE.** The round-211 fixed rung was fired on a fresh cold boot: `AP_START=OK`, boot **CLASS C**, and the AP was **ON AIR** - `cudy-ap-test` on ch 6 at -29..-35 dBm on 5 consecutive host scans, a bounded **~11 s start burst**, then silence. The round-210 false negative ("the complete emission-era config silent on both firmware images") is refuted on hardware, and the residual is now precisely **emission continuity**. Evidence: `build/linux-kbuild/waves/round211-lineA-fixed-fire/` (ROUND.md), lane §236, ledger 1,571. See §0 and §4.)
 
 **Updated (SUPERSEDED, history):** 2026-12-02 10:45 (host clock; the emission A/B reported "closed" - withdrawn by the line above; the §226/§229/§234 conclusion is corrected in lane §235)
 
@@ -39,9 +39,12 @@ record: `opensource/docs/incoming/wifi-emission-control/REPORT.md` §235.
   `RUN VERDICT: AP_START / BOOT CLASS / SCANS / AP SIGHTINGS / RESULT: VALID|INVALID RUN`;
 * the fixed rung + wrapper are tracked in the lane's `tools/` dir (byte-identical copies).
 
-**Status: the corrected A/B is ARMED, not run.** It needs one human-attended fresh **cold** boot
-(`bash build/assoc-final-fire-lineA.sh` then cold power-cycle; recovery card READY). A run with
-`RUN INVALID` must never be recorded as an emission negative. See §4.
+**Status: RUN - and POSITIVE (round 212, 2026-12-01 16:48).** On a fresh cold boot the fixed rung
+printed `AP_START=OK`, the devmem classifier said **CLASS C**, and the host scan loop saw
+`cudy-ap-test` on ch 6 at **-29..-35 dBm on 5 consecutive scans** (16:52:50-16:53:25), a bounded
+**~11 s start burst**, then silence. The A/B false negative is refuted on hardware; the residual is
+**emission continuity**. Evidence: `build/linux-kbuild/waves/round211-lineA-fixed-fire/` (ROUND.md +
+fire.log + box-out.log + scan.log + uart log + MANIFEST). See §4 for the next experiments.
 
 ## 1. Bench (re-verified 2026-11-21 12:50 +07)
 
@@ -1196,44 +1199,41 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**CURRENT (2026-12-01 14:00 +07): the corrected emission A/B is armed - run one human-attended
-cold boot, then read the RUN VERDICT.**
+**CURRENT (2026-12-01 17:00): the emission start is solved and proven on hardware; the target is
+now EMISSION CONTINUITY (why the burst stops after ~11 s).**
 
-The previous "the three fixes are combined and the fire is armed" block (2026-11-30) is retained
-below as history; it is superseded because those fires ran a rung whose `start_ap` was refused
-(§0). The next concrete step is:
+Round 212 fired the round-211 fixed rung on a fresh cold boot (user cold power-cycle) and got the
+first valid A-side: `AP_START=OK`, `CLASS C`, and a real on-air AP (`cudy-ap-test`, ch 6,
+-29..-35 dBm, 5 consecutive scans, a bounded ~11 s start burst, then silence). The round-210
+"complete config silent on both firmware images" false negative is refuted on hardware (lane §236,
+wave `build/linux-kbuild/waves/round211-lineA-fixed-fire/`).
 
-```sh
-# human at the bench; the wrapper now arms + verifies the recovery door itself
-# (tools/recovery-card.sh --arm, fail-closed: refuses to fire if not READY)
-bash build/assoc-final-fire-lineA.sh      # then cold power-cycle the box while it waits
-```
+The next step is host-side analysis first, then one attendable fire:
 
-The wrapper waits for a fresh boot (uptime < 300 s, module unloaded), deploys the stockparity
-module + the PD13R firmware + the full fixture set + the classifier probe, runs `build/lineA-box.sh`
-(the full emission-proven 89-param line + D2/F2c + the minimal DP phase), and prints:
+1. **Pin the burst's stop time and trigger** (host-side + one fire): the scan cadence (8.8 s) is
+   too coarse. Use the UART OAM log ids + a monitor-mode capture (or a faster scan loop on the
+   host observer) to measure the exact stop and whether it is TX-event-driven (the documented
+   ~deadline supervisor) or budget-driven.
+2. **The bounded driver TX burst is a visible lever**: `frame post 'mgmt_tx': g0 id6 total 238 B ...
+   posted 21..24+/64` at `allow_frames=64 frame_gap_ms=100` (handler risk `PTR_DEREF`). Test a
+   larger `allow_frames`/smaller `frame_gap_ms` and a periodic mgmt-TX keep-alive (the
+   `hi5622_keepalive.c` design in the association line) as the sustain arm on the fixed rung.
+3. **The SMAC beacon-update/TRX/descriptor gates** (the macair lane / EV-382) remain the
+   firmware-side candidates for why the MAC stops after the burst.
+4. Reproduce round 212 once (second cold boot) to confirm class-C emission is repeatable with the
+   fixed rung; then continue the A/B with the sustain arms.
+   Run: `bash build/assoc-final-fire-lineA.sh` then cold power-cycle (recovery card armed by the
+   wrapper); read the `RUN VERDICT`.
 
-* `AP_START=OK` - the fixed rung's own assertion; `AP_START=FAILED` means a NEW defect and the
-  run is INVALID (never record it as "silent");
-* the boot class from the devmem classifier (`=> CLASS A|B|C`, F1-F6, the interval mirror);
-* the raw host scan loop's sightings over the ~35-45 s start window;
-* `RESULT: VALID RUN ...` / `RESULT: RUN INVALID ...`.
-
-Decision: `AP_START=OK` + class C + zero sightings = the first **valid** complete-config negative
-(then the §230 residuals become testable again); `AP_START=OK` + any sighting = the A/B positive
-(move to sustained-emission work); `AP_START=FAILED` = fix the rung, do not scan-record. Record the
-AP_START / CLASS / sightings triple here, in ledger 1,570+ and in lane §236.
-
-**History (2026-11-30, superseded by §0/§235): the three fixes and the fire.**
+**History (2026-11-30, superseded): the three-fixes association fire.**
 * The per-unit RF calibration (wifi_cali_data.kv 8912 B + _2g 2336 B) was extracted from the live
-  stock and sent as HCC group 0 id 0x18 (hi5622_cali.c + the `cali_send` attr). NOTE: the
-  stockparity module used by the LINE A rung has no `cali_send` attr, so the A/B runs report
-  CALI=1; the emission-era line never needed it.
-* The driver TX keep-alive (hi5622_keepalive.c, 15 s) - also absent from the stockparity module
-  (the rung reports KEEPALIVE_LOOP=skipped).
-* The RX path (8-byte rings, background drain, mgmt escalation, base_mac match).
-* Module `b501a877` (69 params) + `build/assoc-final-fire.sh` were the association-line fire, not
-  the LINE A emission A/B; its "three fixes" do not apply to the lineA rung above.
+  stock and sent as HCC group 0 id 0x18 (hi5622_cali.c + the `cali_send` attr). The stockparity
+  module used by the LINE A rung has no `cali_send` attr, so the LINE A runs report CALI=1; the
+  round-212 emission worked without it.
+* The driver TX keep-alive (hi5622_keepalive.c, 15 s) belongs to the association-line module
+  `b501a877`, not to the stockparity module (the fixed rung reports KEEPALIVE_LOOP=skipped).
+* The RX path / 8-byte rings / base_mac work is the association line, unchanged.
+* Those three fixes do not apply to the lineA emission rung above.
 
 ## 5. Reading the console (read-only)
 

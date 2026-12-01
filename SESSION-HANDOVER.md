@@ -1,4 +1,4 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (2026-12-01 14:00: THE ROUND-211 CORRECTION - the emission-era A/B never started an AP; "silent on both firmware images" is a false negative and is WITHDRAWN; the fixed rung runs the full emission-proven 89-param line, asserts AP_START=OK/FAILED and records the boot class; the corrected A/B is ARMED and awaits one human-attended cold boot - lane §235, ledger 1,570)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (2026-12-01 17:00: ROUND 212 - THE FIRST VALID EMISSION A/B A-SIDE IS POSITIVE. The round-211 fixed rung on a fresh cold boot: AP_START=OK, CLASS C, ON AIR - cudy-ap-test ch6, -29..-35 dBm, 5 consecutive scans, a bounded ~11 s start burst, then silence. The round-210 false negative is refuted on hardware; the residual is EMISSION CONTINUITY - lane §236, ledger 1,571)
 
 **What this is.** A one-page, dated snapshot for the next session or agent. It is **not** the
 live page: [`STATUS.md`](STATUS.md) wins (section 0/4 is the current state), the physical
@@ -6,7 +6,50 @@ invariants are [`BENCH-FACTS.md`](BENCH-FACTS.md), the procedure is [`RUNBOOK.md
 the rules that cost fires are [`LESSONS.md`](LESSONS.md), and the newest ledger evidence wins
 over any older claim. Refresh this file instead of appending to it.
 
-## THE CURRENT STATE (2026-12-01 14:00): the A/B was a false negative; the fix is armed
+## THE CURRENT STATE (2026-12-01 17:00): round 212 - the A/B's first valid A-side is POSITIVE
+
+**The run.** The round-211 fixed rung (`build/lineA-box.sh` + `build/assoc-final-fire-lineA.sh`,
+stockparity module `d7a310ec`, PD13R firmware) was fired on a fresh **cold** boot (user
+power-cycled while the wrapper waited). No flash, no rmmod, one module load.
+
+**The verdict** (`build/linux-kbuild/waves/round211-lineA-fixed-fire/ROUND.md`):
+
+```
+AP_START      : AP_START=OK
+BOOT CLASS    : CLASS C
+AP SIGHTINGS  : max 1 per scan
+RESULT        : VALID RUN - AP EXISTS AND IS ON AIR (max 1 sightings/scan)
+```
+
+**The chain.** Loaded params `vap_two_cycle=1 beacon_static=1 vap_start_g0=1 band_start=1`;
+`hostapd=0` + `wlan0: AP-ENABLED`; driver posted the AP config, G18 (6 config_syn), G15c
+(`band+0xdb8=0x64 == 100`), `vap_start_g0` (0x0065), `band_start` (0x0242), arm evidence
+(band0 en 0xF / start 5 / trx 0x40 / self 0xF00 / run 0xB), `AP VAP 'wlan0' UP`, `start_ap
+committed`. The read-only devmem classifier said **CLASS C** (F1 EXISTS +0x6C6=1, F2 state[4]=0,
+F3 state[1]=2, F4 0xF, F5 bit1=1, F6 0x40, interval mirror +0xDB8=0x64). The host scan loop saw
+`cudy-ap-test` on ch 6 at -35/-29 dBm on 5 consecutive scans (16:52:50-16:53:25), a bounded
+**~11 s start burst** after `start_ap committed`, then silence (cached entries aging out, 0
+sightings from 16:53:34).
+
+**What it means.** (1) The §235 correction is hardware-confirmed. (2) The emission-era A/B is
+**not** a negative - its first valid A-side radiates. (3) The residual is **emission continuity**
+(why the burst stops after ~11 s); the round-210 residual candidates (boot class; pre-release
+block content) are superseded for this boot. The visible lever: the driver's bounded mgmt-TX
+burst (`frame post 'mgmt_tx' ... posted 21..24+/64` at `allow_frames=64 frame_gap_ms=100`,
+handler risk `PTR_DEREF`).
+
+**NEXT (host-side analysis first, then one fire):** pin the burst stop time/trigger with the UART
+OAM ids + a monitor-mode capture; test `allow_frames`/`frame_gap_ms` and a periodic mgmt-TX
+keep-alive as the sustain arm on the fixed rung; the SMAC beacon-update/TRX/descriptor gates
+(macair / EV-382) remain the firmware-side candidates. Optional: repeat round 212 on a second
+cold boot to confirm class-C emission repeatability. Run:
+`bash build/assoc-final-fire-lineA.sh` then cold power-cycle; read the `RUN VERDICT`.
+
+**Post-run state:** box on OUR image (pair B), healthy, `cudy-ap-test` configured (hostapd up) but
+not radiating beyond the burst; module loaded; no rmmod/reboot; TFTP door stopped after the run;
+recovery image unchanged.
+
+## THE ROUND-211 CORRECTION (2026-12-01 14:00, history - superseded by round 212 above): the A/B was a false negative; the fix is armed
 
 **What happened.** Rounds 183-210's LINE A rung (`build/lineA-box.sh`, deployed by
 `build/assoc-final-fire-lineA.sh` with the stockparity module) set `vap_two_cycle=1` but omitted
