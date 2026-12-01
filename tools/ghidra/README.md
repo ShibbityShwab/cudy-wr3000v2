@@ -19,6 +19,10 @@ ghidra-headless /tmp/ghproj <projname> \
 Validated on this machine against `hi_wdg.ko` (`hi_wdt_hw_set_timeout`, all three bfi paths).
 For a raw binary add `-processor ARM:LE:32:v7 -loader BinaryLoader -loader-baseAddr 0x80040000`.
 `FindAbort.java` is the reference-walking helper used for the U-Boot blob.
+`FindScalars.java` prints every instruction whose scalar operand is in `[lo,hi]` with its
+containing function (usage in the file header; remember the computed-address limitation: a
+`base-reg + small displacement` access such as `obj+0x1544` via `movw r,#0x14d0; adds; str [rP,#0x74]`
+is not found by searching `0x1544` - search the base `0x14d0` or read the decompiler dump).
 
 ## Windows install (historical, 2026-10-30)
 
