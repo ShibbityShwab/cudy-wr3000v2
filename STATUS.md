@@ -1,4 +1,4 @@
-**Updated:** 2026-12-01 18:55 +07 (host clock; **ROUND 213 - THE EMISSION-CONTINUITY SUSTAIN ARM IS BUILT AND STAGED.** Round 212 (below) proved the corrected rung starts a real AP on a class-C boot that radiates a bounded ~11 s burst (`AP_START=OK`, `cudy-ap-test` ch 6, -29..-35 dBm on 5 scans). The sustain arm = the driver TX keep-alive (`keepalive_ms`; one benign mgmt frame every 5 s, posts through the proven g0/id6 carrier) ported into the stockparity tree, built host-only (`CC=62`, 90 params, KAT 116/116 PASS; `strip-debug` artifact 519,512 B sha `bffce0c5…`), with the rung/wrapper staged (`KEEPALIVE_MS=5000 ALLOW_FRAMES=4096`, a ~1.5 s filtered ch-6 scan loop). Pins updated in `wifi-stock-parity/FIRE-RECIPE.md`; sources + patch under `wifi-emission-control/sustain-arm/`; lane §237. **Next: one human-attended cold boot** - see §4.)
+**Updated:** 2026-12-01 19:55 +07 (host clock; **ROUND 215 - THE SUSTAIN ARM IS COMPLETE AND THE COMBINED FIRE IS STAGED.** Host-only: the g0-id6 handler VAP-array fix (the association line's hardware-verified fix; without it the handler drops the keepalive frames and the in-driver auth/assoc responses) was ported into the stockparity tree as `vap_fix_auto` (default 1), built with the keepalive (`CC=62 warnings=0`, **91 params**, KAT 116/116 PASS; deploy artifact 520,840 B sha `e1a9f99c…`), and staged in the rung/wrapper (fail-closed if either new param is missing; RUN VERDICT carries the keepalive-sightings and vap-fix lines). `FIRE-RECIPE`/`sustain-arm` pins updated; lane §239. **Next: one human-attended cold boot - the combined emission-continuity + client test** - see §4.)
 
 **Updated (SUPERSEDED, history):** 2026-12-02 10:45 (host clock; the emission A/B reported "closed" - withdrawn by the line above; the §226/§229/§234 conclusion is corrected in lane §235)
 
@@ -1199,8 +1199,17 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**CURRENT (2026-12-01 18:55): the emission-continuity sustain arm is STAGED - run one attended cold
-boot and read the scan window.**
+**CURRENT (2026-12-01 19:55): the combined sustain-arm fire is STAGED - run one attended cold boot
+and read the RUN VERDICT (emission continuity + client phase).**
+
+Round 215 completed the arm host-only: the round-82 driver TX keepalive (`keepalive_ms`) **plus**
+the g0-id6 handler VAP-array fix (`vap_fix_auto`, ported from the association line - the handler
+otherwise drops the keepalive frames and the auth/assoc responses). Built (`CC=62 warnings=0`,
+91 params, KAT 116/116 PASS; deploy artifact `e1a9f99c…`), staged with fail-closed parameter
+preflights, and the wrapper now runs the client phase after the scan window. Run
+`CLIENT=1 bash build/assoc-final-fire-lineA.sh` + cold power-cycle; expected observables:
+`frame post 'keepalive'` every ~5 s, `start_ap vap-array fix: ... (readback ...)`, sightings
+persisting past the ~11 s window, then the client result.
 
 Round 212 proved the start (`AP_START=OK`, class C, a bounded ~11 s on-air burst). Round 213 built
 the continuity arm host-only: the driver TX keep-alive (`keepalive_ms`, one benign mgmt frame every
