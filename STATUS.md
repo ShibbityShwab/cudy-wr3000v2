@@ -1214,7 +1214,10 @@ bash build/assoc-final-fire-lineA.sh      # then cold power-cycle the box while 
 ```
 
 Read the RUN VERDICT + `build/linux-kbuild/waves/roundXXXX-*/scan.log`:
-* `frame post 'keepalive'` every ~5 s + sightings persisting **beyond ~11 s** = **sustained
+* the verdict now carries the sighting window (first/last scan@epoch), the keepalive post count
+  and - with `CLIENT=1` - the client result; `CLIENT=1` runs the host supplicant **after** the
+  emission scan window (same attended boot, both milestones);
+* `frame post 'keepalive'` posts + sightings persisting **beyond ~11 s** = **sustained
   emission** (the TX-event/deadline model holds; next: tune the interval, then the client
   association);
 * keepalive posts appear but the air still stops at ~11 s = the model is falsified; the residual
