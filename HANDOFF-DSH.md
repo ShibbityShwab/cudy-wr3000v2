@@ -26,11 +26,28 @@ persisted goal, create one with the §1 objective as its text.
 
 ---
 
-## 1. The goal (unchanged)
+## 1. The goal (updated 2026-12-01 18:40; milestone 1 reached in round 212)
 
-Finish the reversal **and** drive the bench chain to a working client association from OUR stack
-(our OpenWrt image + clean-room driver + research firmware), on the Cudy WR3000 v2.0 (Hi5671YV200,
-Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
+**Persisted goal object:** created 2026-12-01 (this session) - the agent's continuation objective
+is: drive the bench campaign from the round-212 milestone to **sustained emission and a real
+client association from OUR stack**, host-side first, every claim tied to evidence, notebook
+current and published, fires human-attended.
+
+**Long-term goal:** finish the reversal **and** drive the bench chain to a working client
+association from OUR stack (our OpenWrt image + clean-room driver + research firmware), on the
+Cudy WR3000 v2.0 (Hi5671YV200, Hi5622v100; PCB = luofu v2, **not** the MediaTek WR3000 v1).
+
+**Milestones:**
+1. **[DONE 2026-12-01, round 212]** The corrected LINE A rung starts a real AP on a class-C cold
+   boot and it **radiates** (`AP_START=OK`, CLASS C, `cudy-ap-test` ch 6 at -29..-35 dBm on 5
+   consecutive scans) - the round-210 false negative is refuted on hardware. Lane §236.
+2. **[NEXT]** Emission **continuity**: why the burst stops after ~11 s; stage and fire the sustain
+   arm (the bounded driver mgmt-TX burst, `allow_frames`/`frame_gap_ms` + a periodic keep-alive;
+   the SMAC beacon-update/TRX/descriptor gates as the firmware-side candidates), and pin the burst
+   stop with a finer measurement (UART OAM ids / monitor-mode capture).
+3. Then a real **client association** on an emitting boot (the client stack is already validated;
+   it was gated on the AP being reliably on air).
+4. Record every step in `STATUS.md` + the lane + the ledger; publish (push) each session.
 
 ## 2. Live bench state (2026-11-29 12:27 host clock, after the attended fires)
 

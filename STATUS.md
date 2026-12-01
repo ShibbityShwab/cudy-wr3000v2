@@ -1,4 +1,4 @@
-**Updated:** 2026-12-01 17:00 +07 (host clock; **ROUND 212 - THE FIRST VALID EMISSION A/B A-SIDE IS POSITIVE.** The round-211 fixed rung was fired on a fresh cold boot: `AP_START=OK`, boot **CLASS C**, and the AP was **ON AIR** - `cudy-ap-test` on ch 6 at -29..-35 dBm on 5 consecutive host scans, a bounded **~11 s start burst**, then silence. The round-210 false negative ("the complete emission-era config silent on both firmware images") is refuted on hardware, and the residual is now precisely **emission continuity**. Evidence: `build/linux-kbuild/waves/round211-lineA-fixed-fire/` (ROUND.md), lane §236, ledger 1,571. See §0 and §4.)
+**Updated:** 2026-12-01 18:55 +07 (host clock; **ROUND 213 - THE EMISSION-CONTINUITY SUSTAIN ARM IS BUILT AND STAGED.** Round 212 (below) proved the corrected rung starts a real AP on a class-C boot that radiates a bounded ~11 s burst (`AP_START=OK`, `cudy-ap-test` ch 6, -29..-35 dBm on 5 scans). The sustain arm = the driver TX keep-alive (`keepalive_ms`; one benign mgmt frame every 5 s, posts through the proven g0/id6 carrier) ported into the stockparity tree, built host-only (`CC=62`, 90 params, KAT 116/116 PASS; `strip-debug` artifact 519,512 B sha `bffce0c5…`), with the rung/wrapper staged (`KEEPALIVE_MS=5000 ALLOW_FRAMES=4096`, a ~1.5 s filtered ch-6 scan loop). Pins updated in `wifi-stock-parity/FIRE-RECIPE.md`; sources + patch under `wifi-emission-control/sustain-arm/`; lane §237. **Next: one human-attended cold boot** - see §4.)
 
 **Updated (SUPERSEDED, history):** 2026-12-02 10:45 (host clock; the emission A/B reported "closed" - withdrawn by the line above; the §226/§229/§234 conclusion is corrected in lane §235)
 
@@ -1199,41 +1199,38 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**CURRENT (2026-12-01 17:00): the emission start is solved and proven on hardware; the target is
-now EMISSION CONTINUITY (why the burst stops after ~11 s).**
+**CURRENT (2026-12-01 18:55): the emission-continuity sustain arm is STAGED - run one attended cold
+boot and read the scan window.**
 
-Round 212 fired the round-211 fixed rung on a fresh cold boot (user cold power-cycle) and got the
-first valid A-side: `AP_START=OK`, `CLASS C`, and a real on-air AP (`cudy-ap-test`, ch 6,
--29..-35 dBm, 5 consecutive scans, a bounded ~11 s start burst, then silence). The round-210
-"complete config silent on both firmware images" false negative is refuted on hardware (lane §236,
-wave `build/linux-kbuild/waves/round211-lineA-fixed-fire/`).
+Round 212 proved the start (`AP_START=OK`, class C, a bounded ~11 s on-air burst). Round 213 built
+the continuity arm host-only: the driver TX keep-alive (`keepalive_ms`, one benign mgmt frame every
+5 s through the proven g0/id6 carrier; wiring in `wifi-emission-control/sustain-arm/`), rebuilt
+into the stockparity module (`bffce0c5…`, 519,512 B, 90 params, KAT PASS), with the rung/wrapper
+staged (`KEEPALIVE_MS=5000 ALLOW_FRAMES=4096`, ~1.5 s filtered ch-6 scan loop).
 
-The next step is host-side analysis first, then one attendable fire:
+```
+# human at the bench; the wrapper arms/verifies the recovery door itself
+bash build/assoc-final-fire-lineA.sh      # then cold power-cycle the box while it waits
+```
 
-1. **Pin the burst's stop time and trigger** (host-side + one fire): the scan cadence (8.8 s) is
-   too coarse. Use the UART OAM log ids + a monitor-mode capture (or a faster scan loop on the
-   host observer) to measure the exact stop and whether it is TX-event-driven (the documented
-   ~deadline supervisor) or budget-driven.
-2. **The bounded driver TX burst is a visible lever**: `frame post 'mgmt_tx': g0 id6 total 238 B ...
-   posted 21..24+/64` at `allow_frames=64 frame_gap_ms=100` (handler risk `PTR_DEREF`). Test a
-   larger `allow_frames`/smaller `frame_gap_ms` and a periodic mgmt-TX keep-alive (the
-   `hi5622_keepalive.c` design in the association line) as the sustain arm on the fixed rung.
-3. **The SMAC beacon-update/TRX/descriptor gates** (the macair lane / EV-382) remain the
-   firmware-side candidates for why the MAC stops after the burst.
-4. Reproduce round 212 once (second cold boot) to confirm class-C emission is repeatable with the
-   fixed rung; then continue the A/B with the sustain arms.
-   Run: `bash build/assoc-final-fire-lineA.sh` then cold power-cycle (recovery card armed by the
-   wrapper); read the `RUN VERDICT`.
+Read the RUN VERDICT + `build/linux-kbuild/waves/roundXXXX-*/scan.log`:
+* `frame post 'keepalive'` every ~5 s + sightings persisting **beyond ~11 s** = **sustained
+  emission** (the TX-event/deadline model holds; next: tune the interval, then the client
+  association);
+* keepalive posts appear but the air still stops at ~11 s = the model is falsified; the residual
+  moves to the firmware-internal SMAC beacon-update/TRX/descriptor gates (EV-382);
+* `AP_START=FAILED` / `RUN INVALID` = a rung defect, not a negative.
 
-**History (2026-11-30, superseded): the three-fixes association fire.**
-* The per-unit RF calibration (wifi_cali_data.kv 8912 B + _2g 2336 B) was extracted from the live
-  stock and sent as HCC group 0 id 0x18 (hi5622_cali.c + the `cali_send` attr). The stockparity
-  module used by the LINE A rung has no `cali_send` attr, so the LINE A runs report CALI=1; the
-  round-212 emission worked without it.
-* The driver TX keep-alive (hi5622_keepalive.c, 15 s) belongs to the association-line module
-  `b501a877`, not to the stockparity module (the fixed rung reports KEEPALIVE_LOOP=skipped).
-* The RX path / 8-byte rings / base_mac work is the association line, unchanged.
-* Those three fixes do not apply to the lineA emission rung above.
+`KEEPALIVE_MS=0 bash build/assoc-final-fire-lineA.sh` reproduces the round-212 baseline exactly.
+
+**Last hardware result (round 212, 2026-12-01 16:48).** Fresh cold boot, fixed rung:
+`AP_START=OK`, `CLASS C`, `cudy-ap-test` ch 6 at -29..-35 dBm on 5 consecutive host scans, a
+bounded ~11 s start burst then silence - the round-210 "silent on both firmware images" false
+negative is refuted on hardware. Evidence:
+`build/linux-kbuild/waves/round211-lineA-fixed-fire/` (ROUND.md + logs + MANIFEST); lane §236.
+
+**Earlier (history):** the round-211 correction (§235) and the association-line three-fixes fire
+(2026-11-30) remain in the lane/ledger record.
 
 ## 5. Reading the console (read-only)
 
