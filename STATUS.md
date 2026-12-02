@@ -1,4 +1,6 @@
-**Updated:** 2026-12-02 21:05 +07 (host clock; **THE ATTENDED BENCH SESSION RAN (five fires, human at the router, recovery door READY, no fire outside it): THE UNICAST AUTH REACHES THE CPU0 AUTH BLOCK AND IS CONSUMED THERE - Track A (stock identity composition: BOTH pair A and pair B = `0x00000200/0x68693501`) and Track B (MAC admission: the `rx_attrib` last-auth snapshot = the client's MAC, written only on auth-block entry) are EXONERATED; the client still times out and the T2 census stays `auth30=0`.** Three candidate levers are CLOSED as valid negatives: the stock identity path (Q1), clearing the `0x8F800` auth-block gate `chip+0x501` bit1 (AUTHGATE instrument: bypass yields `id13_events=4 auth30=0`, only action frames, no entry witness), and removing the host `0x02EA` mgmt-filter post (`MGMT_FILTER=0`: `filter_posts=0 id13_events=0`, nothing is delivered at all). The new read-only `authuser` probe showed the block's attack/rate/duplicate exits did NOT run (user id 0 record byte-identical before/after; only id 0 allocated, `b204=0x32`). The session also caught a real interlock defect (the `stock_setmac_once` pre-post role-byte check false-positives, `per-link[+1]=0x4B`) and captured the first live `rx_attrib` instrument validation. Next is HOST-ONLY decode of the post-snapshot tail (`0x8FEBC` forward), not another bench lever. Benches artifacts/pins in `next/trackA/A8-bench-session.md`; lane REPORT §277; EV-446/EV-447; ledger 2026-12-02 21:05.
+**Updated:** 2026-12-02 21:25 +07 (host clock; **PHASE 3 (host-only) COMPLETE - THE BENCH FINDING IS EXPLAINED, THE NEXT FIRE IS STAGED.** The CPU0 management-forwarder does not drop the unicast auth by any frame-content test: for FC 0xB0 the frame travels to the block's **final class-object tail gate** (`0x9148C-0x9149C`: `class_obj[+4]==2 && class_obj[+0xE]==0` -> clear the forward flag at `0x8FA18`, free the node at `0x91246`), so the caller append at `0x9196A` (`return==0 && flag==1`, flag initialised 1 at `0x914EE`) is skipped. The failing state is a per-class/interface object (`type==2 && state==0` = never initialised/started; object = `u32[chip+0x630+4*class] + u16[chip+0x6DC]`), **not** the band object that holds the snapshot - all earlier gates pass (the explicit `flag=1` store at `0x906C8` proves it). TrackA side: the `stock_setmac_once` pre-post interlock is now **log-only** on the per-link role byte, and the observer defect behind round258's bogus `0x4B` is fixed (it now dereferences the per-link pointer; `0x4B` was the pointer's bits 8..15). New read-only `authclass` probe built for the next fire (prints each class object's `type/state/bmp/f470/f472/b832/b833/band`; the `0x2810`-bitmap class reading `type=2 state=0` confirms R1). Staged, needs a human decision: the decisive one-byte firmware patch file `0x51497: 0x00 -> 0xFF` (`cmp r7,#0` -> `#0xFF`). Final pins: module `1b347abf...` (1,872,628 B, 93 params), deploy `19936416...` (539,380 B), patches 0002/0003/0004/0005, KAT 116/87/85, two identical clean builds. Lane REPORT SS278; A9/A10/A11; EV-448/449/450; ledger 2026-12-02 21:25. Nothing fired; the bench is untouched.
+
+**Updated (SUPERSEDED, history):** 2026-12-02 21:05 +07 (host clock; **THE ATTENDED BENCH SESSION RAN (five fires, human at the router, recovery door READY, no fire outside it): THE UNICAST AUTH REACHES THE CPU0 AUTH BLOCK AND IS CONSUMED THERE - Track A (stock identity composition: BOTH pair A and pair B = `0x00000200/0x68693501`) and Track B (MAC admission: the `rx_attrib` last-auth snapshot = the client's MAC, written only on auth-block entry) are EXONERATED; the client still times out and the T2 census stays `auth30=0`.** Three candidate levers are CLOSED as valid negatives: the stock identity path (Q1), clearing the `0x8F800` auth-block gate `chip+0x501` bit1 (AUTHGATE instrument: bypass yields `id13_events=4 auth30=0`, only action frames, no entry witness), and removing the host `0x02EA` mgmt-filter post (`MGMT_FILTER=0`: `filter_posts=0 id13_events=0`, nothing is delivered at all). The new read-only `authuser` probe showed the block's attack/rate/duplicate exits did NOT run (user id 0 record byte-identical before/after; only id 0 allocated, `b204=0x32`). The session also caught a real interlock defect (the `stock_setmac_once` pre-post role-byte check false-positives, `per-link[+1]=0x4B`) and captured the first live `rx_attrib` instrument validation. Next is HOST-ONLY decode of the post-snapshot tail (`0x8FEBC` forward), not another bench lever. Benches artifacts/pins in `next/trackA/A8-bench-session.md`; lane REPORT §277; EV-446/EV-447; ledger 2026-12-02 21:05.
 
 **Updated (SUPERSEDED, history):** 2026-12-02 18:20 +07 (host clock; **PHASE 2 DONE (HOST-ONLY BUILD): the next fire is turnkey** - the phase-2 driver artifact (`c7ca788a...`, deploy `f854311c...`, 93 params) adds the read-only `rx_attrib` attribution attribute (one `cat` supplies the Track B/C decisive reads), the g1-id13 size census (auth-shaped 30-B class vs probe class - the free T2 discriminator, now dispatch-independent at the top of `hi5622_hcc_deliver()` so it works on the `AP_MLME=1` line), and the corrected pair-B readback constants; patch `0002-rx-attrib-instrument.patch` (`74eae4e8...`), KAT 116/116+75/75+85/85, two identical clean builds; address-audited (V-ADDR) and implementation-verified (V-I1, including the census-wiring blocker fix). Nothing fired; the bench is untouched.
  **HOST-ONLY MASS-ULTRAWORK DECODE COMPLETE - the three Mode-B tracks are answered, nothing was fired, the stock identity rung is staged (`stock_setmac_once`, 93-param module `65137ebd...`); the pair-B cause and the old-era "auth was delivered" regression are RETRACTED; the next fire queue is `opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md`.** See §0 for the five state changes; lane REPORT §269-§275; EVIDENCE-INDEX EV-433..EV-443; ledger 2026-12-02 18:00/18:05.)
@@ -15,7 +17,38 @@ invariants live in `BENCH-FACTS.md`; the procedure is `RUNBOOK.md`.
 
 ## 0. THE 2026-12-01 CORRECTION (read first): the A/B never started an AP
 
-### 2026-12-02 21:05 update (THE ATTENDED BENCH SESSION - read this first)
+### 2026-12-02 21:25 update (PHASE 3: the drop mechanism decoded - read this first)
+
+The bench finding of 21:05 is now explained. The CPU0 management-forward block FUN_8F77C drops
+the unicast 30-B auth at its **final tail gate** (CA 0x9148C-0x9149C): when the class/interface
+object selected for the frame has `[+4]==2` (type) and `[+0xE]==0` (state = never
+initialised/started), the forward flag is cleared at 0x8FA18 and the node is freed at 0x91246, so
+the caller's append at 0x9196A (`return==0 && flag==1`, flag initialised 1 at 0x914EE) is
+skipped. Every earlier gate passes for FC 0xB0 (the explicit `flag=1` store at 0x906C8 proves
+it); the auth block's dup/rate exits remain bench-excluded (user record byte-identical). The
+object is per-class (`u32[chip+0x630+4*class] + u16[chip+0x6DC]`, class index from `info[6]`;
+it carries the driver 0x02EA bitmap at +0x188), not the band object that holds the snapshot.
+
+Phase-3 deliverables: (a) the decode answer with per-instruction evidence
+(`next/trackA/A9-post-snapshot-decode.md`, 637 lines); (b) the TrackA interlock relaxed to
+log-only on the per-link role byte, with the observer defect behind round258's `0x4B` fixed - the
+observer now dereferences the per-link pointer and reads the true `u8[perlink+1]`; refusals
+remain for unreadable/zero mctx, PRE_POST VAP-zero and `u8[mctx+0x3E9]!=0`
+(`patches/0004-interlock-rolebyte-logonly.patch`, KAT 87/87); (c) the read-only `authclass`
+probe for the next fire (`patches/0005-authclass-probe.patch`) printing each class object's
+`type/state/bmp/f470/f472/b832/b833/band` - the `0x2810`-bitmap class reading `type=2 state=0`
+confirms R1. Final pins: module `1b347abf...` (1,872,628 B, 93 params), deploy `19936416...`
+(539,380 B), KAT 116/87/85.
+
+Staged for the next attended fire (human decision required): **L1** one `cat authclass` in the
+same boot as an auth burst (read-only, zero risk, now built); **L2** if R1 holds, find the host
+config message that starts the management class (CPU0 has 1->2 and 2->1 transitions but no 0->1
+writer); **L3** decisive but firmware-patch decision: file offset `0x51497: 0x00 -> 0xFF`
+(`cmp r7,#0` -> `#0xFF` at CA 0x91496) makes the tail-gate drop unreachable; **L4** file
+`0x5148F: 0x02 -> 0xFF` only if the probe shows `type==2` but `state!=0`. L3 is STAGED, not
+authorized.
+
+### 2026-12-02 21:05 update (THE ATTENDED BENCH SESSION - superseded by the 21:25 update)
 
 Five attended fires ran at the router (one INVALID, three VALID negatives, one aborted). The
 decisive new datum: on a VALID boot with `SET_MAC_TWICE=0` (the one-frame stock identity
@@ -1300,8 +1333,10 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**CURRENT (2026-12-02 18:10): the mass-ultrawork HOST-ONLY decode is complete; NOTHING was
-fired. The next action is the staged fire queue `next/FIRE-QUEUE.md`, in this order:**
+**CURRENT (2026-12-02 21:25): PHASE 3 (host-only) is complete - the bench finding is decoded
+(the class-object tail gate at 0x9148C-0x9149C), the TrackA interlock is relaxed, and the
+read-only class-state probe is built. NOTHING was fired. The next action is the staged fire
+queue `next/FIRE-QUEUE.md`, in this order:**
 
 1. **Q1 - the stock identity rung fire** (the highest-value host-side experiment): the one
    capture-proven stock path - **RAN 2026-12-02 18:53, CLOSED as a valid negative: with
@@ -1309,21 +1344,36 @@ fired. The next action is the staged fire queue `next/FIRE-QUEUE.md`, in this or
    (`0x00000200/0x68693501`), yet the client's 3 auths timed out and `auth30=0`; the identity path
    is exonerated (lane §277.2).** Do NOT re-run as Q1. The same boot's decisive read is the
    `rx_attrib` last-auth snapshot (entry witness of the CPU0 auth block); the T2 census and the
-   AP_MLME=0 control remain useful in any future fire. Bench artifacts: module `66a46cb7...`
-   (probe; deploy `8002c046...`), patches 0002 `74eae4e8...` + 0003 `3792f1e3...`.
+   AP_MLME=0 control remain useful in any future fire. Current artifacts: module `1b347abf...`
+   (deploy `19936416...`), patches 0002 `74eae4e8...` + 0003 `3792f1e3...` + 0004 `d15adc9a...`
+   + 0005 `673096c6...`.
 2. **Q3 - the read-only attribution pass** (one attended boot, no writes): **one read** -
    `cat /sys/bus/pci/devices/0000:00:00.0/rx_attrib` (plus `cfg80211_status`) supplies the B2
    last-auth snapshot + gate, the B1 filter/mode/RX-mode pack, the C1 counter ladder, the C2
    registration words, and (new, `0003-authuser-probe.patch`) the CPU0 auth block's **user
    table/state** rows (`authuser`: count/stride/base, bitmap, and per-id
    `b29/b204/w240/w244/b25f`) - the before/after of those fields pins whether the block's
-   attack/rate/duplicate exit ran; only Q3.4 (the firmware log ring `0xA6A/0x984/0x49F/0x6FC`)
-   stays UART, and the documented L-ring addresses did not decode on this image. This one boot
-   separates the MAC intake / the CPU0 forwarding / the builder.
+   attack/rate/duplicate exit ran; and (new, `0005-authclass-probe.patch`) the **class-state
+   probe** (`cat /sys/bus/pci/devices/0000:00:00.0/authclass`: `chip+0x51C/+0x4F2/+0x6DC` + one
+   line per class object with `idx/type/state/bmp/f470/f472/b832/b833/band`) - the class whose
+   `bmp==0x2810` reading `type=2 state=0` confirms the Phase-3 tail-gate answer (R1); a `state`
+   of 1/2 falsifies it. Only Q3.4 (the firmware log ring `0xA6A/0x984/0x49F/0x6FC`) stays UART,
+   and the documented L-ring addresses did not decode on this image. This one boot separates the
+   MAC intake / the CPU0 forwarding / the builder.
 3. **Q4 - the 0x014D regwrite instrument** (validation only; the lead was closed - debug-only
    carrier) and **Q5/Q6 demoted** (the 0x02C2 auth-gate rung is withdrawn by verification: the
    gate key is `0x0FDC`, and the block is a pass-through filter; the class-register pre-release
    write stays read-only-first).
+4. **PHASE-3 STAGING - the next attended fire** (lane REPORT SS278.5): **L1** one
+   `cat authclass` in the same boot as an auth burst (read-only, zero risk, built) to confirm or
+   falsify R1; **L2** if R1 holds, find and post the host config message that starts the
+   management class (CPU0 has 1->2 and 2->1 transitions but no 0->1 writer; target `id13
+   auth30=1`); **L3** decisive but requires a firmware-patch decision: file offset `0x51497:
+   0x00 -> 0xFF` (`cmp r7,#0` -> `#0xFF` at CA 0x91496) makes the tail-gate drop unreachable
+   (`id13 auth30=1` expected on the next valid boot); alt file `0x5149C` retarget `0x8FA16 ->
+   0x8F9B6`; **L4** file `0x5148F: 0x02 -> 0xFF` only if the probe shows `type==2` but
+   `state!=0`. L1 is read-only; **L3 is STAGED, NOT authorized**. Every fire stays attended with
+   the recovery door armed.
 
 **What is now settled (do not re-litigate):** the vendor H2D config surface is covered (no missing
 message); the vendor host writes no MAC accept/filter register; pair A/B are written and exonerated

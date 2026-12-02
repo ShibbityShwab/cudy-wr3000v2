@@ -74,6 +74,31 @@ block's attack/rate/duplicate exits did NOT run (user record byte-identical; onl
 is host-only decode of the post-snapshot tail (`0x8FEBC` forward), not another bench lever. Full
 record: lane REPORT §277, `next/trackA/A8-bench-session.md`, EVIDENCE-INDEX EV-446/EV-447.
 
+**PHASE 3 (2026-12-02 21:05-21:25, host-only) - the decode answer and the next-fire staging.** The
+post-snapshot tail is decoded: the unicast auth is dropped at the forward block's **final
+class-object tail gate** (`0x9148C-0x9149C`: `class_obj[+4]==2 && class_obj[+0xE]==0` -> flag
+cleared at `0x8FA18`, node freed at `0x91246`, so the caller append at `0x9196A` -
+`return==0 && flag==1`, flag initialised 1 at `0x914EE` - is skipped). The failing state is a
+per-class/interface object (`type==2 && state==0`; object = `u32[chip+0x630+4*class] +
+u16[chip+0x6DC]`; it carries the driver 0x02EA bitmap at +0x188), NOT the band object holding the
+snapshot; every earlier gate passes (the explicit `flag=1` store at `0x906C8`). Report:
+`next/trackA/A9-post-snapshot-decode.md`. The TrackA `stock_setmac_once` interlock is relaxed to
+**log-only** on the per-link role byte, with the observer defect behind round258's `0x4B` fixed
+(it was the per-link pointer's bits 8..15; the observer now dereferences and reads the true
+`u8[perlink+1]`); refusals remain for unreadable/zero mctx, PRE_POST VAP-zero and
+`u8[mctx+0x3E9]!=0` - `patches/0004-interlock-rolebyte-logonly.patch`, KAT 87/87. The next-fire
+instrument is built: the read-only `authclass` class-state probe
+(`patches/0005-authclass-probe.patch`) printing each class object's
+`idx/type/state/bmp/f470/f472/b832/b833/band`; the `0x2810`-bitmap class reading `type=2 state=0`
+confirms the answer. Final pins: module `1b347abf...` (1,872,628 B, 93 params), deploy
+`19936416...` (539,380 B), patches 0002/0003/0004/0005, KAT 116/87/85, rung `ce7fc871...`. Staged
+for the next attended fire (human decision): **L1** `cat authclass` in an auth-burst boot; **L2**
+the host config message that starts the management class (no 0->1 writer in CPU0); **L3** the
+decisive one-byte firmware patch file `0x51497: 0x00 -> 0xFF` (`cmp r7,#0` -> `#0xFF`); **L4** the
+sibling type-byte patch `0x5148F: 0x02 -> 0xFF`. L3 is STAGED, NOT authorized. Record: lane
+REPORT §278, `next/trackA/A9/A10/A11`, EVIDENCE-INDEX EV-448/EV-449/EV-450, ledger 2026-12-02
+21:25.
+
 ## THE NEXT FIRE QUEUE (attended; human at the bench; recovery door armed)
 
 Full recipes/PASS-FAIL/stop rules: `opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md`.
