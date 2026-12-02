@@ -46,12 +46,17 @@ client's probe request (0x04). The unicast auth was **never** delivered in any r
 corrected old-era record is `build/evidence-bench-gates/2026-11-29-r1-mgmt.txt`; the fire wrapper's
 comment is corrected in place.
 
-**The staged driver rung (built, host-tested, NOT fired).** `stock_setmac_once` (0 = default,
-wire- and device-access-identical to the accepted line; 1 = the stock path): 93 params, CC=63,
-0 warnings, ALL GATES PASS; tree module `65137ebd...` (1,850,040 B), deploy strip-debug
-`138553e8...` (527,488 B); accepted KAT 116/116 + new KAT 75/75; tracked patch
-`wifi-emission-control/next/trackA/patches/0001-stock-setmac-once.patch` (`78c85ecc...`); verifier
-V-A5: safe to stage. The fire queue is `next/FIRE-QUEUE.md`.
+**The staged driver artifact (built, host-tested, NOT fired; PHASE 2).** The phase-2 build
+(`c7ca788a...`, 1,866,360 B, 93 params; deploy strip-debug `f854311c...`, 536,000 B) superposes on
+the A5 rung (`stock_setmac_once`; patch `0001-stock-setmac-once.patch` `78c85ecc...`) the
+additive read-only phase-2 instrumentation (patch
+`wifi-emission-control/next/trackA/patches/0002-rx-attrib-instrument.patch` `74eae4e8...`):
+(1) the corrected pair-B readback constants; (2) the read-only `rx_attrib` sysfs attribute - one
+`cat` supplies the whole Track B/C attribution pass; (3) the g1-id13 size census
+(`id13_events/auth30/...` on the `mgmt:` line), counted at the top of `hi5622_hcc_deliver()` so it
+is dispatch-independent on the `AP_MLME=1` line. Builds identical (CC=63, 0 warnings, ALL GATES
+PASS), KAT 116/116 + 75/75 + 85/85, address audit `next/verification/V-ADDR.md` and implementation
+verification `next/verification/V-I1.md`. The fire queue is `next/FIRE-QUEUE.md`.
 
 ## THE NEXT FIRE QUEUE (attended; human at the bench; recovery door armed)
 
@@ -60,8 +65,10 @@ Full recipes/PASS-FAIL/stop rules: `opensource/docs/incoming/wifi-emission-contr
    STOCK_SETMAC_ONCE=1 CLIENT=1 CLIENT_EARLY=1 KEEPALIVE_MS=0 D2H_KICK_S=2`) + the free **g1-id13
    size census** in the same boot (a `total=0x5a` node in the auth window = first proof of firmware
    auth delivery) + the **AP_MLME=0 A/B control**.
-2. **Q3 - the read-only attribution pass** (one boot, no writes): B1 mac-filter probe pack + B2 auth
-   snapshot + C1 counter ladder + the firmware log ring (`0xA6A/0x984/0x49F/0x6FC`).
+2. **Q3 - the read-only attribution pass** (one boot, no writes): **one read** -
+   `cat /sys/bus/pci/devices/0000:00:00.0/rx_attrib` (+ `cfg80211_status`) supplies the B2 auth
+   snapshot + gate, the B1 filter/mode/RX-mode pack, the C1 counter ladder and the C2 words; only
+   the firmware log ring (`0xA6A/0x984/0x49F/0x6FC`) stays UART.
 3. **Q4** the 0x014D regwrite instrument (validation only) and **Q5/Q6 demoted** (the 0x02C2
    auth-gate rung is withdrawn by verification; the class-register pre-release write stays
    read-only-first).
