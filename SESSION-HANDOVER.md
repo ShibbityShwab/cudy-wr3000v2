@@ -58,13 +58,29 @@ is dispatch-independent on the `AP_MLME=1` line. Builds identical (CC=63, 0 warn
 PASS), KAT 116/116 + 75/75 + 85/85, address audit `next/verification/V-ADDR.md` and implementation
 verification `next/verification/V-I1.md`. The fire queue is `next/FIRE-QUEUE.md`.
 
+**THE BENCH SESSION RAN (2026-12-02 18:35-21:05, attended).** Five fires (one INVALID, three
+VALID negatives, one aborted) with the owner at the router and the recovery door READY. Result:
+**the client's UNICAST AUTH reaches the CPU0 auth block (`0x8F77C`/`0x8F874`) and is consumed
+there.** On the valid identity run, BOTH chain address pairs read `0x00000200/0x68693501` and the
+last-auth snapshot = the client's own MAC (`14:ac:60:46:83:9d`, seq 1) - the snapshot is written
+only on block entry - yet the T2 census stays `auth30=0` and the client times out. Track A and
+Track B are EXONERATED. Three levers CLOSED as valid negatives: the stock identity path (Q1), the
+auth-block gate bypass (new AUTHGATE instrument cleared `chip+0x501` bit1 with a verified RMW;
+`auth30` stayed 0 with only action frames), and the host `0x02EA` filter removal
+(`MGMT_FILTER=0`: nothing is delivered at all). The new read-only `authuser` probe
+(module `66a46cb7...`, deploy `8002c046...`, patch
+`wifi-emission-control/next/trackA/patches/0003-authuser-probe.patch` `3792f1e3...`) showed the
+block's attack/rate/duplicate exits did NOT run (user record byte-identical; only user id 0). Next
+is host-only decode of the post-snapshot tail (`0x8FEBC` forward), not another bench lever. Full
+record: lane REPORT §277, `next/trackA/A8-bench-session.md`, EVIDENCE-INDEX EV-446/EV-447.
+
 ## THE NEXT FIRE QUEUE (attended; human at the bench; recovery door armed)
 
 Full recipes/PASS-FAIL/stop rules: `opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md`.
-1. **Q1 - the stock identity rung** (`STOCK_PARITY=1 VAP_TWO_CYCLE=0 SET_MAC_TWICE=0
-   STOCK_SETMAC_ONCE=1 CLIENT=1 CLIENT_EARLY=1 KEEPALIVE_MS=0 D2H_KICK_S=2`) + the free **g1-id13
-   size census** in the same boot (a `total=0x5a` node in the auth window = first proof of firmware
-   auth delivery) + the **AP_MLME=0 A/B control**.
+1. **Q1 - CLOSED 2026-12-02 (valid negative): the stock identity path is exonerated** (both
+   chain pairs programmed correctly, the auth still not delivered). Do NOT re-run. The bench
+   artifact (`66a46cb7...`, deploy `8002c046...`, patch 0003 `3792f1e3...`) adds the read-only
+   `authuser` rows; any future fire reads them before/after the client window.
 2. **Q3 - the read-only attribution pass** (one boot, no writes): **one read** -
    `cat /sys/bus/pci/devices/0000:00:00.0/rx_attrib` (+ `cfg80211_status`) supplies the B2 auth
    snapshot + gate, the B1 filter/mode/RX-mode pack, the C1 counter ladder and the C2 words; only
