@@ -1,4 +1,4 @@
-**Updated:** 2026-12-02 16:07 +07 (host clock; **ROUND 244 - THE PHANTOM ZERO-BSSID BEACON FOUND: THE CLIENT AUTHENTICATES TO `00:00:00:00:00:00`.** The client's scan table holds TWO entries for `cudy-ap-test` at -42 dBm - the real `02:00:68:69:35:01` (caps 0x1431) and a PHANTOM `00:00:00:00:00:00` (caps 0x1531 - a second beacon template with the BSSID field zeroed); wpa_supplicant sometimes selects the phantom and authenticates into the void (Mode A). The MAC's address entries are correct; the phantom beacon is a firmware template bug. Mode B (the correct-BSSID auth still timing out, round 242) remains the deep frontier. FIX STAGED: the client's bssid is now pinned (`CLIENT_BSSID`). Lane §267, EV-431.)
+**Updated:** 2026-12-02 16:40 +07 (host clock; **MODE B CONFIRMED - THE UNICAST AUTH IS NOT DELIVERED; THE HOST SIDE IS EXHAUSTED; THE NEXT WORK IS HOST-ONLY DECODE.** Today's six attended fires: the first-ever stock-parity fire (AP_START=OK, the five vendor band-config frames posted, the AP radiated at -36 dBm, the client's 4 auths still timed out); the phantom zero-BSSID beacon found (Mode A; fixed host-side by pinning the client's BSSID); with the pin, all auths target the correct BSSID and the firmware STILL does not deliver them (Mode B; probes are delivered, the auth never is); `mgmt_filter=0` identical; `set_mac_twice=0` a class-A variance. The next session's plan: `opensource/docs/incoming/wifi-emission-control/next/DECODE-PLAN.md` (the vendor driver's H2D runtime sequence; the firmware's unicast address-match path; the frame-record forward-flag writer). Lane §266-§268, EV-430..EV-432.)
 
 **Updated (SUPERSEDED, history):** 2026-12-02 10:45 (host clock; the emission A/B reported "closed" - withdrawn by the line above; the §226/§229/§234 conclusion is corrected in lane §235)
 
@@ -1199,39 +1199,36 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**CURRENT (2026-12-02 15:32): the bench-reversal frontier is a REAL CLIENT ASSOCIATION from OUR
-stack; the client now reaches the authentication request, and the unicast auth is blocked in the
-FIRMWARE's RX path (the frame-record/forward-flag layer).**
+**CURRENT (2026-12-02 16:40): Mode B - the firmware does not deliver the client's unicast auth to
+the host. The host-side parameter space is exhausted; the next work is HOST-ONLY decode (no router
+cycles needed).**
 
-Since the round-217 milestone much has advanced (lane `wifi-emission-control` §241-§265):
-* the host WPA2 client **scans, selects the AP's correct BSSID and sends authentication** (the
-  zero-BSSID early-scan race fixed with a rescan step); its auth frames never reach the host
-  (probes are forwarded; the D2H stall is not the cause; independent of the boot class and of
-  `ap_mlme` 0/1);
-* the **RX-drain mgmt escalation** was built and fired (`73fa5acd`, 91 params, KAT 116/116) - a
-  decisive negative: the RX rings carry **data only**, mgmt frames never enter them;
-* the firmware's **mgmt-RX chain is decoded end-to-end**: RX completion -> frame record -> id-3
-  event -> dispatch `0xBBC9C` -> resolver `0xA4FC8` -> per-frame decoder `0xBA1C8` -> group2/id2
-  message -> CRX builder `0xB9780` (gates: the per-chip RX ctx, the 0x680 cap, the per-frame
-  **forward flag `info[+6]`**) -> host `g1 id13`. The one un-decoded layer is the **frame-record
-  builder** (the SMAC RX ISR entry, not recoverable from the name table) that sets `info[+6]`;
-* the box overlay was full and once caused a silent stale-rung fire; the wrapper now has an FS
-  preflight + a deployed-rung hash gate;
-* the **stock-parity plan** (the stock's own AP-setup order: the five vendor band-config messages
-  `0x01CF/0x03E4/0x000B/0x0052/0x003C`, the forced `0x0073 {3}` state, the `0x0124` re-post and
-  `0x015D`) is **one param away** (`stock_parity=1 + vap_two_cycle=0`) and the HT20 fixture is
-  staged - it has **never been fired**; the first-ever fire is ARMED.
+The bench proved (six fires today; lane `wifi-emission-control` §266-§268):
+* the **stock's own AP-setup parity runs and the AP radiates** (the first-ever firing of the five
+  vendor band-config messages; the client sees the AP at -36 dBm and selects the correct BSSID);
+* the **phantom zero-BSSID beacon** (`00:00:00:00:00:00`, a second firmware template) made the
+  client authenticate into the void (Mode A) - **fixed host-side**: the wrapper pins the client's
+  BSSID (`CLIENT_BSSID`), and the next fires' auth attempts all target the real BSSID;
+* **Mode B confirmed**: even with the correct BSSID the firmware never delivers the auth - the
+  driver's `mgmt RX delivered` counters show probe requests (0x04) only, `ap_mlme wire:
+  auth_rsp_tx=0 rx queued=0`;
+* exonerated (do not repeat): the stock-parity plan, the `0x02EA` mgmt filter (on/off identical),
+  the vendor-parity `set_mac` (class-A variance), the phantom (fixed).
 
-Next actions: (1) **cold-cycle the router while the stock-parity fire is armed** (`CLIENT=1` + the
-P1-P11 attribution pack; the interpretation checklist is in the ledger round-240 entries) - it
-tests the stock's full AP-setup order against both open questions (emission and auth forwarding);
-the fire now also reads the **firmware's own log lines** (the D2H `rd_decode` oam-log snapshot, both
-pre- and post-client) - if the firmware logs its CRX-builder gate drops (`0x49F`/`0xA4E`/`0x497`),
-the unicast-auth drop is located exactly;
-(2) host-only: decode the **frame-record builder / the SMAC RX ISR entry** (the `info[+6]` writer -
-the last RX layer), then a targeted fix; (3) the two firmware-side association prerequisites (a
-persistent arm - the class-A/self-arm lottery - and the auth forwarding) remain the blockers to a
-real association, after which the bench reversal completes.
+**The next session's plan: `opensource/docs/incoming/wifi-emission-control/next/DECODE-PLAN.md`:**
+* **Track A (highest value):** the vendor driver's own H2D runtime sequence - the stock's driver
+  runs against the SAME firmware, so the state that makes the firmware forward unicast mgmt RX is
+  a host-side post we have not made; decode the vendor module (`hi5622_wifi.ko`, the extracted
+  stock image) + the phase16-27 vendor captures.
+* **Track B:** the firmware's unicast address-match path (the campaign's original `fw_mac` suspect:
+  `06:05:04:03:02:01` vs the posted `02:00:68:69:35:01`); the MAC's address-filter slots.
+* **Track C:** the frame-record / `info[+6]` forward-flag writer (the SMAC RX ISR entry; the intc
+  registration path; a region-reference/emulation approach).
+
+**Bench queue (only with a human at the router; all lottery-gated):** the pair-B fire (`PAIRB=1`;
+needs a class-C + `golden:1` boot - the block now waits up to 20 s for the class-C state); the F2
+keepalive shape fire (`KEEPALIVE_SHAPE=2`, the emission-continuity frontier); the pinned-client
+retry fire. The fire tools and their envs are current (SESSION-HANDOVER lists them).
 
 The historical round-217/215 context (the sustain arm's first emission-continuity result) follows.
 
