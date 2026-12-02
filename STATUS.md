@@ -1199,21 +1199,42 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**CURRENT (2026-12-01 19:10): the sustain arm WORKS (window 11 s -> 54-57 s); the next fire is the
-client-inside-the-window association test, then the F1 keepalive-density continuity test.**
+**CURRENT (2026-12-02 15:32): the bench-reversal frontier is a REAL CLIENT ASSOCIATION from OUR
+stack; the client now reaches the authentication request, and the unicast auth is blocked in the
+FIRMWARE's RX path (the frame-record/forward-flag layer).**
 
-Round 217 (attended cold fire) measured the first emission-continuity result: the combined arm
-(keepalive `keepalive_ms=5000` + the handler VAP-array fix `vap_fix_auto=1`, module `e1a9f99c…`)
-kept the AP on air for **39 consecutive scans (~54 s)** versus the round-212 ~11 s, with the AP
-answering scans throughout and the VAP-array fix landing (`entry 0x0 -> 0x01010f18`). The window
-is still bounded (~57 s); the keepalive posts continued past the stop and the post-window firmware
-snapshot still read fully armed. Lane §241.
+Since the round-217 milestone much has advanced (lane `wifi-emission-control` §241-§265):
+* the host WPA2 client **scans, selects the AP's correct BSSID and sends authentication** (the
+  zero-BSSID early-scan race fixed with a rescan step); its auth frames never reach the host
+  (probes are forwarded; the D2H stall is not the cause; independent of the boot class and of
+  `ap_mlme` 0/1);
+* the **RX-drain mgmt escalation** was built and fired (`73fa5acd`, 91 params, KAT 116/116) - a
+  decisive negative: the RX rings carry **data only**, mgmt frames never enter them;
+* the firmware's **mgmt-RX chain is decoded end-to-end**: RX completion -> frame record -> id-3
+  event -> dispatch `0xBBC9C` -> resolver `0xA4FC8` -> per-frame decoder `0xBA1C8` -> group2/id2
+  message -> CRX builder `0xB9780` (gates: the per-chip RX ctx, the 0x680 cap, the per-frame
+  **forward flag `info[+6]`**) -> host `g1 id13`. The one un-decoded layer is the **frame-record
+  builder** (the SMAC RX ISR entry, not recoverable from the name table) that sets `info[+6]`;
+* the box overlay was full and once caused a silent stale-rung fire; the wrapper now has an FS
+  preflight + a deployed-rung hash gate;
+* the **stock-parity plan** (the stock's own AP-setup order: the five vendor band-config messages
+  `0x01CF/0x03E4/0x000B/0x0052/0x003C`, the forced `0x0073 {3}` state, the `0x0124` re-post and
+  `0x015D`) is **one param away** (`stock_parity=1 + vap_two_cycle=0`) and the HT20 fixture is
+  staged - it has **never been fired**; the first-ever fire is ARMED.
 
-Next: (1) the **client association inside the window** - `bash build/assoc-final-fire-lineA.sh`
-with `CLIENT=1` (the wrapper's round-218 timing fix starts the supplicant as soon as the bounded
-scan phase ends, i.e. during the window); (2) then the **F1 keepalive-density** arm
-(`KEEPALIVE_MS=2000`/`1000`, no rebuild) to test whether the deadline is reset-per-event, per
-`sustain-arm/FALLBACK-ARMS.md`.
+Next actions: (1) **cold-cycle the router while the stock-parity fire is armed** (`CLIENT=1` + the
+P1-P11 attribution pack; the interpretation checklist is in the ledger round-240 entries) - it
+tests the stock's full AP-setup order against both open questions (emission and auth forwarding);
+(2) host-only: decode the **frame-record builder / the SMAC RX ISR entry** (the `info[+6]` writer -
+the last RX layer), then a targeted fix; (3) the two firmware-side association prerequisites (a
+persistent arm - the class-A/self-arm lottery - and the auth forwarding) remain the blockers to a
+real association, after which the bench reversal completes.
+
+The historical round-217/215 context (the sustain arm's first emission-continuity result) follows.
+
+Last measured emission-continuity result (round 217): the combined arm (`keepalive_ms=5000` +
+`vap_fix_auto=1`, module `e1a9f99c…`) kept the AP on air for **39 consecutive scans (~54 s)**
+versus the round-212 ~11 s; the window is still bounded (~57 s). Lane §241.
 
 Round 215 completed the arm host-only: the round-82 driver TX keepalive (`keepalive_ms`) **plus**
 the g0-id6 handler VAP-array fix (`vap_fix_auto`, ported from the association line - the handler
