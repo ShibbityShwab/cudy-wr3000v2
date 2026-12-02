@@ -1,8 +1,7 @@
-# SESSION-HANDOVER - Cudy WR3000 v2.0 (2026-12-02 16:40 +07: THE ASSOCIATION FRONTIER IS MODE B -
-# the firmware does not deliver the client's UNICAST auth to the host; the host-side parameter
-# space is exhausted (six attended fires today); the next work is HOST-ONLY decode - see
-# `opensource/docs/incoming/wifi-emission-control/next/DECODE-PLAN.md`. Lane REPORT §266-§268,
-# ledger 1,639, EV-430..EV-432)
+# SESSION-HANDOVER - Cudy WR3000 v2.0 (2026-12-02 18:10 +07: THE MASS-ULTRAWORK HOST-ONLY
+# DECODE IS COMPLETE - the three Mode-B tracks are answered, nothing was fired, the stock identity
+# rung is staged; the next fire queue is `opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md`.
+# Lane REPORT §269-§275; ledger 2026-12-02 ~18:00; EV-433..EV-442.)
 
 **What this is.** A one-page, dated snapshot for the next session. It is **not** the live page:
 [`STATUS.md`](STATUS.md) wins (sections 0/4), the physical invariants are
@@ -10,92 +9,109 @@
 cost fires are [`LESSONS.md`](LESSONS.md), and the newest ledger evidence wins over any older
 claim. Refresh this file instead of appending to it.
 
-## THE CURRENT STATE (2026-12-02 16:40): Mode B confirmed; the host side is exhausted; the decode plan is written
+## THE CURRENT STATE (2026-12-02 18:10): the decode is done host-only; the bench is untouched
 
-**Today's six attended cold fires** (`build/linux-kbuild/waves/round242-stockparity` ..
-`round247-setmaconce`):
+**The operation.** `next/MASS-ULTRAWORK-OPERATION.md` launched 7 parallel track agents, 7
+adversarial verifier agents and 1 driver implementer over the three Mode-B tracks; every report was
+independently re-derived and every surviving claim is graded + has a regeneration command. **No
+router contact of any kind happened** (no rsh/rscp, no UART, no TFTP, no firmware flash, no fire):
+the bench state is unchanged from round 247.
 
-1. **round242 - the first-ever stock-parity fire** [V]: the stock's own AP-setup order ran
-   (AP_START=OK; the five vendor band-config frames `0x01CF/0x03E4/0x000B/0x0052/0x003C` posted;
-   the forced `0x0073 {3}`, the `0x0124` re-post, `0x015D`, the `0x0065`/`0x0242` starts; zero
-   refusals); **the AP radiated** (the client saw BSS `02:00:68:69:35:01` at -36 dBm and selected
-   it); the client's 4 auths **all timed out**; P8 +14. **The stock-parity hypothesis is
-   exonerated.**
-2. **round243/244 - the phantom zero-BSSID beacon found** [V]: the client's scan table holds TWO
-   entries for the SSID - the real BSSID (caps 0x1431) and a **phantom `00:00:00:00:00:00`**
-   (caps 0x1531, a second firmware beacon template with the BSSID field zeroed); wpa_supplicant
-   sometimes selected the phantom and authenticated to `00:00:00:00:00:00` (Mode A - the round-230
-   "zero-BSSID race"). The MAC's address entries are correct (pair A/B = 0x200/0x68693501).
-3. **round245 - Mode B confirmed** [V]: the client's BSSID pinned (`bssid=02:00:68:69:35:01`; all
-   5 auth attempts to the correct BSSID, zero to the phantom) and the firmware **still does not
-   deliver the auth**: the driver's `mgmt RX delivered` counters show **probe requests (0x04)
-   only**; the auth (0x0B) never arrives; `ap_mlme wire: auth_rsp_tx=0 rx queued=0`.
-4. **round246 (`MGMT_FILTER=0`)**: identical - the driver's invented `0x02EA` filter post is not
-   the discriminator (the stock's capture had no such message).
-5. **round247 (`SET_MAC_TWICE=0`, the vendor-parity set_mac)**: a class-A variance (the MAC
-   received no client frames); the hypothesis untested.
+**The answers.**
+* **Track A - negative for the "missing H2D message" hypothesis** [V]: the vendor module's H2D
+  config surface is covered by our stock-parity line; the stock's own 1,129-record capture has no
+  unexplained message; the vendor host writes no MAC accept/filter register. The H2D key-`0x014D`
+  generic register-write is debug-only (optional `wifi_debug.ko` "regwrite", factory mode) and
+  withdrawn as the lever. The one capture-proven stock path never validly fired - a **single
+  key-`0x0000` set_mac with mode byte 0** (chain-A branch; the accepted line posts twice and
+  RMW-writes firmware RAM `u8[mctx+0x3E9]=2`) - is implemented as the fail-closed
+  `stock_setmac_once` module param.
+* **Track B**: pair A/B are written and **exonerated** as the drop cause (the "pair B=0" datum was
+  a probe-arithmetic bug); the host/local decision is the MAC-stamped **SPLIT** at `0xB9D1E`
+  (descriptor route bits, CPU0 never authors them); the CPU0 auth block `0x8F77C/0x8F874` is a
+  pass-through additive filter (duplicate/rate only), so it cannot consume a first auth. A
+  **read-only attribution pass** (band-0 counter ladder + the band-object auth snapshot
+  `0x408164CC/D0/D2/D8` + `0x40829329`) is the decisive next measurement.
+* **Track C**: the `info[+6]` byte is the **CPU0 CRX builder's destination index**
+  (`0xB9BDA/0xB9F8C`, downstream of the delivery decision) - not a hardware forward flag. The SMAC
+  ACK/response builder is permanently gated (`u8[per-link+0x115]==1` with no writer of 0;
+  `u32[per-link+0x40]` never written) - explains the client's auth timeouts, not the missing host
+  delivery. The CPU0 interrupt/vector/registration path is decoded and qemu-verified (ROM vector ->
+  `0xC2EFC` -> ids `0x31/0x37` -> the RX producer `0xB53A4`).
 
-**The failure signature (the whole game now):** probes (broadcast) are delivered to the host; the
-unicast AUTH (DA = the AP's MAC) is not. The SAME firmware works with the VENDOR driver - so a
-host-side state we have not set (or the firmware's unicast address match) is responsible.
+**The retraction (read this before citing older docs).** The old-era "the earlier association era
+delivered the client's auth" premise (REPORT §44.2/§69.1, EV-413) is FALSE: the `86 B` g0-id6 post
+is a **26-B deauth**, the `252 B` post is the probe response; the only delivered frame was the
+client's probe request (0x04). The unicast auth was **never** delivered in any recorded era. The
+corrected old-era record is `build/evidence-bench-gates/2026-11-29-r1-mgmt.txt`; the fire wrapper's
+comment is corrected in place.
 
-**The next work is HOST-ONLY** (`next/DECODE-PLAN.md`):
-* **Track A** - the vendor driver's own H2D runtime sequence (the stock's driver works with the
-  same firmware; the missing message is likely a runtime/per-VAP rx-config post).
-* **Track B** - the firmware's unicast address-match path (the campaign's original `fw_mac` suspect:
-  the driver's set_mac readback once showed `06:05:04:03:02:01` vs the posted `02:00:68:69:35:01`).
-* **Track C** - the frame-record / `info[+6]` forward-flag writer (the SMAC RX ISR entry).
+**The staged driver rung (built, host-tested, NOT fired).** `stock_setmac_once` (0 = default,
+wire- and device-access-identical to the accepted line; 1 = the stock path): 93 params, CC=63,
+0 warnings, ALL GATES PASS; tree module `65137ebd...` (1,850,040 B), deploy strip-debug
+`138553e8...` (527,488 B); accepted KAT 116/116 + new KAT 75/75; tracked patch
+`wifi-emission-control/next/trackA/patches/0001-stock-setmac-once.patch` (`78c85ecc...`); verifier
+V-A5: safe to stage. The fire queue is `next/FIRE-QUEUE.md`.
 
-**The bench queue (only when a cycle is free; all lottery-gated):**
-* the pair-B address-entry fire (`PAIRB=1`; needs a class-C **golden:1** boot - the block now waits
-  up to 20 s for the class-C state; the golden:0 page state has blocked every attempt so far);
-* the F2 keepalive frame-shape fire (`KEEPALIVE_SHAPE=2 KEEPALIVE_MS=5000`; the emission-continuity
-  frontier - a beacon-class keepalive);
-* the pinned-client retry fire (`CLIENT=1 CLIENT_EARLY=1`, the BSSID pin is now automatic).
+## THE NEXT FIRE QUEUE (attended; human at the bench; recovery door armed)
 
-## THE FIRE TOOLS (current state, all tracked)
+Full recipes/PASS-FAIL/stop rules: `opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md`.
+1. **Q1 - the stock identity rung** (`STOCK_PARITY=1 VAP_TWO_CYCLE=0 SET_MAC_TWICE=0
+   STOCK_SETMAC_ONCE=1 CLIENT=1 CLIENT_EARLY=1 KEEPALIVE_MS=0 D2H_KICK_S=2`) + the free **g1-id13
+   size census** in the same boot (a `total=0x5a` node in the auth window = first proof of firmware
+   auth delivery) + the **AP_MLME=0 A/B control**.
+2. **Q3 - the read-only attribution pass** (one boot, no writes): B1 mac-filter probe pack + B2 auth
+   snapshot + C1 counter ladder + the firmware log ring (`0xA6A/0x984/0x49F/0x6FC`).
+3. **Q4** the 0x014D regwrite instrument (validation only) and **Q5/Q6 demoted** (the 0x02C2
+   auth-gate rung is withdrawn by verification; the class-register pre-release write stays
+   read-only-first).
+Standing precondition for every fire: a captured on-air client auth (`DA=02:00:68:69:35:01`,
+subtype `0x0b`) - without it the run is INVALID, not negative.
 
-`build/lineA-box.sh` + `build/assoc-final-fire-lineA.sh` (tracked copies in
-`opensource/docs/incoming/wifi-emission-control/tools/`). The wrapper's envs:
-`KEEPALIVE_MS ALLOW_FRAMES FRAME_GAP_MS VAP_FIX_AUTO D2H_KICK_S CLIENT_EARLY AP_MLME PAIRB
-STOCK_PARITY VAP_TWO_CYCLE KEEPALIVE_SHAPE SET_MAC_TWICE MGMT_FILTER WAIT_MIN CLIENT_BSSID EMISSION
-CLIENT W`. The wrapper: the recovery-door gate, the fresh-boot wait (`WAIT_MIN`, default 20;
-60 for long absences), the FS preflight (exit 8), the rung hash gate (exit 7), the shape preflight
-(exit 9), the BSSID-pinned client, the D2H oam-log readout (pre- and post-client), the RUN VERDICT.
+## THE FIRE TOOLS AND PINS (current state, all tracked)
 
-**The module:** `/home/shibbityshwab/stockparity/artifacts/hi5622_wifi.stockparity.strip-debug.ko`
-(`c6536119…`, 92 params; build: `bash /home/shibbityshwab/stockparity/tools/build.sh`; the driver
-tree `/home/shibbityshwab/stockparity/tree`).
-
-**The driver's mgmt path facts:** `mgmt_rx=1` (the D2H mgmt decode to cfg80211) and `mgmt_filter=1`
-(the invented 0x02EA filter post) are both in the rung's line; the delivered-subtype counters and
-the ap_mlme wire counters are the live readouts (`dmesg | grep "mgmt RX delivered"`,
-`cfg80211_status`).
+* wrapper `build/assoc-final-fire-lineA.sh` (tracked copy `wifi-emission-control/tools/`,
+  sha `b6e412cd...`) + rung `build/lineA-box.sh` (`82b639cc...`): recovery-door gate, fresh-boot
+  wait (`WAIT_MIN`), FS preflight (exit 8), rung hash gate (exit 7), shape preflight (exit 9), the
+  BSSID-pinned client, the D2H readouts, the RUN VERDICT; **NEW**: the `STOCK_SETMAC_ONCE`
+  plumbing (default 0; stale-artifact preflight exit 10; the `STOCK_ONCE GATE` evidence line; the
+  read-only admission readback).
+* The module: `/home/shibbityshwab/stockparity/artifacts/hi5622_wifi.stockparity.strip-debug.ko`
+  (`138553e8...`); the tree `/home/shibbityshwab/stockparity/tree`; build
+  `bash /home/shibbityshwab/stockparity/tools/build.sh` (now EXPECT_CC=63, EXPECT_PARAMS=93).
+* Env set: `KEEPALIVE_MS ALLOW_FRAMES FRAME_GAP_MS VAP_FIX_AUTO D2H_KICK_S CLIENT_EARLY AP_MLME
+  PAIRB STOCK_PARITY VAP_TWO_CYCLE KEEPALIVE_SHAPE SET_MAC_TWICE MGMT_FILTER STOCK_SETMAC_ONCE
+  WAIT_MIN CLIENT_BSSID EMISSION CLIENT W`.
 
 ## THE HARD RULES (unchanged - they cost fires)
 
 - **UART is READ-ONLY**; the bench link is the adapter with MAC `00:e0:4c:68:02:14`
   (`enp103s0u1u3`), NM-unmanaged, 192.168.1.88/24 + 192.168.10.44/24; the phone tether is a
-  different adapter. `tools/bench-link.sh` must PASS.
+  different adapter. `tools/bench-link.sh` must PASS (run it and record it).
 - **Recovery is physical** (power-off + RESET held + TFTP); every fire is human-attended with the
-  door armed (`tools/recovery-card.sh`).
+  door armed (`tools/recovery-card.sh`). No human at the bench = no fire.
 - Never write CA `0x400392f0`; never read the RC misc window `0x10161000`; never `rmmod` the
   vendor modules; no secrets/vendor binaries in tracked text; the ledger is append-only.
-- The wrapper fails closed on a full box FS (exit 8) and on a stale rung deploy (exit 7) - the
-  round-232 incident.
-- **The box after today's last fire:** on the round-247 boot (class A), the module loaded, no
-  rmmod; the recovery door READY.
+- The wrapper fails closed on a full box FS (exit 8) and on a stale rung deploy (exit 7).
+- `tools/check-init-shadow.sh` must PASS before any fire (manual gate - run and record it).
+- The box after round 247: on the round-247 boot (class A), the module loaded, no rmmod; the
+  recovery door READY. Nothing in this decode operation touched it.
 
 ## WHERE THINGS ARE
 
 | what | where |
 | --- | --- |
 | live state | [`STATUS.md`](STATUS.md) §0/§4 |
-| **the next-session decode plan** | `opensource/docs/incoming/wifi-emission-control/next/DECODE-PLAN.md` |
-| the lane record | `opensource/docs/incoming/wifi-emission-control/REPORT.md` (§266-§268 are today) |
-| today's fire evidence | `build/linux-kbuild/waves/round242-stockparity` .. `round247-setmaconce` |
-| the vendor/stock capture leads | `opensource/docs/phase16..27/`; `wifi-stock-parity/README.md` |
-| the module / driver tree | the stockparity artifacts + tree (above) |
-| the firmware image | `/home/shibbityshwab/recovery-extract/lib/firmware/hi_wifi/FIRMWARE.bin` |
+| the operation brief | `opensource/docs/incoming/wifi-emission-control/next/MASS-ULTRAWORK-OPERATION.md` |
+| Track A (H2D/capture/regwrite/rung) | `.../next/trackA/` (A1, A2, A3, A4, A5, A6 + claims + patch) |
+| Track B (address/route/auth block) | `.../next/trackB/` (B1, B2 + probes) |
+| Track C (writer/SMAC/intc) | `.../next/trackC/` (C1, C2) |
+| the adversarial verifications | `.../next/verification/` (V-A1, V-A2, V-A5, V-B1, V-B2, V-C1, V-C2 + verdicts) |
+| **the next fire queue** | `.../next/FIRE-QUEUE.md` |
+| the (now-executed) decode plan | `.../next/DECODE-PLAN.md` (its RESULT banner points at the answers) |
+| the lane record | `opensource/docs/incoming/wifi-emission-control/REPORT.md` §269-§275 (and §266-§268 for the fires) |
+| the fire evidence | `build/linux-kbuild/waves/round242-stockparity` .. `round247-setmaconce` |
+| the firmware image | `/home/shibbityshwab/recovery-extract/lib/firmware/hi_wifi/FIRMWARE.bin` (928,920 B, `7fc87e20...`, CA = file offset + 0x40000) |
+| the vendor modules | `rootfs-2.5.24/lib/modules/5.10.201/hi5622v100_{wifi,plat}.ko` (the bench stock; wifi = `de78ec07...`) |
 | the ledger | `mem-entries.md` / `mem-entries-INDEX.md` (newest wins) |
-| the evidence index | `EVIDENCE-INDEX.md` (EV-397..EV-432) |
+| the evidence index | `EVIDENCE-INDEX.md` (EV-433..EV-442 are this operation) |

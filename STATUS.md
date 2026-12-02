@@ -1,4 +1,6 @@
-**Updated:** 2026-12-02 16:40 +07 (host clock; **MODE B CONFIRMED - THE UNICAST AUTH IS NOT DELIVERED; THE HOST SIDE IS EXHAUSTED; THE NEXT WORK IS HOST-ONLY DECODE.** Today's six attended fires: the first-ever stock-parity fire (AP_START=OK, the five vendor band-config frames posted, the AP radiated at -36 dBm, the client's 4 auths still timed out); the phantom zero-BSSID beacon found (Mode A; fixed host-side by pinning the client's BSSID); with the pin, all auths target the correct BSSID and the firmware STILL does not deliver them (Mode B; probes are delivered, the auth never is); `mgmt_filter=0` identical; `set_mac_twice=0` a class-A variance. The next session's plan: `opensource/docs/incoming/wifi-emission-control/next/DECODE-PLAN.md` (the vendor driver's H2D runtime sequence; the firmware's unicast address-match path; the frame-record forward-flag writer). Lane §266-§268, EV-430..EV-432.)
+**Updated:** 2026-12-02 18:10 +07 (host clock; **HOST-ONLY MASS-ULTRAWORK DECODE COMPLETE - the three Mode-B tracks are answered, nothing was fired, the stock identity rung is staged (`stock_setmac_once`, 93-param module `65137ebd...`); the pair-B cause and the old-era "auth was delivered" regression are RETRACTED; the next fire queue is `opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md`.** See §0 for the five state changes; lane REPORT §269-§275; EVIDENCE-INDEX EV-433..EV-442; ledger 2026-12-02 18:00/18:05.)
+
+**Updated (SUPERSEDED, history):** 2026-12-02 16:40 +07 (host clock; **MODE B CONFIRMED - THE UNICAST AUTH IS NOT DELIVERED; THE HOST SIDE IS EXHAUSTED; THE NEXT WORK IS HOST-ONLY DECODE.** Today's six attended fires: the first-ever stock-parity fire (AP_START=OK, the five vendor band-config frames posted, the AP radiated at -36 dBm, the client's 4 auths still timed out); the phantom zero-BSSID beacon found (Mode A; fixed host-side by pinning the client's BSSID); with the pin, all auths target the correct BSSID and the firmware STILL does not deliver them (Mode B; probes are delivered, the auth never is); `mgmt_filter=0` identical; `set_mac_twice=0` a class-A variance. The next session's plan: `opensource/docs/incoming/wifi-emission-control/next/DECODE-PLAN.md` (the vendor driver's H2D runtime sequence; the firmware's unicast address-match path; the frame-record forward-flag writer). Lane §266-§268, EV-430..EV-432.)
 
 **Updated (SUPERSEDED, history):** 2026-12-02 10:45 (host clock; the emission A/B reported "closed" - withdrawn by the line above; the §226/§229/§234 conclusion is corrected in lane §235)
 
@@ -9,6 +11,49 @@
 invariants live in `BENCH-FACTS.md`; the procedure is `RUNBOOK.md`.
 
 ## 0. THE 2026-12-01 CORRECTION (read first): the A/B never started an AP
+
+### 2026-12-02 18:10 update (the mass-ultrawork HOST-ONLY decode - read this first)
+
+The Mode-B decode plan ran host-only (no router contact, no fire) and answered its three tracks;
+the full record is lane REPORT §269-§275, the track reports are
+`opensource/docs/incoming/wifi-emission-control/next/track{A,B,C}/`, and the next fire queue is
+`next/FIRE-QUEUE.md`. The five things that change the state page:
+
+1. **Track A is a decisive negative for the "missing H2D message" hypothesis** [V]: the vendor
+   module's H2D config surface is covered by our stock-parity line, the stock's own 1,129-record
+   capture has no unexplained post-start message, and the vendor host writes no MAC accept/filter
+   register. The H2D key-`0x014D` generic register-write is **debug-only** (the optional
+   `wifi_debug.ko` "regwrite" command, factory mode only) and is withdrawn as the missing lever.
+   The one capture-proven stock path never validly fired - a **single key-`0x0000` set_mac with
+   mode byte 0** (the chain-A branch; the accepted line posts twice + writes firmware RAM
+   `u8[mctx+0x3E9]=2`) - is implemented as the fail-closed `stock_setmac_once` param: **93 params,
+   CC=63, 0 warnings, ALL GATES PASS**, module `65137ebd...` 1,850,040 B, deploy strip-debug
+   `138553e8...` 527,488 B, KAT 116/116 + 75/75, tracked patch `78c85ecc...`; verifier V-A5:
+   safe to stage.
+2. **Track B**: pair A/B are **written and exonerated** as the drop cause - the sibling
+   "pair B=0" datum was a probe-arithmetic bug (CA `0x400420EC + 0xF4` instead of `0x400420F4`).
+   The host/local decision is the MAC-stamped **SPLIT** at `0xB9D1E` (descriptor route bits; CPU0
+   never authors them); the CPU0 auth block `0x8F77C/0x8F874` is a pass-through additive filter
+   (duplicate/rate only), so it cannot consume a first auth. One **read-only attribution pass**
+   (band-0 counter ladder + the band-object auth snapshot `0x408164CC/D0/D2/D8` + `0x40829329`)
+   localises the drop in one attended boot; the old pair-B write experiment is withdrawn.
+3. **Track C**: the `info[+6]` byte is the **CPU0 CRX builder's destination index**
+   (`0xB9BDA/0xB9F8C`, downstream of the append decision) - not a hardware forward flag, so it
+   cannot explain the auth-vs-probe asymmetry. The SMAC ACK/response builder is permanently gated
+   (`u8[per-link+0x115]==1` with no writer of 0; `u32[per-link+0x40]` never written) - the missing
+   ACK explains the client's timeouts but not the host non-delivery. The CPU0
+   interrupt/vector/registration path is decoded and qemu-verified (ROM vector -> `0xC2EFC` ->
+   ids `0x31/0x37` -> the RX producer `0xB53A4`).
+4. **The old-era "the auth was delivered then" premise is RETRACTED** (A3): the earlier
+   association-era `86 B` g0-id6 post is a **26-B deauth**, the `252 B` post is the probe
+   response; the only delivered frame was the client's probe request (0x04). There is no RX
+   regression; EV-413 is superseded by EV-433.
+5. **Nothing was fired**; the bench state is unchanged from round 247. The staged fire queue is
+   `next/FIRE-QUEUE.md` (Q1 the stock identity rung + the free g1-id13 size census; Q2 the
+   AP_MLME=0 A/B control; Q3 the read-only attribution pass; Q4 the 0x014D instrument, validation
+   only; Q5-Q6 demoted).
+
+### The 2026-12-01 correction (history)
 
 **What was wrong.** Rounds 183-210 ran the LINE A rung (`build/lineA-box.sh`) with a reduced insmod
 parameter set that set `vap_two_cycle=1` but omitted `vap_start_g0=1`. The deployed stockparity
@@ -1199,36 +1244,39 @@ The Wi-Fi research line reached its documented ceiling. Hardware-validated, in o
 
 ## 4. Next action
 
-**CURRENT (2026-12-02 16:40): Mode B - the firmware does not deliver the client's unicast auth to
-the host. The host-side parameter space is exhausted; the next work is HOST-ONLY decode (no router
-cycles needed).**
+**CURRENT (2026-12-02 18:10): the mass-ultrawork HOST-ONLY decode is complete; NOTHING was
+fired. The next action is the staged fire queue `next/FIRE-QUEUE.md`, in this order:**
 
-The bench proved (six fires today; lane `wifi-emission-control` §266-§268):
-* the **stock's own AP-setup parity runs and the AP radiates** (the first-ever firing of the five
-  vendor band-config messages; the client sees the AP at -36 dBm and selects the correct BSSID);
-* the **phantom zero-BSSID beacon** (`00:00:00:00:00:00`, a second firmware template) made the
-  client authenticate into the void (Mode A) - **fixed host-side**: the wrapper pins the client's
-  BSSID (`CLIENT_BSSID`), and the next fires' auth attempts all target the real BSSID;
-* **Mode B confirmed**: even with the correct BSSID the firmware never delivers the auth - the
-  driver's `mgmt RX delivered` counters show probe requests (0x04) only, `ap_mlme wire:
-  auth_rsp_tx=0 rx queued=0`;
-* exonerated (do not repeat): the stock-parity plan, the `0x02EA` mgmt filter (on/off identical),
-  the vendor-parity `set_mac` (class-A variance), the phantom (fixed).
+1. **Q1 - the stock identity rung fire** (the highest-value host-side experiment): the one
+   capture-proven stock path never validly tested (a single key-`0x0000` set_mac with mode byte 0;
+   round 247's `SET_MAC_TWICE=0` test was a class-A variance). Env:
+   `STOCK_PARITY=1 VAP_TWO_CYCLE=0 SET_MAC_TWICE=0 STOCK_SETMAC_ONCE=1 CLIENT=1 CLIENT_EARLY=1
+   KEEPALIVE_MS=0 D2H_KICK_S=2` with the 93-param module (tree `65137ebd...`, deploy
+   `138553e8...`). PASS = `mgmt RX delivered` subtype `0x0b` and/or hostapd `authenticated`;
+   invalid on a class-A boot. In the SAME boot, run the free **g1-id13 size census** (a `total=0x5a`
+   90-B node in the client's auth window = first-ever proof of firmware auth delivery) and the
+   **AP_MLME=0 A/B control**.
+2. **Q3 - the read-only attribution pass** (one attended boot, no writes): the B1 mac-filter probe
+   pack + the B2 band-object auth snapshot (`0x408164CC/D0/D2/D8`) + `0x40829329` + the C1 counter
+   ladder (`0x4082D8B0/B1/BC/BD/B5/BE`) + the firmware log ring (`0xA6A/0x984/0x49F/0x6FC`). This
+   one boot separates the MAC intake / the CPU0 forwarding / the builder.
+3. **Q4 - the 0x014D regwrite instrument** (validation only; the lead was closed - debug-only
+   carrier) and **Q5/Q6 demoted** (the 0x02C2 auth-gate rung is withdrawn by verification: the
+   gate key is `0x0FDC`, and the block is a pass-through filter; the class-register pre-release
+   write stays read-only-first).
 
-**The next session's plan: `opensource/docs/incoming/wifi-emission-control/next/DECODE-PLAN.md`:**
-* **Track A (highest value):** the vendor driver's own H2D runtime sequence - the stock's driver
-  runs against the SAME firmware, so the state that makes the firmware forward unicast mgmt RX is
-  a host-side post we have not made; decode the vendor module (`hi5622_wifi.ko`, the extracted
-  stock image) + the phase16-27 vendor captures.
-* **Track B:** the firmware's unicast address-match path (the campaign's original `fw_mac` suspect:
-  `06:05:04:03:02:01` vs the posted `02:00:68:69:35:01`); the MAC's address-filter slots.
-* **Track C:** the frame-record / `info[+6]` forward-flag writer (the SMAC RX ISR entry; the intc
-  registration path; a region-reference/emulation approach).
+**What is now settled (do not re-litigate):** the vendor H2D config surface is covered (no missing
+message); the vendor host writes no MAC accept/filter register; pair A/B are written and exonerated
+(the "pair B=0" datum was a probe bug); `info[+6]` is the CPU0 builder's destination index
+(downstream of the delivery decision); the SMAC ACK gate is permanently blocked (explains the
+client's timeouts, not the host non-delivery); the old-era "the auth was delivered then" premise
+is retracted (the 86-B post is a 26-B deauth; the unicast auth was never delivered in any recorded
+era). The surviving frontier is the MAC-stamped **SPLIT** route / MAC RX admission, with the
+read-only attribution pass as the decisive next measurement.
 
-**Bench queue (only with a human at the router; all lottery-gated):** the pair-B fire (`PAIRB=1`;
-needs a class-C + `golden:1` boot - the block now waits up to 20 s for the class-C state); the F2
-keepalive shape fire (`KEEPALIVE_SHAPE=2`, the emission-continuity frontier); the pinned-client
-retry fire. The fire tools and their envs are current (SESSION-HANDOVER lists them).
+**The corrected exonerations (do not repeat):** the stock-parity plan, the `0x02EA` mgmt filter
+(on/off identical; the message IS vendor-authentic), the pair-B write, the phantom (fixed), the
+old-era regression premise (retracted).
 
 The historical round-217/215 context (the sustain arm's first emission-continuity result) follows.
 
