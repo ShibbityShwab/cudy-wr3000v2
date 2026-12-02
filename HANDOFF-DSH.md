@@ -1,5 +1,7 @@
 # HANDOFF (DeepSeek Harness) — Cudy WR3000 v2.0 / Hi5622v100 bench campaign
 
+**UPDATED 2026-12-02 15:40 host clock - READ [`SESSION-HANDOVER.md`](SESSION-HANDOVER.md) FIRST:** the current snapshot (round 251: the association frontier; the firmware RX chain decoded end-to-end; the stock-parity fire armed; the F2 shape arm built). Everything below this line is the 2026-11-29/12-01 history.
+
 **Written:** 2026-11-29 19:00 host clock (rounds 189-209: the DSH pickup, the attended fires, the pair-A expeditions, the G18/staged-chain decode, the band-config rung, the recovered emission-era module, the capture-validity correction and **THE CONFIRMED EMISSION**; root HEAD + this handoff)
 **UPDATED 2026-12-01 14:00 host clock — READ THIS FIRST:** the emission-era A/B (rounds 183-210)
 **never started an AP.** The LINE A rung omitted `vap_start_g0=1`, the stockparity module's
