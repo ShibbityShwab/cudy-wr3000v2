@@ -99,6 +99,23 @@ sibling type-byte patch `0x5148F: 0x02 -> 0xFF`. L3 is STAGED, NOT authorized. R
 REPORT §278, `next/trackA/A9/A10/A11`, EVIDENCE-INDEX EV-448/EV-449/EV-450, ledger 2026-12-02
 21:25.
 
+**PHASE 4 (2026-12-02 22:30-23:35, host-only) - the forwarder is exonerated; the loss is downstream of the
+append.** The Phase-4 decode ("A12-post-snapshot-lost-path.md", 885 lines) shows the peer-lookup miss at
+`0x908E4` is not a drop: it goes to the flag re-evaluation block `0x911FC` (the `0x911F6` clear belongs
+to action/control/beacon branches), the flag stays 1, the flow reaches `0x914A0 -> 0x9148C`, the tail
+predicate is false for every live class object, `0x8F77C` returns 0 with flag 1, and the caller appends at
+`0x91966/0x9196A`; the builder `0xBA0A0-0xBA17A` builds the g1 id13 and posts it via `0x102760`. So the
+loss is in hcc queue0 / its drainer or the D2H deposit/notify/host-read stage; the round268 datum is
+confounded (that boot's G18 config_syn timed out and D2H DIRECT saw only id1/id2 - the g1 channel was
+already dead at AP start). The new read-only **`poststate`** probe (`patches/0006-poststate-probe.patch`
+`c1906708...`) reads the hcc instance/dest0/queue0 state, the `g1 id13` accepted-post counter
+(`[group1+4]+13*16+8`) with the mandatory g1 id3 liveness counter, the class00 dest nibble + type/state,
+the D2H notify latch/shadow and `out1 0x40039014`, the band counters and the last-auth snapshot. One
+attended fire + one `cat poststate` decides R1 (enqueued-not-delivered), R2 (undrained queue) or R3 (post
+rejected at 0xBA17A). Final Phase-4 pins: module `b4505cc6...` (1,879,068 B, 93 params), deploy
+`0a8fc835...` (543,224 B), patches 0002-0006, KAT 116/87/85. Record: lane REPORT §280, A12/A13,
+EVIDENCE-INDEX EV-453/EV-454, ledger 2026-12-02 23:35.
+
 ## THE NEXT FIRE QUEUE (attended; human at the bench; recovery door armed)
 
 Full recipes/PASS-FAIL/stop rules: `opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md`.
