@@ -1225,6 +1225,9 @@ Since the round-217 milestone much has advanced (lane `wifi-emission-control` §
 Next actions: (1) **cold-cycle the router while the stock-parity fire is armed** (`CLIENT=1` + the
 P1-P11 attribution pack; the interpretation checklist is in the ledger round-240 entries) - it
 tests the stock's full AP-setup order against both open questions (emission and auth forwarding);
+the fire now also reads the **firmware's own log lines** (the D2H `rd_decode` oam-log snapshot, both
+pre- and post-client) - if the firmware logs its CRX-builder gate drops (`0x49F`/`0xA4E`/`0x497`),
+the unicast-auth drop is located exactly;
 (2) host-only: decode the **frame-record builder / the SMAC RX ISR entry** (the `info[+6]` writer -
 the last RX layer), then a targeted fix; (3) the two firmware-side association prerequisites (a
 persistent arm - the class-A/self-arm lottery - and the auth forwarding) remain the blockers to a
