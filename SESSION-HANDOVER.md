@@ -1,7 +1,7 @@
 # SESSION-HANDOVER - Cudy WR3000 v2.0 (2026-12-02 18:10 +07: THE MASS-ULTRAWORK HOST-ONLY
 # DECODE IS COMPLETE - the three Mode-B tracks are answered, nothing was fired, the stock identity
 # rung is staged; the next fire queue is `opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md`.
-# Lane REPORT §269-§275; ledger 2026-12-02 ~18:00; EV-433..EV-442.)
+# Lane REPORT §269-§275; ledger 2026-12-02 ~18:00; EV-433..EV-443.)
 
 **What this is.** A one-page, dated snapshot for the next session. It is **not** the live page:
 [`STATUS.md`](STATUS.md) wins (sections 0/4), the physical invariants are
@@ -114,4 +114,4 @@ subtype `0x0b`) - without it the run is INVALID, not negative.
 | the firmware image | `/home/shibbityshwab/recovery-extract/lib/firmware/hi_wifi/FIRMWARE.bin` (928,920 B, `7fc87e20...`, CA = file offset + 0x40000) |
 | the vendor modules | `rootfs-2.5.24/lib/modules/5.10.201/hi5622v100_{wifi,plat}.ko` (the bench stock; wifi = `de78ec07...`) |
 | the ledger | `mem-entries.md` / `mem-entries-INDEX.md` (newest wins) |
-| the evidence index | `EVIDENCE-INDEX.md` (EV-433..EV-442 are this operation) |
+| the evidence index | `EVIDENCE-INDEX.md` (EV-433..EV-443 are this operation) |
