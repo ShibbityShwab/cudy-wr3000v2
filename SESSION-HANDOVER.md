@@ -139,6 +139,32 @@ Next fire (any boot) uses the final artifact; the Phase-4 post-append decision r
 test on the next entry-witness boot. No writes, no firmware patch; the bench was only read
 read-only in this phase.
 
+**PHASE 6 (2026-12-03, host-only) - the route/class/D2 stamp is MAC-owned, the SMAC mode word is a
+per-band task-state signature, and two decisive bench techniques are staged.** The decode (A17,
+1,137 lines) shows the SPLIT/route/D2 stamp is written by the MAC (D2 = bits 4-6 of the raw route
+word `u16[slotbase+0x2A]`; the CPU0 builder only reads it at `0xB9A04`, copies it to `rxinfo[0x15]`
+and tests it once at `0xB9D4E` on the route==8 branch; no CPU store, no driver bit - **no host lever
+for D2**). The classgate3 RC words are not the per-frame class (delivered frames measure class=1,
+route word `0x0040`, D2 `0x40`), and the RX-complete mask at band+`0xE8` is written only by band
+start/completion/stop save-restores (ISRs read-only). The follow-up (A18-mode, 424 lines) resolved
+the SMAC band mode word `+0x50` into a **per-band task-state signature**: IDLE `0xF3BF037B` / WORK-
+normal `0xF3BF027B` / WORK-type2 `0xF3BD027B` / SCAN `0xF3B5037B`, selected by the band task state
+byte `u8[rxctx+0x1C8]` plus the work list inside WORK. **Live confirmation on the no-entry boot:**
+state byte `0x01` = WORK and band0 mode = WORK-type2 `0xF3BD027B`, band1 = IDLE `0xF3BF037B`. Host
+leverage: `mode_words` refuted; the only decoded message touching `+0x50` is the Table B user/
+station key-`0x000F` worker (ORs bit17, side effects, cannot restore bit8). The read-only
+`poststate` probe was extended three times to cover the whole surface (patches 0007-0010: g1 items
+13/20/21, gate, VAP counts, band1 lastauth, fmt_stamp, user0+0x3D, cc block, SMAC ptr/mode words,
+mask/+0xE4/+0xE0, saved-state corrected rows, state byte, work list, signature naming). Final pins:
+module `6dfda93d...` (1,890,620 B, 93 params), deploy `b1f4790d...` (550,692 B), patches 0002-0010,
+KAT 116/87/85, output bounded 3,988 B < PAGE_SIZE. **STAGED / NOT AUTHORIZED:** (a) the post-start
+band0+0x50 RMW to the IDLE signature (`write 0xF3BF037B` at phys 0x403FA050 after AP-ENABLED,
+readback-verified, one write/boot; PASS = band0 lastauth updates) - same writer class as the
+accepted PD18 pair-B write; (b) the FC-keyed per-gate counter cave (cave CA 0x108280, counters CA
+0x1083C0..0x1083FF / phys 0x407C03C0, CORE+EXT hooks, fw_patch_builder, attended fire) - the
+deterministic W1/W3 separator. Record: lane REPORT §282, A17/A18/A18-mode/A19, EVIDENCE-INDEX
+EV-461…EV-464, ledger 2026-12-03 16:05/16:20/16:45/17:00.
+
 ## THE NEXT FIRE QUEUE (attended; human at the bench; recovery door armed)
 
 Full recipes/PASS-FAIL/stop rules: `opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md`.
