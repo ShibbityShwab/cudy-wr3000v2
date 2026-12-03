@@ -40,9 +40,10 @@ while broadcast probe requests are delivered ("Mode B").
 
 ## Next action (Phase 8)
 
-1. **N1 zero-write witness pack** (in build): ete_dump + rd_status additions (ETE status/ack CA
-   0x4003A86C/870/874, DR send words 0x4003AC00+4i; per-DR-record producer/progress/frontier/pending/
-   counters + node word1) - confirms the window-wall matrix on the next boot with no writes.
+1. **N1 zero-write witness pack (BUILT**, patch 0011 `087ae32c...`, module `ddacac45...`): ete_dump
+   status/ack/send words + new `rd_dep` attr (per-DR-record producer/progress/frontier/pending/counters
+   + node word1) - confirms the window-wall matrix on the next boot with no writes; independent
+   verifier n1-verify is auditing for GO/NO-GO.
 2. Optionally fold **W1** (A21 `ete_arm_parity=1` glue chn_res parity) into the same fire - the best
    host-side falsification candidate, expected FAIL but decisive.
 3. **F1 firmware patch** is the only route to actual delivery - staged only; requires explicit owner
