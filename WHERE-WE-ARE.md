@@ -25,9 +25,11 @@ while broadcast probe requests are delivered ("Mode B").
 * On every such boot the **host driver receives zero mgmt frames** while firmware post counters move
   and the host-bound queue drains: the loss is below the append, in the D2H delivery path.
 * The D2H readout pins it: `rd_status nodes=64 frames=64`, stream dead - the known **64-node D2H
-  stall**. The device ETE DMA engine is idle/unstarted in our boot; the direct-read fixes (host-written
-  consumer +0x1C, +0x38 republish, remap enable) were already fired and proven not to work (rounds
-  197-209, REPORT 15-18). The vendor D2H path is engine-driven.
+  stall**. A21 proved the host cannot start the ETE engine (no such vendor write) and the engine is UP
+  in our boot; the DR A-side producer is 0 because the FIRMWARE stages deposits in its own PKTRAM
+  rings and never publishes them - so the wall is the firmware deposit path (chain CA 0xC192A /
+  notify CA 0xC6170), not the host engine. The direct-read fixes (host +0x1C / +0x38 / remap) were
+  already fired and proven not to work (rounds 197-209).
 
 ## How far along
 
@@ -38,11 +40,13 @@ while broadcast probe requests are delivered ("Mode B").
 
 ## Next action (Phase 8, no owner decision needed for the host-side build)
 
-1. Decode the vendor ETE init/start sequence (A21) and diff it against our arm path.
-2. Implement the fail-closed, param-gated arm patch (default off, byte-identical to the accepted line);
-   rebuild, KATs, tracked patch + independent verification.
-3. One attended test fire after the patch: PASS = `rd_status` advances beyond 64 nodes and the mgmt
-   path delivers the auth (ideally the client associates). No fire until the patch exists.
+1. Decode the firmware deposit worker (A22) - why publishing stops at 64, the stop predicates, and
+   whether any host lever exists.
+2. Build the decisive read-only witness (if one exists) into the probe family, or the host lever
+   fail-closed behind a default-off param; rebuild/KATs/tracked patch/independent verify.
+3. One attended test fire only when a credible lever or decisive read exists: PASS = `rd_status`
+   advances beyond 64 nodes / mgmt delivered / client associates. If firmware-only, document the
+   staged firmware-patch alternative (NOT authorized) and the stock-vs-ours comparison option.
 ## Pointers
 STATUS.md (58 lines) | AUDIT-2026-12-03.md (three audits, finishing plan, AI tips, doc architecture) |
 DECISIONS.md | BENCH-LOG.md | next/FIRE-QUEUE.md | lane REPORT sections 283-285 | EVIDENCE-INDEX EV-465..468.

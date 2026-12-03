@@ -12,10 +12,10 @@ Read in this order: this page -> [WHERE-WE-ARE.md](WHERE-WE-ARE.md) (corrected p
 Clean-room Linux 6.18 kernel + hi5622 Wi-Fi driver boots on the WR3000 v2; the AP radiates. Four fires
 on 2026-12-03 evening: the client auth now routinely reaches the CPU0 firmware auth block (entry
 witness 3/4, independent of set_mac_twice and boot class - the P2 attribution was falsified by the
-control), but the host driver receives ZERO mgmt frames: the loss is the **64-node D2H stall** (the
-device ETE DMA engine is idle/unstarted in our boot; direct-read fixes were already closed in rounds
-197-209). Phase 8 = decode the vendor ETE start/arm sequence, build a fail-closed param-gated host-side
-patch, then one attended test fire. No fire until the patch exists.
+control), but the host driver receives ZERO mgmt frames: the loss is the **64-node D2H stall**. A21 proves the host cannot start the ETE engine (no such vendor
+write) and the engine is UP: the firmware stages deposits in its own PKTRAM rings and never publishes
+them to the ETE DR input. Phase 8 = decode the firmware deposit stop (A22, in flight), find any host
+lever or read-only witness, then one decisive step. No fire until a credible lever/decisive read exists.
 
 ## Build / artifact
 
