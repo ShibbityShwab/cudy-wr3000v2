@@ -66,7 +66,7 @@ verification `next/verification/V-I1.md`. The fire queue is `next/FIRE-QUEUE.md`
 VALID negatives, one aborted) with the owner at the router and the recovery door READY. Result:
 **the client's UNICAST AUTH reaches the CPU0 auth block (`0x8F77C`/`0x8F874`) and is consumed
 there.** On the valid identity run, BOTH chain address pairs read `0x00000200/0x68693501` and the
-last-auth snapshot = the client's own MAC (`14:ac:60:46:83:9d`, seq 1) - the snapshot is written
+last-auth snapshot = the client's own MAC (`[client-mac-redacted]`, seq 1) - the snapshot is written
 only on block entry - yet the T2 census stays `auth30=0` and the client times out. Track A and
 Track B are EXONERATED. Three levers CLOSED as valid negatives: the stock identity path (Q1), the
 auth-block gate bypass (new AUTHGATE instrument cleared `chip+0x501` bit1 with a verified RMW;

@@ -15,8 +15,9 @@ Hi5671YV200 SoC (2x Cortex-A9), Hi5622v100 Wi-Fi, 128 MB NAND, 128 MB DDR3, stoc
 design, **not** the MediaTek MT7981 v1. Read `HARDWARE-IDENTITY.md` before any UART/firmware work.
 
 Two tracks, deliberately separated:
-1. **Bench reversal** (`PLAN-FULL-REVERSAL.md`): our kernel + the vendor userspace on this
-   unit. This is the current work and the hybrid image is a research instrument, not a release.
+1. **Bench reversal** (`PLAN-FULL-REVERSAL.md`): our clean-room Linux 6.18 kernel + clean-room
+   hi5622 Wi-Fi driver on this unit (the vendor-userspace hybrid line is history). Live state and
+   the next action: `WHERE-WE-ARE.md` -> `STATUS.md` -> `DECISIONS.md`.
 2. **Upstream submission** (`opensource/docs/ROADMAP-OPENWRT.md`): own OpenWrt target,
    clean-room drivers, accepted in `openwrt/openwrt`. **Not on track today**: no target,
    DTS, image recipe or driver series exists, and the Wi-Fi + LAN-switch + GPL source
@@ -124,3 +125,39 @@ purge; `PUBLISH.md` states that, and "public" never means "safe to paste a secre
   leave TFTP only if a recovery is genuinely armed), regenerate `STATUS.md`, add the ledger entry,
   run `tools/check-repo.sh`, commit.
 - Scratch and retired tools live in `tools/archive/`. `docs/archive/` is history; do not act on it.
+
+## PROCESS RULES (added after the 2026-12-03 adversarial audit)
+
+These are durable workflow rules, not bench physics. The audit (see `AUDIT-2026-12-03.md`) found the
+process, not the engineering, is the bottleneck: 3 days, 11 fires, 0 decisions; summaries over-claimed;
+docs outgrew their owner.
+
+1. **Decide before decoding.** Every session starts by recording the owner's decision in
+   `DECISIONS.md`. The AI's job before that is to reduce decision cost (one page, <=3 options, one
+   recommendation) - not to produce new hypotheses or probes. After a decision: freeze decode for the
+   session unless a fire/read produces a new artifact.
+2. **A claim is only as good as the file the verifier opened.** Every [V]/[V*] claim must name the
+   exact file/command opened to verify it. Never promote a decoder's narration into the one-page
+   truth without opening the cited artifact (this produced the false mode-word claim on 2026-12-03).
+3. **Verification is asymmetric on purpose.** Independent audits every 5th instrument patch, and a
+   30-45 min independent address/read-only audit of the final probe before it is fired. The V-*
+   verifier pattern stopped at Phase 2 and the records show it (patch 0009 shipped wrong addresses;
+   0010 was never independently audited).
+4. **One truth doc, five entry points.** `WHERE-WE-ARE.md` (<=60 lines), `STATUS.md` (<=80 lines,
+   history rotated to `docs/archive/`), `DECISIONS.md` (short), `next/FIRE-QUEUE.md` (<=120,
+   operational), `BENCH-LOG.md` (one line per fire). Everything else is append-only reference
+   (`REPORT.md`, `mem-entries.md`, `EVIDENCE-INDEX.md`) - never reading material.
+   Status updates are 10 lines: phase -> did -> found -> decision needed -> next -> evidence path.
+5. **Record decisions, not just findings.** One line per fire in `BENCH-LOG.md`; every decision in
+   `DECISIONS.md`. A phase ends at a decision, not at a report; no "final pins" reports.
+6. **Say what a run is.** A run interpreting box-side silence must state its evidence class: on-air
+   capture (client auth, DA=AP, subtype 0x0b) vs "box-side only". Never print "VALID RUN" for a run
+   where zero client scans happened.
+7. **Timestamps are git-derived from now on.** The late-Phase entries were written from relative
+   ordering and drifted ~90 min ahead of the real clock; `check-repo.sh` trusts text dates. New
+   entries use the real host clock; if a correction is needed, say so in the entry.
+8. **Reproducibility is part of the answer.** The buildable tree is untracked and `build/` is
+   gitignored (~370 GB): track a rebuild recipe + committed patch series + a small evidence snapshot;
+   do not rely on a single copy of raw evidence.
+9. **Secrets/identifiers never ship in tracked text.** Per-unit MAC/serial values use documentation
+   examples; if one lands in a tracked file, redact HEAD and note it in the ledger (PUBLISH.md).
