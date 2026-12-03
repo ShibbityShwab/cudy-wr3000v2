@@ -7,7 +7,11 @@ MediaTek MT7981 v1. Read [`HARDWARE-IDENTITY.md`](HARDWARE-IDENTITY.md) before a
 firmware work.
 
 This file is a pointer, not a status page. **The only live state page is
-[`STATUS.md`](STATUS.md).** Physical invariants are in [`BENCH-FACTS.md`](BENCH-FACTS.md);
+[`STATUS.md`](STATUS.md).** **Feeling lost after a long session? Read [`WHERE-WE-ARE.md`](WHERE-WE-ARE.md)** - a one-page
+plain-language status: what works, what does not, what we proved, how far along it is, and the
+decision menu for finishing.
+
+Physical invariants are in [`BENCH-FACTS.md`](BENCH-FACTS.md);
 the procedure is [`RUNBOOK.md`](RUNBOOK.md).
 
 ## Curated public repos

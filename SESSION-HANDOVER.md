@@ -1,4 +1,8 @@
 # SESSION-HANDOVER - Cudy WR3000 v2.0 (2026-12-02 18:10 +07: THE MASS-ULTRAWORK HOST-ONLY
+
+**Orientation:** read [`WHERE-WE-ARE.md`](WHERE-WE-ARE.md) first - the one-page
+plain-language status. The top of this file is the latest session; older sections are chronology.
+
 # DECODE IS COMPLETE - the three Mode-B tracks are answered, nothing was fired, the stock identity
 # rung is staged; the next fire queue is `opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md`.
 # Lane REPORT §269-§275; ledger 2026-12-02 ~18:00; EV-433..EV-443.)
