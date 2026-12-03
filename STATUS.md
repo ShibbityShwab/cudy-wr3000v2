@@ -1,4 +1,4 @@
-**Updated:** 2026-12-03 16:06 +07 (REAL host clock - the record's 17:xx stamps were drifted +105 min; see the ledger drift note; docs reset after the adversarial audit)
+**Updated:** 2026-12-03 22:50 +07 (REAL host clock; session done: entry witness common, remaining wall = 64-node D2H stall; Phase 8 = start the ETE engine)
 
 # STATUS - current state (one page; history is in docs/archive/STATUS-history-2026-12-03.md)
 
@@ -9,15 +9,13 @@ Read in this order: this page -> [WHERE-WE-ARE.md](WHERE-WE-ARE.md) (corrected p
 
 ## One paragraph
 
-Clean-room Linux 6.18 kernel + hi5622 Wi-Fi driver boots on the WR3000 v2; the AP radiates and probe
-frames are delivered, but the client's unicast auth (subtype 0x0B) is not delivered/answered. The
-tested host-side levers are closed; the route/class/D2 stamp is MAC-owned. Two audits corrected the
-record: the "entry=IDLE / no-entry=WORK" mode-word claim was FALSE (both entry boots read WORK-type2;
-IDLE = band not started) and the mode-word experiment is withdrawn; "host side exhausted", "~95%" and
-"two-layer proven" are withdrawn/downgraded; the "log filter off" conclusion used the wrong address
-(0x407C40F0 = 0x01 enabled). The strongest untested host-side lever is the pre-stamp admission
-surface, with three admission mechanisms already in the module but never armed (set_mac_twice,
-role_temp_write, vap_wait_valid).
+Clean-room Linux 6.18 kernel + hi5622 Wi-Fi driver boots on the WR3000 v2; the AP radiates. Four fires
+on 2026-12-03 evening: the client auth now routinely reaches the CPU0 firmware auth block (entry
+witness 3/4, independent of set_mac_twice and boot class - the P2 attribution was falsified by the
+control), but the host driver receives ZERO mgmt frames: the loss is the **64-node D2H stall** (the
+device ETE DMA engine is idle/unstarted in our boot; direct-read fixes were already closed in rounds
+197-209). Phase 8 = decode the vendor ETE start/arm sequence, build a fail-closed param-gated host-side
+patch, then one attended test fire. No fire until the patch exists.
 
 ## Build / artifact
 
@@ -32,11 +30,11 @@ Box on its round274 boot; recovery door READY; no UART capture; no fire in Phase
 rounds 269-274 (six consecutive no-entry boots); the entry-witness lottery is unresolved. Any fire is
 human-attended, recovery door armed, UART read-only.
 
-## Next action (one decision)
+## Next action (Phase 8)
 
-Pick D1-D5 in DECISIONS.md. Recommendation: **Fire A (read-only, corrected filter/log-store/admission
-reads) + P2 (SET_MAC_TWICE=1 + ROLE_TEMP_WRITE=1) in one attended session**; no firmware authorization
-yet; runs labelled "on-air" vs "box-side only". The full packet is in FIRE-QUEUE.
+1. A21 decode of the ETE engine start (decoder7, in flight). 2. Param-gated arm patch (default off) +
+   KATs + tracked patch + independent audit (implementer). 3. One attended test fire: PASS = rd_status
+   advances past 64 nodes and the auth reaches the host. See WHERE-WE-ARE.md.
 
 ## Traps (do not re-litigate)
 

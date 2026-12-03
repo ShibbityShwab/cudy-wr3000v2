@@ -18,42 +18,38 @@ while broadcast probe requests are delivered ("Mode B").
 ## What does not work
 * The client auth is not answered. On most boots it never reaches the host (last-auth witness 0).
 
-## What the audits established (2026-12-03)
-* **Host side is NOT exhausted.** The tested configuration levers are closed, but open host-side
-  leads remain: Q4/Q6/L2 queue items, the host-D2H read/drain candidate, and - strongest - the
-  pre-stamp admission surface. The module already has **three never-armed admission mechanisms**:
-  `set_mac_twice` (full chain-A pair + record branch + admission readback), `role_temp_write`
-  (**mispremised** - it carries the band byte, not a role; do not arm) and `vap_wait_valid`.
-* **The mode-word "entry=IDLE / no-entry=WORK" lead was FALSE** (both entry boots read WORK-type2;
-  IDLE = band not started). The staged mode-word RMW is withdrawn.
-* The route/class/D2 stamp is MAC-written; no CPU store or driver bit sets it. Host effort can only
-  influence whether the MAC admits/stamps at all (admission/start ordering).
-* The "RX log filter OFF" conclusion used the wrong address; the correct byte `0x407C40F0` reads
-  `0x01` (= enabled), and an in-window log-store poll was never tried (live read-only 2026-12-03:
-  filter enabled, store empty post-hoc, admission row present).
-* The firmware cave is NOT implementation-ready (S9/E5 destroys the route register; needs a BL
-  trampoline; >=2 attended boots).
+## Where the loss is (2026-12-03 evening, measured on the bench)
+
+* The client auth now routinely **reaches the CPU0 firmware auth block** (entry witness 3/4 fires),
+  independent of `set_mac_twice` and boot class (the P2 2/2 correlation was falsified by the control).
+* On every such boot the **host driver receives zero mgmt frames** while firmware post counters move
+  and the host-bound queue drains: the loss is below the append, in the D2H delivery path.
+* The D2H readout pins it: `rd_status nodes=64 frames=64`, stream dead - the known **64-node D2H
+  stall**. The device ETE DMA engine is idle/unstarted in our boot; the direct-read fixes (host-written
+  consumer +0x1C, +0x38 republish, remap enable) were already fired and proven not to work (rounds
+  197-209, REPORT 15-18). The vendor D2H path is engine-driven.
 
 ## How far along
-* Diagnosis: deep decode done, loss localised to firmware-side layers, but the causal map is a
-  hypothesis and the per-boot variance is unexplained. The earlier "~95%" is withdrawn as unmeasured.
-* Fix: 0%. No auth delivered yet. On-air capture of the client auth was never achieved (single-radio
-  host); client supplicant logs show attempts.
 
-## Next action (one owner decision; see DECISIONS.md)
-* **D1 recommended:** one attended session = **Fire A** (read-only: corrected filter/log-store/
-  admission reads) + **P2-reduced** (`SET_MAC_TWICE=1` only; possible finish with no firmware patch).
-* Packet frozen in [next/FIRE-QUEUE.md](opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md);
-  poller `tools/fireA-poll.py` (read-only, tested live); rung `build/lineA-box.sh` sha 3a7b4b3d...
-* D2: no firmware authorization yet (cave staged, not ready). D3: runs labelled "on-air" vs
-  "box-side only". D5: pivot decision after the session.
+* Diagnosis: the loss is now **localised to the ETE D2H engine** (a host-side arm/start sequence the
+  vendor performs and our driver misses). The earlier "W1/W3 intake" and "R1/R2/R3" questions are
+  superseded: the auth is admitted and posted; the engine does not drain it.
+* Fix: 0% - but this is now a host-side driver problem, not a firmware-patch problem.
 
+## Next action (Phase 8, no owner decision needed for the host-side build)
+
+1. Decode the vendor ETE init/start sequence (A21) and diff it against our arm path.
+2. Implement the fail-closed, param-gated arm patch (default off, byte-identical to the accepted line);
+   rebuild, KATs, tracked patch + independent verification.
+3. One attended test fire after the patch: PASS = `rd_status` advances beyond 64 nodes and the mgmt
+   path delivers the auth (ideally the client associates). No fire until the patch exists.
 ## Pointers
 STATUS.md (58 lines) | AUDIT-2026-12-03.md (three audits, finishing plan, AI tips, doc architecture) |
 DECISIONS.md | BENCH-LOG.md | next/FIRE-QUEUE.md | lane REPORT sections 283-285 | EVIDENCE-INDEX EV-465..468.
 
 ## Traps (never re-litigate)
 * Mode-word entry/no-entry correlation: dead. Do not write band0+0x50.
+* Do not re-test the direct-read D2H fixes (host +0x1C / +0x38 / remap): closed in rounds 197-209.
 * `role_temp_write` is not a role write (band byte). Admission pool is 16 slots, not 128.
 * Cave not implementation-ready. Do not call a run "VALID" without an on-air witness.
 * Pre-17:50 text timestamps were drifted +105 min; do not trust over git.
