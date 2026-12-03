@@ -116,6 +116,29 @@ rejected at 0xBA17A). Final Phase-4 pins: module `b4505cc6...` (1,879,068 B, 93 
 `0a8fc835...` (543,224 B), patches 0002-0006, KAT 116/87/85. Record: lane REPORT §280, A12/A13,
 EVIDENCE-INDEX EV-453/EV-454, ledger 2026-12-02 23:35.
 
+**PHASE 5 (2026-12-03, host-only) - the intake-to-dispatch gap: decoded, instrumented, and narrowed to W1-vs-W3.** The
+Phase-5 decode ([A14](opensource/docs/incoming/wifi-emission-control/next/trackA/A14-intake-to-dispatch-gap.md),
+1,458 lines) mapped the received-mgmt path from the MAC/CRX intake to the dispatcher: SMAC producer
+`0xB53A4` -> consumer `0xBBC9C` -> descriptor decoder `0xBA1C8` (band+0xCC1) -> CRX builder
+`FUN_B9780` -> gates Gclass/G4/S4/S5/class-resolve/FC-0x40-bypass/Gmgmt#1/**SPLIT
+(`0xB9D16-0xB9D20`)**/fan-out -> `FUN_914CC` -> `FUN_8F77C`. The SPLIT route nibble
+(`rxinfo[0x15]&0xC==8` -> the firmware-local g1 id 0x14/0x15 report path) is the only routing
+decision. Bench reconciliation (read-only on the still-up no-entry boot): **W4 excluded** (gate
+0x02 + lastauth ZERO), **W2 in report form excluded** (fmt_stamp 0, item20/21 0, user0+0x3D=4),
+**identity/address-filter hypothesis refuted** (band0 pair A and pair B both programmed), and the
+**log-store witness is dead** (store empty, RX log filter off at `0x407C4120=0x00`; A14 §12,
+EV-459). The read-only instrument family was extended twice: `poststate` now carries g1 item
+13/20/21, the gate byte, both VAP counts, band1 lastauth, **fmt_stamp (0x171FFC)**, **user0+0x3D**
+and the full **cc block** per band (patches 0007/0008; A15/A16 reports). **W1 vs W3 - never decoded
+vs dropped at a pre-SPLIT gate - is not separable read-only on this image**; the deterministic
+separator is the **FC-keyed per-gate counter cave** (a firmware patch experiment, staged, NOT
+authorized). Final pins: module `241d3c95...` (1,884,088 B, 93 params), deploy `01f1cc6a...`
+(546,660 B), patches 0002-0008, KAT 116/87/85, two identical clean builds. Record: lane REPORT
+§281, A14/A15/A16, EVIDENCE-INDEX EV-456…EV-460, ledger 2026-12-03 14:20/14:40/15:10/15:30/15:50.
+Next fire (any boot) uses the final artifact; the Phase-4 post-append decision remains a one-read
+test on the next entry-witness boot. No writes, no firmware patch; the bench was only read
+read-only in this phase.
+
 ## THE NEXT FIRE QUEUE (attended; human at the bench; recovery door armed)
 
 Full recipes/PASS-FAIL/stop rules: `opensource/docs/incoming/wifi-emission-control/next/FIRE-QUEUE.md`.
