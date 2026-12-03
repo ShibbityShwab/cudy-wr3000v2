@@ -59,8 +59,10 @@ Everything since has been about finding where the unicast auth is lost.
    admission surface**: it is a host-writable PKTRAM table (class-route lane M1/M2 recipe), and the
    current module already contains three admission mechanisms that were NEVER armed on the accepted
    line - set_mac_twice=1 (the full chain-A pair + record branch + admission readback),
-   role_temp_write=1 (role 0x000B record write) and vap_wait_valid=1 (ordering wait + admission
-   probe). Every accepted-line fire ran set_mac_twice=0. This is testable in one attended fire with
+   role_temp_write=1 (NOTE: the probe audit found this is NOT a role write - the firmware copy is
+   the band byte u8[perlink+1]=0x4082CBF1 into admission band bits and the real role field has a dead
+   writer; role_temp_write is mispremised and must NOT be armed until re-scoped) and vap_wait_valid=1
+   (ordering wait + admission probe). Every accepted-line fire ran set_mac_twice=0. This is testable in one attended fire with
    no firmware patch (Option P2 below).
 3. The loss is LOCALISED to two layers, but the map is a decode hypothesis, not a measured result:
    * Intake / dispatch (the common case): the auth never reaches the CPU0 host-forward block. We
@@ -117,11 +119,11 @@ met/recorded — the decisive runs so far never had on-air capture. Note: the Ph
 (b1f4790d) has never been deployed; the last fired module is 0a8fc835 (round274), so even this
 "read-only" fire needs a deploy + first hardware use of the new rows.
 
-Option P2 — one attended fire, host-only, possible finish with no firmware patch: arm the module's
-own never-fired admission mechanisms (set_mac_twice=1 + role_temp_write=1, optionally
-vap_wait_valid=1) and run the same read pack. If the client's auth is delivered, this is a finished
-result with no firmware patch; if not, the record+role axis is closed. (This is the strongest
-host-side lever in the record; it needs your go-ahead because it changes the start composition.)
+Option P2 — one attended fire, host-only, possible finish with no firmware patch: arm **set_mac_twice=1
+alone** (the probe audit's GO verdict) and run the same read pack. role_temp_write=1 is NO-GO until
+re-scoped (mispremise: band byte, not role) and vap_wait_valid stays off. If the client's auth is
+delivered, this is a finished result with no firmware patch; if not, the admission-record branch axis
+is closed. (It changes the start composition, so it needs your go-ahead.)
 
 Option B — WITHDRAWN (audit finding F1, 2026-12-03). The staged band0+0x50 RMW was based on the
 claim that entry boots read the IDLE signature and no-entry boots read WORK. The project's own wave
@@ -256,7 +258,8 @@ claim wrong and several summary statements over-stated. Applied corrections:
    as P1.
 11. **F-tech4 - the artifact deployed on the bench is stale.** The Phase-6 probe module (b1f4790d)
    has never been fired; the last fired module is 0a8fc835 (round274).
-12. **F-tech5 - the Option B safety case cited a write that never ran.** The "accepted PD18 pair-B
+12. **Probe-audit verdict (independent, 2026-12-03):** patches 0002-0010 are read-only / no-new-param and patch 0010's addresses (smacother 0x1758A8/0x1766D0, saved 0x1470A8+0x7C family, state 0x174DB8/0x175BE0, worklist 0x174DDC/175C04, mode 0x40042050 family, mask +0xE8 bit2) were re-derived from the pinned firmware and are correct - but the rows are first-look (never fired). Fire A must add the other three log-filter gate bytes (0x4082A000/1/3B), the hash-bucket read (0x4023EE84), and read the admission pool as **16 slots x 12 B** (0x4023F260..0x4023F31F; the firmware says 16, not the driver's 128). role_temp_write is mispremised (band byte). rx_attrib can exceed PAGE_SIZE with >=4-5 allocated user rows (truncation only).
+13. **F-tech5 - the Option B safety case cited a write that never ran.** The "accepted PD18 pair-B
    write" never executed (both PAIRB fires logged PAIRB=SKIP; PD18 was a firmware-patch effect).
    Option B is withdrawn anyway (F1).
 

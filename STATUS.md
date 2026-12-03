@@ -43,6 +43,8 @@ yet; runs labelled "on-air" vs "box-side only". The full packet is in FIRE-QUEUE
 * The mode-word entry/no-entry correlation is dead (both entry boots read WORK-type2).
 * Do not write band0+0x50 (old Option B withdrawn).
 * The cave is NOT implementation-ready (S9/E5 destroys r3; needs BL trampoline; >=2 boots).
+* role_temp_write is NOT a role write (it carries the band byte u8[0x4082CBF1] into admission band
+  bits) - do not arm it; P2 is SET_MAC_TWICE=1 alone. The admission pool is 16 slots, not 128.
 * On-air capture never happened; client-side SME logs show auth attempts, radio capture impossible on
   the single-radio host.
 * "Host side exhausted" is false: Q4/Q6/L2, host-D2H drain, the never-armed admission mechanisms and an
