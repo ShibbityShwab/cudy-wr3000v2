@@ -50,12 +50,61 @@ def bytes_at(word, phys):
     """Extract a byte from the aligned word read at phys."""
     return (word >> (8 * (phys & 3))) & 0xFF
 
+
+def parse_payload(data, woff, limit=64):
+    """Parse the 25-byte log records in a chunk payload (A14 section 12.6). Pure function."""
+    recs = []
+    pos = 12
+    n = 0
+    while pos + 0x18 <= woff and n < limit:
+        magic = int.from_bytes(data[pos:pos+2], "little")
+        if magic != 0x017E:
+            pos += 1
+            continue
+        ln = int.from_bytes(data[pos+4:pos+6], "little")
+        if not (0x19 <= ln <= 0x80):
+            pos += 1
+            continue
+        recs.append({
+            "logid": int.from_bytes(data[pos+0xE:pos+0x10], "little"),
+            "seq": int.from_bytes(data[pos+6:pos+8], "little"),
+            "arg1": int.from_bytes(data[pos+0x14:pos+0x18], "little"),
+            "ts": int.from_bytes(data[pos+0x10:pos+0x14], "little"),
+            "raw": bytes(data[pos:pos+ln]).hex(),
+        })
+        pos += ln
+        n += 1
+    return recs
+
+def _selftest():
+    data = bytearray(0x258)
+    off = 12
+    rec = bytearray(0x19)
+    rec[0:2] = (0x017E).to_bytes(2, "little")
+    rec[4:6] = (0x19).to_bytes(2, "little")
+    rec[6:8] = (7).to_bytes(2, "little")
+    data[off:off+len(rec)] = rec
+    # patch fields: magic(0), len(4), seq(6), logid(0xE), ts(0x10), arg1(0x14)
+    data[off+0x0:off+0x2] = (0x017E).to_bytes(2,"little")
+    data[off+0xE:off+0x10] = (0x0A6A).to_bytes(2,"little")
+    data[off+0x14:off+0x18] = (0x00000003).to_bytes(4,"little")
+    recs = parse_payload(data, off+0x19)
+    assert len(recs) == 1, recs
+    assert recs[0]["logid"] == 0x0A6A and recs[0]["arg1"] == 3 and recs[0]["seq"] == 7, recs
+    print("selftest: PASS (1 synthetic 0x017E record parsed: logid=0x%04x arg1=%d seq=%d)" %
+          (recs[0]["logid"], recs[0]["arg1"], recs[0]["seq"]))
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--snapshot", action="store_true")
     ap.add_argument("--parse", action="store_true")
     ap.add_argument("--poll", nargs=2, type=float, metavar=("SECONDS", "INTERVAL"))
+    ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
+
+    if a.selftest:
+        _selftest()
+        return
 
     if a.snapshot or a.parse or not a.poll:
         addrs = [0x407C40F0, 0x407C4120, 0x4082A000, 0x4082A038, 0x4082CBF0,
@@ -115,24 +164,11 @@ def main():
                 data = bytearray()
                 for i in range(0, 0x258, 4):
                     data += (u32(pv, pay + i)).to_bytes(4, "little")
-                pos = 12
-                n = 0
-                while pos + 0x24 <= woff and n < 64:
-                    magic = int.from_bytes(data[pos:pos+2], "little")
-                    if magic != 0x017E:
-                        pos += 1
-                        continue
-                    ln = int.from_bytes(data[pos+4:pos+6], "little")
-                    if not (0x19 <= ln <= 0x80):
-                        pos += 1
-                        continue
-                    seq = int.from_bytes(data[pos+6:pos+8], "little")
-                    logid = int.from_bytes(data[pos+0xE:pos+0x10], "little")
-                    ts = int.from_bytes(data[pos+0x10:pos+0x14], "little")
-                    arg = int.from_bytes(data[pos+0x14:pos+0x18], "little")
-                    sys.stdout.write("  rec logid=0x%04x seq=%u arg1=0x%08x ts=0x%08x raw=%s\n" %
-                                     (logid, seq, arg, ts, data[pos:pos+ln].hex()))
-                    pos += ln; n += 1
+                recs = parse_payload(data, woff)
+                for r in recs:
+                    sys.stdout.write("  rec logid=0x%04x seq=%u arg1=0x%08x ts=0x%08x raw=%s\\n" %
+                                     (r["logid"], r["seq"], r["arg1"], r["ts"], r["raw"]))
+                n = len(recs)
                 if n == 0:
                     sys.stdout.write("  no 0x017E records in payload (empty chunk or wrong baseidx)\n")
             return
