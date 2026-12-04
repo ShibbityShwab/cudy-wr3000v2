@@ -1,4 +1,4 @@
-**Updated:** 2026-12-04 11:40 +07 (REAL host clock; the N1 witness-pack fire was stopped by the independent verifier for a wrong read-only address; fixed patch rebuild in flight; owner at the bench waiting)
+**Updated:** 2026-12-04 11:40 +07 (REAL host clock; N1 REV 2b fixed and independently verified GO; fire re-armed, waiting for the operator cold boot)
 
 # STATUS - current state (one page; history is in docs/archive/STATUS-history-2026-12-03.md)
 
@@ -33,13 +33,12 @@ human-attended, recovery door armed, UART read-only.
 
 ## Next action (Phase 8)
 
-1. The independent verifier returned **NO-GO** on N1 as built (ete_dump DR send-word row read BAR0 0x3FCC00
-   instead of 0x3F2C00); the armed fire was killed before deploy/run. The implementer is fixing the one
-   address (+rd_dep alignment hardening/label/typos), rebuilding twice, regenerating patch 0011.
-2. The fast verifier re-audits the fixed patch -> the fire re-arms -> one cold boot reads ete_dump + rd_dep
-   + poststate around the client window (expected: A22 window wall). Owner is at the bench and has been
-   asked to HOLD the power-cycle until then.
-3. If the wall confirms, the only route to actual delivery is the staged firmware patch F1 (NOT authorized).
+The independent verifier returned **GO on N1 REV 2b** (patch 69cbfe8f..., module 6b330122.../deploy
+29e756..., KAT 116/87/85, read-only, budgets OK). The fire wrapper is armed with it and waiting for the
+operator cold boot. When it runs: read ete_dump extras + rd_dep + poststate (tools/n1-read.py prints the
+A22 matrix + PASS/FAIL). Expected = window wall -> FAIL (predicted); a PASS (host delivered > 0) would
+falsify A22 and reopen the host-side path. If the wall confirms, the only route to delivery is the staged
+firmware patch F1 (NOT authorized).
 
 ## Traps (do not re-litigate)
 
