@@ -19,7 +19,10 @@ import argparse, hashlib, os, sys
 
 BASE = os.environ.get("PD4_FW", "/home/shibbityshwab/recovery-extract/lib/firmware/hi_wifi/FIRMWARE.bin")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "fw-staged", "FIRMWARE.F1.bin")
-BASE_SHA_PREFIX = "7fc87e20"
+BASE_SHA_PREFIX = "cfe24bfb"  # MUST be the accepted PD4 image (NOT vendor stock 7fc87e20: stock lacks the PD4
+# post-boot H2D mailbox patch CA 0x4916A->0x108240, so a stock-based F1 image closes the H2D lane and
+# aborts the AP start - see REPORT 302/303 correction and A26 section 1). This tool is DEPRECATED: F1
+# was replaced by the bounded F1b (tools/f1b-stage.py).
 BASE_SIZE = 928920
 EDITS = [
     (0xC66D0, 2, bytes.fromhex("44d1"), bytes.fromhex("44e0"), "bne.n 0xC675C -> b.n 0xC675C"),
