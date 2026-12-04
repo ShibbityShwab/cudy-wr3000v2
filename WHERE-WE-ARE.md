@@ -1,55 +1,56 @@
 # WHERE WE ARE — one-page truth (read this first if you feel lost)
-**Updated:** 2026-12-03 16:55 (real host clock). **This is the single truth doc; the full audit is
+**Updated:** 2026-12-04 15:20 (real host clock). **This is the single truth doc; the full audit is
 [AUDIT-2026-12-03.md](AUDIT-2026-12-03.md); the open calls are [DECISIONS.md](DECISIONS.md).**
 
 ## What this project is
 Bench reversal of a Cudy WR3000 v2 (HiSilicon luofu v2): our clean-room Linux 6.18 kernel +
-clean-room hi5622 Wi-Fi driver on the real unit. Open question: a real WPA2 client scans and selects
-the AP but its **unicast authentication frame (mgmt subtype 0x0B) is never answered/delivered**,
-while broadcast probe requests are delivered ("Mode B").
+clean-room hi5622 Wi-Fi driver on the real unit. Goal: a real WPA2 client authenticates/associates
+with our AP.
 
-## What works (hardware-verified)
+## What works (hardware-verified, 2026-12-04)
 * Kernel + driver boot; AP starts on 2.4 GHz ch6 and truly radiates (client sees/selects it).
-* Stock-parity AP-start messages posted; AP MAC address-filter pairs programmed correctly.
-* Probe requests delivered to the host; the in-driver AP MLME is up.
-* Proven read-only instruments: `rx_attrib`, `authuser`, `authclass`, `poststate` (all bounded, no
-  writes, no new parameter).
+* **The D2H deposit wall is CLOSED by the bounded F1b firmware patch** (built on PD4, cap 8
+  msgs/call; staged sha `bac39a19…`): on entry-witness boots `rd_status` nodes 141-158 (vs 64),
+  `rd_dep` deposits the posted messages, and the probe path answers end-to-end (probe responses
+  posted, client polls answered).
+* **THE CLIENT AUTH IS NOW DELIVERED AND ANSWERED BY THE AP MLME** (round285-f1b3, entry boot):
+  `ap_mlme: AUTH 14:ac:60:46:83:9d alg 0 seq 1 -> open 30 B 30 B posted (TX 1/TX 2)`,
+  `auth_rsp_tx=2` — valid open-system auth responses built and posted on the g0 id6 carrier.
+* Proven read-only instruments: `rx_attrib`, `authuser`, `authclass`, `poststate`, `rd_status`,
+  `rd_dep`, `rd_catalog`, `ete_dump`, `smac_gate`, `cfg80211_status`.
 
-## What does not work
-* The client auth is not answered. On most boots it never reaches the host (last-auth witness 0).
-
-## Where the loss is - CONFIRMED ON HARDWARE (N1 fire, 2026-12-04)
-
-* The client auth reaches the CPU0 auth block (entry witness), is appended and posted, but the
-  firmware **deposit window never advances** because progress `record+0x10` is never commanded (the
-  ETE event-0x2E trigger never fires: status CA 0x4003A874 bits 24-28 = 0, DR send words = 0).
-* The N1 fire measured exactly that: dr0/dr3 producer=0x400 with progress=0, frontier=0, pending
-  204/2, in 236/34, node word1 committed (0xD2B), trigger 0 - the A22 **window wall**, confirmed. Host
-  mgmt delivered = 0.
-* 64 = 2 active DR channels x ring depth 32. No host-side lever exists (A21/A22).
+## What does not work (the LAST wall)
+* The client still times out at authentication: the two posted auth responses produce **no mgmt TX
+  completion event** (probe responses do), so the client never receives them. A27 decoded this: the
+  TX handshake/window state (per-class credit byte band+class*20+0xDFD; per-link window
+  u8[+0x115] + staged u32[+0x40]) and the pre-Dec-2 vendor ctl parity bytes `ctl[4]=0x01,
+  `ctl[5]=subtype` were dropped by the rewrite.
+* Entry-witness boots are a lottery (~3/4 earlier, 0/2 recent misses); with no entry witness the
+  client auth never reaches the firmware and the run cannot test the TX wall.
 
 ## How far along
+* Diagnosis: complete (A22 wall confirmed by N1; F1b crosses it; A27 names the TX wall).
+* Fix: the A28 patch is BUILT and pinned (`mgmt_ctl_parity` default 0 = accepted line; =1 restores
+  vendor ctl parity) with new readout rows (`tx-q5` head/count/credit, tx_status_0x1f3); module
+  `17ffc5ec…` (1,917,024 B, 95 params), deploy `6d0e9001…` (564,392 B), patch 0013 `e9898c20…`.
+* Independent audit of A28 is in flight; the fire line is wired (`MGMT_CTL_PARITY=1`,
+  `KEEPALIVE_MS=1000`, `KEEPALIVE_SHAPE=0`, F1b image) and armed only after the audit says GO.
 
-* Diagnosis: **complete and validated end-to-end**. The decode predicted the exact hardware readout.
-* Fix: 0%. The only route to actual delivery is the **staged F1 firmware patch** (built and
-  byte-verified offline: build/fw-staged/FIRMWARE.F1.bin, sha bee59288..., 6 changed bytes; NOT
-  authorized, NOT deployed).
+## Next action
+1. Audit A28 (a28-verify) -> GO/NO-GO. If GO: one attended **entry-witness** F1b fire with
+   `mgmt_ctl_parity=1` + keepalive 1000/shape 0; PASS = the client moves past authentication or an
+   `0x01f3` completion pairs the AUTH posts; FAIL = unchanged; INVALID = gates/sha/no entry witness.
+2. If the TX reads show queued-but-never-fetched, the staged next technique is the firmware-side
+   bounded patch (queue-drain early-out CA 0xB88E4 / SMAC handshake CA 0x11CA2E), not another host lever.
 
-## Next action (one owner decision - DECISIONS D6)
-
-1. **Authorize one attended F1 diagnostic firmware fire** (the bench is warm; deploy the staged F1
-   image, fresh cold boot; PASS = rd_status nodes > 64 / mgmt delivered / client auth answered) -
-   this is the only way to test whether deposit->delivery is the last gap.
-2. Or accept the **bounded negative**: the host side cannot deliver the auth; document and stop the
-   firmware line (pivot decision D5).
-3. The optional W1/W2 engine-parity detour (D7) is being fixed/verified; it cannot deliver the auth.
 ## Pointers
-STATUS.md (58 lines) | AUDIT-2026-12-03.md (three audits, finishing plan, AI tips, doc architecture) |
-DECISIONS.md | BENCH-LOG.md | next/FIRE-QUEUE.md | lane REPORT sections 283-285 | EVIDENCE-INDEX EV-465..468.
+STATUS.md (live state) | DECISIONS.md | BENCH-LOG.md | next/FIRE-QUEUE.md | lane REPORT 306-309 |
+EVIDENCE-INDEX EV-478..486.
 
 ## Traps (never re-litigate)
 * Mode-word entry/no-entry correlation: dead. Do not write band0+0x50.
-* Do not re-test the direct-read D2H fixes (host +0x1C / +0x38 / remap): closed in rounds 197-209.
-* `role_temp_write` is not a role write (band byte). Admission pool is 16 slots, not 128.
-* Cave not implementation-ready. Do not call a run "VALID" without an on-air witness.
-* Pre-17:50 text timestamps were drifted +105 min; do not trust over git.
+* Do not re-test the direct-read D2H host fixes (+0x1C / +0x38 / remap): closed 197-209.
+* The F1 (unbounded) image is abandoned; its round280 fire was INVALID by a build-base error
+  (vendor stock instead of PD4), not F1 corruption. The F1b image is the valid one.
+* `role_temp_write` is not a role write; admission pool is 16 slots, not 128.
+* Do not call a run "VALID" without the INVALID-gate readpack (hs golden, page_lost, H2D lane).

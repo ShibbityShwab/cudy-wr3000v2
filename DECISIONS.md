@@ -17,3 +17,4 @@
 - Firmware patches and RAM writes need explicit per-experiment approval (see D1/D2).
 - The one-page truth is `WHERE-WE-ARE.md`; it carries an "audit corrections" section and must be
   updated whenever a phase closes.
+| D8 | **A28 last-wall fire executes the D6(a) bounded path** (owner present at the bench; the approval for the bounded F1b line covers it). One attended **entry-witness** F1b fire with `mgmt_ctl_parity=1` + `KEEPALIVE_MS=1000`/`KEEPALIVE_SHAPE=0` (A27 P2), after the a28-verify GO. PASS = client moves past authentication or an `0x01f3` completion pairs the AP-MLME AUTH posts; FAIL = unchanged; INVALID = gate/sha/no-entry | APPROVED (D6(a) continuation) | A28 fire (next entry-witness boot) |
