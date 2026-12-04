@@ -1,4 +1,4 @@
-**Updated:** 2026-12-04 11:40 +07 (REAL host clock; N1 REV 2b fixed and independently verified GO; fire re-armed, waiting for the operator cold boot)
+**Updated:** 2026-12-04 11:45 +07 (REAL host clock; N1 fire re-armed with a 3 h wait; F1 firmware patch staged offline, NOT authorized)
 
 # STATUS - current state (one page; history is in docs/archive/STATUS-history-2026-12-03.md)
 
