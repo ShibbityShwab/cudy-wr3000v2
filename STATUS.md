@@ -1,4 +1,4 @@
-**Updated:** 2026-12-04 11:45 +07 (REAL host clock; N1 fire re-armed with a 3 h wait; F1 firmware patch staged offline, NOT authorized)
+**Updated:** 2026-12-04 12:05 +07 (REAL host clock; **N1 FIRE: A22 window wall CONFIRMED on hardware**; only route left = staged F1 firmware patch; owner decision D6)
 
 # STATUS - current state (one page; history is in docs/archive/STATUS-history-2026-12-03.md)
 
@@ -31,14 +31,15 @@ Box on its round274 boot; recovery door READY; no UART capture; no fire in Phase
 rounds 269-274 (six consecutive no-entry boots); the entry-witness lottery is unresolved. Any fire is
 human-attended, recovery door armed, UART read-only.
 
-## Next action (Phase 8)
+## Next action (owner decision D6)
 
-The independent verifier returned **GO on N1 REV 2b** (patch 69cbfe8f..., module 6b330122.../deploy
-29e756..., KAT 116/87/85, read-only, budgets OK). The fire wrapper is armed with it and waiting for the
-operator cold boot. When it runs: read ete_dump extras + rd_dep + poststate (tools/n1-read.py prints the
-A22 matrix + PASS/FAIL). Expected = window wall -> FAIL (predicted); a PASS (host delivered > 0) would
-falsify A22 and reopen the host-side path. If the wall confirms, the only route to delivery is the staged
-firmware patch F1 (NOT authorized).
+The N1 fire (2026-12-04 11:55-11:59) confirmed the A22 window wall exactly: entry witness present,
+rd_dep dr0/dr3 producer=0x400 with progress=0/frontier=0/pending 204/2, node word1 committed, ETE
+status 0x4003A874 bits 24-28 = 0, DR send words 0, host mgmt delivered 0 -> FAIL (predicted), mechanism
+validated end-to-end. The only route to actual delivery is the **staged F1 firmware patch**
+(build/fw-staged/FIRMWARE.F1.bin sha bee59288..., NOT authorized). Decision: (a) authorize one attended
+F1 diagnostic fire now (bench warm), or (b) accept the bounded negative and pivot (D5). W1/W2 parity
+(D7) is an optional detour being fixed/verified; it cannot deliver the auth.
 
 ## Traps (do not re-litigate)
 
