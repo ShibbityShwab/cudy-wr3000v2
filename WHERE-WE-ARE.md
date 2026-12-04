@@ -1,5 +1,5 @@
 # WHERE WE ARE — one-page truth (read this first if you feel lost)
-**Updated:** 2026-12-04 15:20 (real host clock). **This is the single truth doc; the full audit is
+**Updated:** 2026-12-04 16:05 (real host clock). **This is the single truth doc; the full audit is
 [AUDIT-2026-12-03.md](AUDIT-2026-12-03.md); the open calls are [DECISIONS.md](DECISIONS.md).**
 
 ## What this project is
@@ -19,12 +19,12 @@ with our AP.
 * Proven read-only instruments: `rx_attrib`, `authuser`, `authclass`, `poststate`, `rd_status`,
   `rd_dep`, `rd_catalog`, `ete_dump`, `smac_gate`, `cfg80211_status`.
 
-## What does not work (the LAST wall)
-* The client still times out at authentication: the two posted auth responses produce **no mgmt TX
-  completion event** (probe responses do), so the client never receives them. A27 decoded this: the
-  TX handshake/window state (per-class credit byte band+class*20+0xDFD; per-link window
-  u8[+0x115] + staged u32[+0x40]) and the pre-Dec-2 vendor ctl parity bytes `ctl[4]=0x01,
-  `ctl[5]=subtype` were dropped by the rewrite.
+## What does not work (the LAST wall: the ASSOC RESPONSE)
+* **THE AUTH WALL IS CLOSED (A28 fire, round287-a28):** with F1b + `mgmt_ctl_parity=1` + the keepalive
+  prime, the AP MLME answered the auths and the CLIENT RECEIVED the auth response (`SME: Authentication
+  response ... auth_transaction=2 status_code=0`) and sent the association request. The AP associated the
+  STA (`ASSOCIATED (AID 1 ...)`, assoc_rsp_tx=3, TX completions followed) but the client logs
+  `SME: Association timed out` - the assoc response is the last wall (client-side acceptance).
 * Entry-witness boots are a lottery (~3/4 earlier, 0/2 recent misses); with no entry witness the
   client auth never reaches the firmware and the run cannot test the TX wall.
 

@@ -1,6 +1,6 @@
-**Updated:** 2026-12-04 15:20 +07 (REAL host clock; **F1b CLOSED THE DEPOSIT WALL; ON AN ENTRY BOOT THE CLIENT
+**Updated:** 2026-12-04 16:05 +07 (REAL host clock; **F1b CLOSED THE DEPOSIT WALL; ON AN ENTRY BOOT THE CLIENT
 AUTH IS DELIVERED AND THE AP MLME ANSWERS IT (auth_rsp_tx=2); the LAST WALL is the auth-response TX**;
-A28 fix built, independent audit in flight; owner decision = D6(a), one attended entry-witness fire)
+A28 fire PASSED: authentication works end-to-end; the LAST WALL is now the ASSOC RESPONSE (client-side); decode in flight)
 
 # STATUS - current state (one page; history is in docs/archive/STATUS-history-2026-12-03.md)
 
@@ -38,11 +38,10 @@ door armed, UART read-only.
 
 ## Next action
 
-1. A28 audit (a28-verify) -> GO/NO-GO; MUST-FIX if any. 2. If GO: one attended **entry-witness** F1b
-fire with `mgmt_ctl_parity=1` + keepalive 1000/shape 0; PASS = the client moves past authentication or
-an `0x01f3` completion pairs the AUTH posts; FAIL = unchanged; INVALID = gates/sha/no entry witness.
-3. If the TX reads show queued-but-never-fetched, staged next = firmware-side bounded patch
-(queue-drain early-out CA 0xB88E4 / SMAC handshake CA 0x11CA2E).
+1. DONE (2026-12-04 16:00): A28 fire PASS - the client authenticated and the AP associated it; the
+   auth wall is closed. 2. NOW: A29 decode of why the client rejects/times out on the **assoc
+   response** (host-only), then one minimal fix + one attended entry-witness F1b fire (same line);
+   PASS = client logs the assoc response / CTRL-EVENT-CONNECTED / WPA 4-way begins.
 
 ## Traps (do not re-litigate)
 
