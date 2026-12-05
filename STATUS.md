@@ -1,4 +1,4 @@
-**Updated:** 2026-12-05 11:20 +07 (real host clock; overnight the rung-only retest wrapper timed out without a cold boot - NOTHING ran; box is unreachable/powered off; A30 patch is built+audited GO as the second lever; ledger reconciliation entry added)
+**Updated:** 2026-12-05 11:50 +07 (real host clock; rung-only retest ran 11:21-11:26 -> INVALID for the assoc test: parity=0 is auth-dead, so parity=1 is load-bearing; A30 staged WITH parity=1 and audited GO (M1-M3 applied); next = one attended entry-witness fire, wave round289-a30)
 AUTH IS DELIVERED AND THE AP MLME ANSWERS IT (auth_rsp_tx=2); the LAST WALL is the auth-response TX**;
 A28 fire PASSED: authentication works end-to-end; the LAST WALL is now the ASSOC RESPONSE (client-side); decode in flight)
 
