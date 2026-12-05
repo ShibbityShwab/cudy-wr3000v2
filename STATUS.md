@@ -1,4 +1,4 @@
-**Updated:** 2026-12-05 14:15 +07 (real host clock; A30 PASS - THE CLIENT ASSOCIATED (first ever); the last wall is now the WPA2 4-way handshake / EAPOL data path - A32 decode next)
+**Updated:** 2026-12-05 15:45 +07 (real host clock; A33 fire was ARMED with the audited line (wrapper 93da6c7b / rung b53493e7 / module 26f35a68, 25-check guard) but the operator cold boot did not come and the box is unreachable/powered off by 15:44 - NOTHING RAN; fire parked, resume by powering the box and re-arming round290-a33)
 AUTH IS DELIVERED AND THE AP MLME ANSWERS IT (auth_rsp_tx=2); the LAST WALL is the auth-response TX**;
 A28 fire PASSED: authentication works end-to-end; the LAST WALL is now the ASSOC RESPONSE (client-side); decode in flight)
 
