@@ -1,5 +1,5 @@
 # WHERE WE ARE — one-page truth (read this first if you feel lost)
-**Updated:** 2026-12-04 16:05 (real host clock). **This is the single truth doc; the full audit is
+**Updated:** 2026-12-05 11:20 (real host clock).
 [AUDIT-2026-12-03.md](AUDIT-2026-12-03.md); the open calls are [DECISIONS.md](DECISIONS.md).**
 
 ## What this project is

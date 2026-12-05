@@ -1,4 +1,4 @@
-**Updated:** 2026-12-04 16:05 +07 (REAL host clock; **F1b CLOSED THE DEPOSIT WALL; ON AN ENTRY BOOT THE CLIENT
+**Updated:** 2026-12-05 11:20 +07 (real host clock; overnight the rung-only retest wrapper timed out without a cold boot - NOTHING ran; box is unreachable/powered off; A30 patch is built+audited GO as the second lever; ledger reconciliation entry added)
 AUTH IS DELIVERED AND THE AP MLME ANSWERS IT (auth_rsp_tx=2); the LAST WALL is the auth-response TX**;
 A28 fire PASSED: authentication works end-to-end; the LAST WALL is now the ASSOC RESPONSE (client-side); decode in flight)
 
@@ -31,7 +31,7 @@ parity). New readout: `smac_gate` tx-q5 head/count/credit rows (+0xD78/+0xD80/+0
 
 ## Bench state
 
-Box up on the round286 F1b boot (module loaded, emission window over); recovery door READY; no UART
+Box unreachable on 2026-12-05 11:17 (rsh timeout; likely powered off overnight). Last live state: box up on the round286 F1b boot (module loaded, emission window over); recovery door READY; no UART
 transmit. Latest fires: rounds 280 (F1 invalid/build-base), 281 (PD4 control PASS), 283/285/286
 (F1b; 285 = the entry-witness breakthrough), 284 (F1b no-entry). Any fire is human-attended, recovery
 door armed, UART read-only.
