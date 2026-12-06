@@ -1,49 +1,46 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-06 01:00 (real host clock; A45 fire valid - the walk fast-path resolves uid=1
-with a live rate row [I]; the A44 wrong-user-as-only-cause is UNSUPPORTED; the 0x0077 effect is
-UNMEASURED; A46 decode running).
+**Updated:** 2026-12-06 13:30 (real host clock; A49 fire VALID - BREAKTHROUGH: the data-class TX
+wall is DOWN (band context installed, builder submit=5825, user-1 ring rptr=3, hostapd EAPOL
+msg1 TX COMPLETED 3x). Remaining wall: the client never answers (no msg2 / no EAPOL-Key RX).
+A50 decode of the client-side RX path is running.)
 
 ## Where we are
 
-Bench reversal, Phase 8 (data-class TX / WPA2 4-way). Management plane closed (client
-authenticates and associates). Remaining wall: the firmware HAL builder never submits the data
-request (state 0x20 band stage, submit=0), so the user-1 data ring never moves and the client
-never sees EAPOL.
+Bench reversal, Phase 8 (data-class TX / WPA2 4-way). The TX side is now closed: the firmware HAL
+builder submits, the per-station-user data ring is consumed, and hostapd 802.1X msg1 traverses the
+air successfully. What remains is the client-side: it associates but never processes/answers msg1.
 
-## Last result (A45 fire, round296-a44, VALID)
+## Last result (A49 fire, round298-a48, VALID)
 
-* Line: A37 + data_tx_user=1 + data_tx_kick=1 + data_tx_notify_mode=1 + ap_mlme_sta_vap_info=2,
-  module deploy 3e8bb7f7 (witness-only A45, 104 params).
-* Valid run: entry_ok=1, svi=2/2, cfg_posts=18 refused=0, client authenticated+associated; the
-  fail-closed UART capture worked (231-365 KB).
-* Witnesses: walkuser fast-path -> uid=1 [I]; walkrow uid=1 cnt=4 sn=4 r0=0x20c (live row);
-  user aid=1 ok u18=0x00020001 u28=0x04020c01; user blocks HT/VHT/HE all zero; user cls
-  r0..r7={0x00010000..07,0,0,0}; band entries all zero; svi 3e0/3e2=0x0000/0x0fff,
-  3e4/18c=0x00/0x1d, aidrow bits=0x0002 (NOT proof of 0x0077 landing - [U]); logstore empty.
-* A38 still submit=0 runs=7 state=0x00000020, u1t0 wptr=4 rptr=0; A33 PARTIAL-TX.
-* Post-hoc audit: A45 deliverable GO; walkrow grep fixed; records corrected (0x0077 effect
-  unmeasured; uid result [I]); round296-a44 predated the audit and is NOT the audited fire.
+* Line: A47 + ap_mlme_band_ctx=1 (the two HCC g0-id2 band-context frames), module deploy
+  7d989fd6 (105 params).
+* A49: BAND CONTEXT INSTALLED (band_ctx=4/0, sel=1, block MAC = client MAC).
+* A38: submit=5825, handler_runs=3, state=0x1 (submitted), u1t0 rptr=3 (ring consumed).
+* A37: PER-STA CONTEXT + FETCH OK (b29=0x0C).
+* A33: eapol_posts=4, tx=3, msg1=3 - three EAPOL-Key msg1/4 TX COMPLETED (131 B MPDU) to the
+  client MAC; dmesg confirms. The data-class TX completion wall is DOWN.
+* Remaining: client logs no EAPOL-Key events, sends no msg2 (msg3=0), client_eapol_rx=0 ->
+  A33 PARTIAL-UNCONFIRMED. (A38 printed INVALID only because notify_sent=0 - a record-layer
+  gate; the physical result is unambiguous.)
 
 ## Next action
 
-1. A46 decode (decoder19) of the band-stage gate against the corrected witness set: which check
-   fails (class rate context via user cls rows, zero band entries, zero HT/VHT/HE blocks, svi
-   class state 3e2=0x0fff) and what vendor message populates it.
-2. Build the minimal fix (driver-only, default-off, params 104 -> 105), stage the fire line,
-   independent AUDIT FIRST, then one attended fire (round297-a46). PASS-STEP = builder
-   submit>=1 AND u1t0 rptr>0 AND eapol msg1>=1 AND client EAPOL-Key RX; PASS-FULL =
-   CTRL-EVENT-CONNECTED.
+1. A50 decode (decoder21): why the client never RXes/answers (delivery vs processing: rate/band
+   air path, client state/deauth, VAP/queue) and design the discriminating fire with a
+   client-side 802.11/EAPOL capture on the host wlan0.
+2. Then either finish the 4-way directly, or apply the indicated minimal default-off fix
+   (e.g. per-band rate-context 0x322/0x323 or the IE-parity handles) + audit + one fire.
+3. PASS-STEP = client sends msg2 / EAPOL-Key RX observed; PASS-FULL = CTRL-EVENT-CONNECTED.
 
 ## Gates and pins (last fire)
 
-* module 1,989,840 B sha256 f2b8cbe5... (104 params); deploy 596,976 B sha256 3e8bb7f7...
-* patch 0021 3e00e6ec...; build gate EXPECT_PARAMS=104 (build.sh 195222a5...)
-* audited staged line: wrapper 23ae5116..., rung c950bb26...; wave round296-a44 (valid,
-  pre-audit line) + round295-a42/round295-a42-invalid1 + round294-a40/round294-a40-run1
-* F1b image bac39a19...; recovery door READY before every fire
+* module 1,999,612 B sha256 d050a7f8... (105 params); deploy 601,760 B sha256 7d989fd6...
+* patch 0023 3d5a8fc2...; build gate EXPECT_PARAMS=105 (build.sh f620f2e1...)
+* audited staged line: wrapper 7b3bd0fb..., rung 0b618085...; wave round298-a48 (valid)
+* F1b image bac39a19...; recovery door READY before every fire; UART fail-closed capture
 
 ## Truth docs
 
-* WHERE-WE-ARE.md, DECISIONS.md (D1-D25), BENCH-LOG.md (rows 0-28), EVIDENCE-INDEX.md
-  (EV-1..EV-530), REPORT.md (sections 1-353).
+* WHERE-WE-ARE.md, DECISIONS.md (D1-D29), BENCH-LOG.md (rows 0-30), EVIDENCE-INDEX.md
+  (EV-1..EV-538), REPORT.md (sections 1-361).

@@ -1,17 +1,16 @@
 # WHERE WE ARE (one screen)
 
-**Updated:** 2026-12-06 01:00. Bench reversal, Phase 8: the data-class TX completion wall.
+**Updated:** 2026-12-06 13:30. Bench reversal, Phase 8.
 
-* Closed: firmware D2H deposit (F1b), auth TX (A28), client authenticate+associate (A30),
-  data-TX lane heal (A33), per-station queue-key (A34/A35), per-STA TX context family
-  (A37 fire: b29 0x00 -> 0x0C).
-* Refuted: queue-key-only (A35), schedule-handshake-only (A39 fire, H4).
-* Current wall: the HAL builder stops at its BAND stage (state 0x20, submit=0); the user-1
-  ring never moves (rptr=0).
-* Last fire (A45, valid): the walk fast-path resolves uid=1 with a live rate row [I], yet the
-  builder still takes the band-failure branch; witnesses show the zero HT/VHT/HE blocks, zero
-  band entries and the svi class state (3e2=0x0fff) as candidates; the 0x0077 effect is
-  unmeasured [U].
-* Next: A46 decode of the band-stage gate -> minimal default-off fix (params 104 -> 105) ->
-  independent audit -> one attended fire (round297-a46). PASS-STEP = submit>=1 + u1t0 rptr>0
-  + eapol msg1>=1 + client EAPOL-Key RX; PASS-FULL = CTRL-EVENT-CONNECTED.
+* **MAJOR MILESTONE (A49 fire): the data-class TX wall is DOWN.** The HCC g0-id2 band-context
+  fix (0x2BD selector + 0x321 block MAC) made the firmware HAL builder submit (5825), the
+  per-station-user ring consume frames (rptr=3), and hostapd EAPOL-Key msg1 TX COMPLETE three
+  times over the air (131 B MPDUs to the client MAC).
+* Closed before it: D2H deposit (F1b), auth TX (A28), auth+assoc (A30), data-TX lane (A33),
+  queue key (A34/A35), per-STA context (A37), schedule handshake (A39-A41), band stage
+  (A43-A49).
+* Remaining wall: the client associates but never processes/answers msg1 (no EAPOL-Key RX,
+  no msg2). A50 is analyzing delivery vs processing and will design a fire with a client-side
+  802.11/EAPOL capture on the host wlan0.
+* Next: A50 result -> either finish the 4-way (then PASS-STEP/FULL) or the indicated minimal
+  default-off rate-context/IE-parity fix (params 106) + audit + one fire.
