@@ -8,8 +8,8 @@ A50 decode of the client-side RX path is running.)
 ## Where we are
 
 Bench reversal, Phase 8 (data-class TX / WPA2 4-way). The TX side is now closed: the firmware HAL
-builder submits, the per-station-user data ring is consumed, and hostapd 802.1X msg1 traverses the
-air successfully. What remains is the client-side: it associates but never processes/answers msg1.
+builder submits and the per-station-user data ring is consumed; whether hostapd 802.1X msg1
+actually reaches the air/client is UNPROVEN (A50 corrected the earlier overclaim). What remains is the client-side: it associates but never processes/answers msg1.
 
 ## Last result (A49 fire, round298-a48, VALID)
 
