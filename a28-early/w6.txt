@@ -1,0 +1,6 @@
+W6_STATE=ATTEMPTED
+W6_IF=br-lan
+W6_SETUP=ip addr add 192.168.77.1/24 dev br-lan
+W6_CMD=ping -b 192.168.77.255
+W6_PING_RC=0
+W6_POST_DELTA=1
