@@ -1,3 +1,3 @@
-rate_probe BA/rate-install provocation AID 1 posted (g0 0x0A ADDBA-rsp relay uid 1 tid 0 BAW 64, then g0 0x0B ampdu start)
-frame post 'rate_probe': g0 id0x0A total 44 B
-frame post 'rate_probe': g0 id0x0B total 20 B
+rate_probe BA/rate-install provocation AID 1 posted (g0 0x0A install, rate_probe=2)
+frame post .rate_probe.: g0 id0x0A total 44 B
+frame post .rate_probe. summary: probe=2 0x0A-only

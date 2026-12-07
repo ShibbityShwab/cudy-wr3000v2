@@ -1,3 +1,5 @@
 tx-witness cells: f1=0200000000000000 val=0
 tx-witness logstore: hits=0x1016:0x0
-tx-witness w3b: tid0 ff=0x02 106=0x0040 fc=0x0040 104=0x0001 103=0x01 ctx18c=0x00 req95=unavailable reqB4=unavailable
+tx-witness w3b: user_ca=0x001270a0 uid=1 f1=0x02 ff=0x02 fc=0x00 104=0x00 103=0x01 106=0x0040 ctx18c=0x1d req95=unavailable reqB4=unavailable
+tx-witness w3b-ext: user+0x32a=0x00 ctx4=0x01
+tx-witness w3b-raw: 0000ffff 00000000 00000000 00010000 00000200 00000000 00000000 02000000 00000040 00000000 00000000 00010001
