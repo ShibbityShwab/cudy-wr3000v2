@@ -1,46 +1,51 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-07 16:20 (real host clock; continuous campaign; goal = FINISH THE PROJECT).
+**Updated:** 2026-12-07 21:10 (real host clock). ★★ MILESTONE: PASS-FULL ACHIEVED - the WPA2
+client completes the 4-way handshake under the clean-room hi5622 driver on Linux 6.18.60.
 
 ## Where we are
 
-The data-class radiation wall mechanism is now PROVEN end-to-end [V]: our data-class descriptor is
-built with rate=0x0000 and fmt=0x0000, so the hardware - which does fetch and consume it - emits no
-PPDU. Root cause: the firmware per-user band rate-context was NEVER initialised (D-NOCTX), because
-the initializer runs only from firmware RX mgmt/BA handlers and our clean-room driver runs AP MLME on
-the host. No class/rate => FUN_000D6326 returns 0 => req+0xA0=0 => desc+0xCC=0/desc+0xE4=0.
+The clean-room driver now: authenticates + associates the WPA2 client, delivers real hostapd
+EAPOL msg1 over the class-5 direct path, receives the client msg2/msg4 through the DP RX
+Ethernet lane, mirrors msg3, and completes the 4-way with CCMP PTK/GTK installed and the client
+CONNECTED. The campaign primary objective is met (round332-a65 attempt 2).
 
-## Last result (A55j fire, round318-a55j, 2026-12-07 16:11-16:16)
+## Last result (A65 PASS-FULL, round332-a65 attempt 2)
 
-* Verdict INVALID on package gates (the unbudgeted witness block truncated the later W3B/w3b-ext/CFG/
-  A51 rows -> CFG_OK=0; A51 bodies missing) - the raw witness rows are intact and decisive.
-* W-DESC2 [V]: `ac0{h=0101cf48 t=0101d068 cls=0 cnt=0 rate=0000 fmt=0000 pl=010ebec6 ...}` - the
-  live data-class descriptor carries a ZERO vector (mgmt nodes carry desc+0xCC=0x0040).
-* W-CLASS2 [V]: `slot@BF2C=00000000 idx=0 alloc=0 scan_st1=0 ... reason=slot-record-zero
-  reason=ctx-init-never-ran` - no per-user band rate-context exists.
-* W-TXQ2 [V]: band object B=0x00174bf0, ctrl mode=1 cap/entry=4; producer doorbell/consumer index
-  advanced (cs 0x8002 -> 0x8003), head/tail moved, count 2->1 => HW fetched/consumed the descriptor
-  (H2 refuted). Lane green: A28 valid, client auth+assoc, probe posted, C0 proven, MON state 4,
-  prefire 13.x s under the 20 s guard.
+* A33 `eapol_posts=3 tx=3 msg1=1 msg3=2 client_eapol_rx=1 connected=1` -> PASS-FULL.
+* A52 PASS-FULL (client CTRL-EVENT-CONNECTED; beacon HT20 PASS, VALID-AP=1); A53 PASS-FULL;
+  A55 PASS-FULL; A54 client_rx=1.
+* Client: `WPA: Key negotiation completed ... [PTK=CCMP GTK=CCMP]`, `CTRL-EVENT-CONNECTED -
+  Connection to 02:00:68:69:35:01 completed`.
+* dmesg: `sta-ops rx eth: EAPOL-Key delivered pre-auth eapol_type=3 key_info=0x030a len=113`
+  at 57.98 s (the A65 EAPOL-version-1 classifier fix). Mirror: state=mirrored mirrored=3 last_len=187.
+* A51 RESULT INVALID only via the h2d_status in-run printed-witness gap (not A51_GATE_OK).
 
-## Next action
+## The winning chain (all default-off except the fire line)
 
-1. `ctxinit-decode` (in flight): find a HOST-side trigger for the firmware rate-context init - the
-   stock-vs-ours H2D parity of the AP-start user_cfg family (esp 0x07D5 body: vendor mode 0x0A + HT
-   handles vs ours 0x02; worker CA 0x83F4C) and any per-STA rate/context message the vendor sent that
-   we do not; plus the firmware-patch fallback design (owner approval required).
-2. `impl2` A55k (in flight): witness page-budget/emission fix so W3B/w3b-ext/CFG/A51 rows survive next
-   to the big witness rows; params 109, no lever.
-3. When the decode returns: implement the trigger/lever behind a default-off param, rebuild/stage,
-   independent audit, ONE fire. PASS-STEP = client EAPOL-Key RX>=1 + msg1 completion>=1; PASS-FULL =
-   CTRL-EVENT-CONNECTED. If no host trigger exists, the decision becomes firmware-patch approval vs the
-   0x07D5 parity experiment - owner call.
+1. A56 `0x014D` rate-context-init lever (behind `rate_vector_cfg=1`): 8 allowlisted firmware-RAM
+   writes -> live rate context -> data-class descriptor rate=0x0EFF/fmt=0x0004.
+2. A60 EAPOL mirror (gated `data_tx_notify_mode==2 && mgmt_ctl_parity==0`): real hostapd msg1/msg3
+   posted through the radiating class-5 direct path.
+3. A61 Ethernet-MSD delivery: the firmware-stripped 802.3 EAPOL MSDUs are delivered to hostapd
+   (eth lane) instead of the 802.11 parser; A65 accepts EAPOL version 1 or 2.
+4. A62/A63/A64 bounded early RX arm+drain window scheduled at AP start (ap_mlme AP-UP) so the
+   client msg2/msg4 are drained while the station exists.
 
-## Gates and pins (current)
+## Next action (post-link work)
 
-* module `70eaca2c...` 2,069,836 B (109 params); deploy `b67c7572...` 631,316 B (109 params); patch 0038
-  `5f583729...`; build.sh `ebcd363f` (EXPECT_PARAMS=109); run-kat `263a84cd`.
-* Last frozen fire package: round318-a55j (wrapper `0775cf3c...`, rung `7f7c42dd...`, manifest
-  `7c2d1a54...`); next package: round319-a55k (A55k budget fix + the new host lever if decoded).
-* Bench: link PASS, recovery door READY, operator at the bench; UART read-only; no rmmod; no flash
-  writes; A49 restore point round298-a48.
+1. REPEATABILITY / robustness: repeat PASS-FULL runs (multi-attempt), then multi-client and
+   live-traffic checks (ping/DHCP/throughput over the connected link).
+2. Decide the default-on policy for the winning levers (ctx-init RAM writes, ctl=0/ntm=2 line,
+   mirror) and their safety envelope; keep default-off until that decision.
+3. OpenWrt integration: target/DTS/image recipe and driver patch series (the upstream track is
+   still far off - no target/DTS/image exists yet).
+4. Documentation: update REPORT/STATUS/README, evidence index, and the public write-up.
+
+## Pins (current best line)
+
+* module `724640ff...` 2,111,436 B (109 params); deploy `3db50c75...` 646,996 B (109 params);
+  patch 0051 `c1e52192...`; fire line: ctl=0 ntm=2 rvc=1 urie=5 rate_probe=2.
+* Last frozen fire package: round332-a65 (wrapper `cc0b50c9...`, rung `4cd1c663...`, manifest
+  `1d07fcce...`).
+* Bench: link PASS, recovery door READY; UART read-only; A49 restore point round298-a48.
