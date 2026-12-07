@@ -1,56 +1,46 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-07 15:45 (real host clock; continuous campaign per operator instruction -
-"keep going till the project finishes". Goal re-armed/re-scoped to FINISH THE PROJECT.)
+**Updated:** 2026-12-07 16:20 (real host clock; continuous campaign; goal = FINISH THE PROJECT).
 
 ## Where we are
 
-Bench reversal, Phase 8 (data-class TX / WPA2 4-way) -> now the **data-class radiation wall**.
-The A55 series established by evidence: the AP is a valid AP (client authenticates + associates),
-the per-TID BA/rate install is consumed (probe posted, f1=0x02/ff=0x02/+0x103=0x01/+0x106=0x0040),
-the 0x00E3 rate-vector config lands (b32a=0x07/u328=0x0EFF), the C0 data-class control posts - but
-**NO data-class frame is ever seen on air** while management radiates normally. The A55i fire (the
-first with a working in-window witness instrument) proved the data-class descriptor REACHES and
-MOVES the TXQ/handoff (TXQ count 0->1, head/tail advanced) yet nothing radiates; the static
-rate-context block we instrumented reads UNPOPULATED (mapping works, ref nonzero), so the per-TID
-class/rate attribution is still OPEN. Two hypotheses: (a) the descriptor rate/format is still
-zero/absent (PHY class 0), or (b) the drop is below the TXQ in baseband/TX-FIFO/PHY.
+The data-class radiation wall mechanism is now PROVEN end-to-end [V]: our data-class descriptor is
+built with rate=0x0000 and fmt=0x0000, so the hardware - which does fetch and consume it - emits no
+PPDU. Root cause: the firmware per-user band rate-context was NEVER initialised (D-NOCTX), because
+the initializer runs only from firmware RX mgmt/BA handlers and our clean-room driver runs AP MLME on
+the host. No class/rate => FUN_000D6326 returns 0 => req+0xA0=0 => desc+0xCC=0/desc+0xE4=0.
 
-## Last result (A55i fire, round317-a55i, 2026-12-07 15:29-15:33)
+## Last result (A55j fire, round318-a55j, 2026-12-07 16:11-16:16)
 
-* Verdict INVALID (D-PKG: missing W4) - the ONLY blocker was the A53 W4 row-name (the wrapper
-  grepped old `tx-witness logstore:` while A55i emits `tx-witness logstore-window:`); fixed in the
-  staged round318-a55j package.
-* Lane green: A28 valid=1 (auth_posts=35, assoc_ok=1, probe demoted to witness), install
-  f1=2/ff=2/103=1 +0x106=0x0040, CFG b32a=0x07/u328=0x0eff, C0 proven (posts delta=2, eapol
-  delta=0), MON state 4 (beacon-proven), A52 prefire 13.29 s under the new documented 20 s guard.
-* The four RAW witness rows (in-window, samples=5): W-CLASS ref=7009481d but idx0/idx1 status=0
-  and selectors all zero (static block unpopulated); W-TXQ moved=1 (class-0 count 0->1, head/tail
-  advanced); W-LS mode=0 state=empty ids=none (no MAC gate log); W-RINGCTL masks 0 deposit=none.
+* Verdict INVALID on package gates (the unbudgeted witness block truncated the later W3B/w3b-ext/CFG/
+  A51 rows -> CFG_OK=0; A51 bodies missing) - the raw witness rows are intact and decisive.
+* W-DESC2 [V]: `ac0{h=0101cf48 t=0101d068 cls=0 cnt=0 rate=0000 fmt=0000 pl=010ebec6 ...}` - the
+  live data-class descriptor carries a ZERO vector (mgmt nodes carry desc+0xCC=0x0040).
+* W-CLASS2 [V]: `slot@BF2C=00000000 idx=0 alloc=0 scan_st1=0 ... reason=slot-record-zero
+  reason=ctx-init-never-ran` - no per-user band rate-context exists.
+* W-TXQ2 [V]: band object B=0x00174bf0, ctrl mode=1 cap/entry=4; producer doorbell/consumer index
+  advanced (cs 0x8002 -> 0x8003), head/tail moved, count 2->1 => HW fetched/consumed the descriptor
+  (H2 refuted). Lane green: A28 valid, client auth+assoc, probe posted, C0 proven, MON state 4,
+  prefire 13.x s under the 20 s guard.
 
 ## Next action
 
-1. Two host-only decoders are IN FLIGHT:
-   * class-obj-decode: where the live per-TID class/rate actually lives + the request-object
-     pointer chain so req+0xA0/req+0x95/req+0xB4 can be witnessed (or a real host lever).
-   * txfifo-decode: trace from the TXQ consumer to baseband/TX-FIFO/PHY - the exact stop point where
-     a dequeued data descriptor can vanish + the read-only witness recipe.
-2. Implement the resulting fix behind a default-off param (impl2), rebuild module/deploy/patch,
-   stage the next fire package (round318-a55j already carries the W4 row-name fix), independent
-   audit, ONE attended fire.
-3. PASS-STEP = client EAPOL-Key RX>=1 and msg1 completion>=1; PASS-FULL = client
-   CTRL-EVENT-CONNECTED (WPA2 4-way complete). Then: multi-client/robustness, OpenWrt
-   target/DTS/image recipe, documentation, upstream pieces.
-4. No blind config keys / no firmware patch without owner approval; every one-page claim must cite
-   the opened artifact.
+1. `ctxinit-decode` (in flight): find a HOST-side trigger for the firmware rate-context init - the
+   stock-vs-ours H2D parity of the AP-start user_cfg family (esp 0x07D5 body: vendor mode 0x0A + HT
+   handles vs ours 0x02; worker CA 0x83F4C) and any per-STA rate/context message the vendor sent that
+   we do not; plus the firmware-patch fallback design (owner approval required).
+2. `impl2` A55k (in flight): witness page-budget/emission fix so W3B/w3b-ext/CFG/A51 rows survive next
+   to the big witness rows; params 109, no lever.
+3. When the decode returns: implement the trigger/lever behind a default-off param, rebuild/stage,
+   independent audit, ONE fire. PASS-STEP = client EAPOL-Key RX>=1 + msg1 completion>=1; PASS-FULL =
+   CTRL-EVENT-CONNECTED. If no host trigger exists, the decision becomes firmware-patch approval vs the
+   0x07D5 parity experiment - owner call.
 
 ## Gates and pins (current)
 
-* module `863ea571...` 2,061,360 B (109 params); deploy `d4fdb54c...` 626,756 B (109 params);
-  patch 0037 `f058b7db...`; build.sh `ebcd363f` (EXPECT_PARAMS=109); run-kat `f0d9a6a4`.
-* Last frozen fire package: round317-a55i (wrapper `15290050...`, rung `e5570428...`, manifest
-  `6c7c8b57...`); staged next: round318-a55j (A53 W4 accepts the logstore-window row).
+* module `70eaca2c...` 2,069,836 B (109 params); deploy `b67c7572...` 631,316 B (109 params); patch 0038
+  `5f583729...`; build.sh `ebcd363f` (EXPECT_PARAMS=109); run-kat `263a84cd`.
+* Last frozen fire package: round318-a55j (wrapper `0775cf3c...`, rung `7f7c42dd...`, manifest
+  `7c2d1a54...`); next package: round319-a55k (A55k budget fix + the new host lever if decoded).
 * Bench: link PASS, recovery door READY, operator at the bench; UART read-only; no rmmod; no flash
   writes; A49 restore point round298-a48.
-* A55f/A55g evidence: build/linux-kbuild/waves/round316-a55h/ and round317-a55i/ (fire.log,
-  a28/h2d_status.txt + a28/dp_tx_status.txt raw rows); A55f: round314-a55f/.
