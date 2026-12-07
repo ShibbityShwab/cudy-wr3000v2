@@ -1,51 +1,40 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-07 21:10 (real host clock). ★★ MILESTONE: PASS-FULL ACHIEVED - the WPA2
-client completes the 4-way handshake under the clean-room hi5622 driver on Linux 6.18.60.
+**Updated:** 2026-12-08 00:05 (real host clock). PASS-FULL is achieved and repeatable (WPA2 4-way + client
+CONNECTED with CCMP keys). The remaining wall is AP->client delivery of PROTECTED DATA MPDUs.
 
-## Where we are
+## Proven (evidence in REPORT 440/441/443/448/450, EV-617/618/620/625/627)
 
-The clean-room driver now: authenticates + associates the WPA2 client, delivers real hostapd
-EAPOL msg1 over the class-5 direct path, receives the client msg2/msg4 through the DP RX
-Ethernet lane, mirrors msg3, and completes the 4-way with CCMP PTK/GTK installed and the client
-CONNECTED. The campaign primary objective is met (round332-a65 attempt 2).
+* The clean-room hi5622 driver completes the WPA2 4-way: hostapd msg1/msg3 through the class-5 direct-path
+  mirror (A60), client msg2/msg4 through the DP RX Ethernet lane (A61 + A65 EAPOL-v1 accept), A62 arm helper,
+  A63/A64 AP-start bounded RX window; client CONNECTED with CCMP PTK/GTK (A33/A52/A53/A55 PASS-FULL),
+  repeatable on multiple cold boots. Winning line: ctl=0 ntm=2 rvc=1 urie=5 rate_probe=2, params 110, DATA_TX_CCMP=1.
+* A66 RX data lane works: client->AP non-EAPOL Ethernet MSDUs are delivered to the AP netdev (ARP etc.).
+* A68c software CCMP TX on the mirror is verified (independent KAT, params 110).
 
-## Last result (A65 PASS-FULL, round332-a65 attempt 2)
+## Current wall (REPORT 450/451, EV-627/628, D118/D119)
 
-* A33 `eapol_posts=3 tx=3 msg1=1 msg3=2 client_eapol_rx=1 connected=1` -> PASS-FULL.
-* A52 PASS-FULL (client CTRL-EVENT-CONNECTED; beacon HT20 PASS, VALID-AP=1); A53 PASS-FULL;
-  A55 PASS-FULL; A54 client_rx=1.
-* Client: `WPA: Key negotiation completed ... [PTK=CCMP GTK=CCMP]`, `CTRL-EVENT-CONNECTED -
-  Connection to 02:00:68:69:35:01 completed`.
-* dmesg: `sta-ops rx eth: EAPOL-Key delivered pre-auth eapol_type=3 key_info=0x030a len=113`
-  at 57.98 s (the A65 EAPOL-version-1 classifier fix). Mirror: state=mirrored mirrored=3 last_len=187.
-* A51 RESULT INVALID only via the h2d_status in-run printed-witness gap (not A51_GATE_OK).
+* The mirror POSTS the encrypted protected data (raw witness rows ccmp 2->9 across the static-ARP ping window)
+  but the client netdev/station sees NOTHING (rx delta 0; client TX retries +112). Unprotected EAPOL on the same
+  class-5 path IS received (that is how the client connects).
+* Client-side drop counters cannot decide this: mt7921e does hardware CCMP-128 RX, so MIC/ICV failures are
+  rejected below mac80211 and do not increment mac80211 counters (round341 audit NO-GO).
+* Air capture is unavailable on this bench: single-radio client + single-radio AP; mon0 up forces wlan0 down.
 
-## The winning chain (all default-off except the fire line)
+## Next action
 
-1. A56 `0x014D` rate-context-init lever (behind `rate_vector_cfg=1`): 8 allowlisted firmware-RAM
-   writes -> live rate context -> data-class descriptor rate=0x0EFF/fmt=0x0004.
-2. A60 EAPOL mirror (gated `data_tx_notify_mode==2 && mgmt_ctl_parity==0`): real hostapd msg1/msg3
-   posted through the radiating class-5 direct path.
-3. A61 Ethernet-MSD delivery: the firmware-stripped 802.3 EAPOL MSDUs are delivered to hostapd
-   (eth lane) instead of the 802.11 parser; A65 accepts EAPOL version 1 or 2.
-4. A62/A63/A64 bounded early RX arm+drain window scheduled at AP start (ap_mlme AP-UP) so the
-   client msg2/msg4 are drained while the station exists.
+1. Host-only decode (running): options to prove/obtain protected-data delivery - client mt76 hardware counters,
+   forcing client software crypto, AP-side TX/ACK completion evidence for class-5 posts, and data-path A69
+   (software CCMP on the NORMAL data path, test radiation post-A56). Deliverable build/audit/protected-delivery-next.md
+   with a minimal A69 spec.
+2. Then one attended fire with the chosen A69 (PASS = client ping replies / A53 W7 both directions).
+3. After the data plane: multi-client/robustness, WPA3 (needs a firmware BIP/encrypted-mgmt decode), OpenWrt
+   target/DTS/image + docs/upstream.
 
-## Next action (post-link work)
+## Bench rules / state
 
-1. REPEATABILITY / robustness: repeat PASS-FULL runs (multi-attempt), then multi-client and
-   live-traffic checks (ping/DHCP/throughput over the connected link).
-2. Decide the default-on policy for the winning levers (ctx-init RAM writes, ctl=0/ntm=2 line,
-   mirror) and their safety envelope; keep default-off until that decision.
-3. OpenWrt integration: target/DTS/image recipe and driver patch series (the upstream track is
-   still far off - no target/DTS/image exists yet).
-4. Documentation: update REPORT/STATUS/README, evidence index, and the public write-up.
-
-## Pins (current best line)
-
-* module `724640ff...` 2,111,436 B (109 params); deploy `3db50c75...` 646,996 B (109 params);
-  patch 0051 `c1e52192...`; fire line: ctl=0 ntm=2 rvc=1 urie=5 rate_probe=2.
-* Last frozen fire package: round332-a65 (wrapper `cc0b50c9...`, rung `4cd1c663...`, manifest
-  `1d07fcce...`).
-* Bench: link PASS, recovery door READY; UART read-only; A49 restore point round298-a48.
+* wlan0 MUST be NetworkManager-unmanaged persistently: /etc/NetworkManager/conf.d/99-bench-wlan0-unmanaged.conf
+  (`[keyfile] unmanaged-devices=interface-name:wlan0`); otherwise NM hijacks the client mid-fire (no-assoc duds).
+* Bench link PASS; recovery door READY; UART read-only; A49 restore point round298-a48.
+* Last frozen fire: round340-a68c-rawdiag (module A68c a306e6f4/2,140,316/110, deploy e0d19905/652,668/110).
+* Latest records: REPORT 451, EV-628, DECISIONS D119, BENCH-LOG row 77; root 877a350 / opensource d1fa25c.
