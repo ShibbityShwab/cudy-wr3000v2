@@ -18,21 +18,23 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* **A106a is CONFIRMED in a valid fire** (round379-a106b re-frozen module e25ac639, attempt 2): `frame_post posted=275 refused=0
-  timeout=0 coalesced=0 bad=8` - the commit-coalescing TOCTOU is closed and the H2D lane no longer closes spuriously. A106b (ap_mlme
-  wait/backoff/posted_mask) is in the same module and the wrapper is audited, but on this boot the after-AUTHORIZED re-post **never
-  fired** (`auth_repost=0/0 fail=0 aid=0 mask=0x0 lane_closed=0`), and the A96 warm block shows the box pings dropped at the **peer
-  gate** (`DTX0 posts=6 completed=2 dropped(peer)=30 -> 32`, quarantined=4 free=16), monitor EAPOL only, client link RX flat, ping 0.
-  A33 result was not captured in the tail (run ended early in the results phase).
-* **Next (A106c + hook verification):** (1) implement A106c (DP slot quarantine reclaim `hdtx_reclaim_bucket`, HDTX_QUARANTINE_MAX=8
-  + dropped_quarantined, status free = pool - in_flight - quarantined + reclaimed/qcount + real user w/r, wire-ready fail-fast, kick
-  starved counter); (2) add a read-only `change_station` witness/counter (sta_flags_set/mask, ap_mlme on, station found) and verify or
-  repair the AUTHORIZED republish delivery - if hostapd does not deliver STA_FLAG_AUTHORIZED here, trigger the republish from the
-  add_station/authorized latch hostapd actually calls; (3) re-fire with a valid client and read `frame_post coalesced=0`, `auth_repost`,
-  and `fw-submit station_rec0 (S+0x190)` together. Target: station record created -> submit counter moving per data post -> FromDS
-  Protected CCMP data on air -> client link RX rising -> ping BOTH ways; then multi-client/WPA3/OpenWrt.
-* RX fully proven; PASS-FULL repeatable. Latest: module A106a+A106b e25ac639/2,179,772/110, deploy aea70381, patches 0075(amended)+0076,
-  wave round379-a106b; records REPORT 495, EV-670, D163, BENCH-LOG row 117; root e3d3cc1 + this commit / opensource 9a533d7 + this commit.
+* **A106c-ii package is frozen and independently audited FINAL GO** (module `d9ae3bef`/2,184,976/110, deploy `0a2b1600`,
+  patch 0077 amended 4 files `6e553e90`: cap relax `HDTX_QUARANTINE_MAX=HDTX_POOL_DEPTH` + no `d->failed` on overflow,
+  `hook{change/auth/on/found/repost/staflip}` witness in the ap-mlme wire row, second republish trigger at the `sta_ops`
+  authorized 0->1 edge; B1 validated `hdtx_idx_count` retained; wave `round380-a106c` re-frozen + smoke PROV-PASS for this module).
+* **But the three fires attempted on it were non-valid client runs**: attempt1 A33 PASS-STEP (msg1=1 msg3=0), attempt2 A33 INVALID
+  (msg1=2 msg3=0, A96 EMPTY), attempt3 A33 PARTIAL-UNCONFIRMED (msg1=4 msg3=0, client_eapol_rx=0, A96 EMPTY) - each fresh boot,
+  bench link PASS, recovery door READY, host `wpa_supplicant` stopped. The box posted+completed EAPOL msg1 but the client never sent
+  msg3, i.e. a **client-side 4-way stall**, not a driver regression (the A106b fire and the first A106c fire had valid msg1+msg3 runs).
+  No A106c-ii deciders could be read.
+* **Next bench window:** reset the host client cleanly (kill any wpa_supplicant, confirm the pre-start client config/log freshness), then
+  fire `round380-a106c` until A33 PASS-FULL and read the A106c-ii deciders: `data_tx failed=0 dropped_quarantined=0 quarantined<=pool
+  reclaimed/qcount`; ap-mlme wire `hook{change>0 auth>0 on>0 found>0}` -> `repost/staflip>0` -> `auth_repost ok>=1 mask=0x7`; then
+  `fw-submit station_rec0 (S+0x190) != 0`; then FromDS Protected CCMP on air, client link RX rise, ping BOTH ways (A53 W7). If the
+  4-way stalls persist across fresh-boot pairs, investigate the client msg3 path (host wpa_supplicant config/PMF, A33 window/keepalive
+  timing) before more fires. Then multi-client/robustness, WPA3 (after firmware BIP/encrypted-mgmt decode), OpenWrt/DTS/image/docs.
+* RX fully proven; PASS-FULL repeatable. Latest: patch 0075 (A106a) + 0076 (A106b) + 0077 (A106c+A106c-ii); records REPORT 496/497,
+  EV-671/672, D164/165, BENCH-LOG rows 118/119; root 989ccba + this commit / opensource 828338b + this commit.
 
 ## Bench state
 
