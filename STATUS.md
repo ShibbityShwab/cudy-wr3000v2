@@ -18,11 +18,17 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* Data-plane TX must move to the **per-user data TXQ** (stock data carrier where A68 decode found the crypto/key wiring),
-  now that RX/firewall/PS are understood. A93 = a data-TXQ single-frame probe (box sends a short IP packet via the normal
-  data path; monitor FromDS data + data_tx_status posts/completions): if the TXQ radiates, switch the data plane to it; if not,
-  decode the TXQ rate/ctx no-air with the A56/A55f lever (0x014D rate-context init).
-* Then: multi-client/robustness, WPA3 (needs firmware BIP/mgmt-crypto decode), OpenWrt target/DTS/image + docs/upstream.
+* **The normal DATA TXQ posts and completes box->client data frames but the MAC never transmits them** (A96 attempt2, VALID evidence:
+  DTX posts 37->39, completed 31->32, protected 35->37, dropped(peer)=0; monitor flat at the 2 EAPOL frames; client link RX flat 7048/58).
+  The data-TX descriptor/class/rate/key/user context is the wall. (When the client is not in the AP station table the same frames are dropped
+  earlier at the peer gate: A96 attempt1, dropped(peer) 30->32.) The class-5 mirror carrier radiates only a few 98-B frames intermittently
+  (A80/A85/A86) and is a separate path; the client never receives them usefully.
+* **Next (A97, decode, no blind fires):** diff the data-TX ring descriptor (hdtx_mpdu_params: class/tid/user/rate/flags; dp TX ring slot fields)
+  against the class-5 EAPOL descriptor that DOES radiate and the stock descriptor layout; find the field that makes the MAC drop a data MPDU after
+  fetch (rate/format id, TXQ block/auth flag, BA/TID state, class byte); also re-check in_flight completion timing / TXQ block-user binding. Then
+  a driver patch + audited fire.
+* RX remains fully proven (fw4 wlan0 accept + static ARP + client PS off). PASS-FULL WPA2 stable. Then: ping both ways, multi-client, WPA3,
+  OpenWrt/DTS/docs.
 
 ## Bench state
 
