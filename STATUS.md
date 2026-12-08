@@ -18,20 +18,21 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* **A103 fire (round376-a103 attempt 2, valid client) CONFIRMED BOTH A103 FIXES:** the g0/id23 switch now sends and the per-post
-  notify cadence runs (`kick{phase=1 switch=1 frames=14 notifies=13 pending=0}`), and cfg-0x322 sets the firmware TID0 validity
-  (`data-tx fw-decide: fw-pending=0x00000a44 nonzero, fw-usermac=STA MAC, fw-valid0=1, fw-class=0x201 (low byte 1), uid=1 band=0 vap=0`;
-  `band_ctx_322=3`). **Every host/firmware precondition named by the A98/A101/A102 decodes is now satisfied** (vendor-exact plaintext-ETH
-  DP MSDU, uid source MAC, TID0 validity, TXQ pending bytes, notify cadence with switch first) - **yet no data radiates**: DTX posts
-  41->43 completed 31->32 dropped=0, monitor EAPOL only, client link RX flat 9857/80, box ping 0, A53 W7 0/0. So the remaining gap is
-  the firmware HAL builder / submit path (class-1 builder 0xec8a8 -> assembler FUN_000ef2a8 -> FUN_000b89c4 -> MAC class descriptor ring).
-* **Next (A103-decode in flight, host-only):** why no MAC class-1 request/submit despite all preconditions - entry checks of the builder
-  (AC-flow VAP+0xDFD+0x14*AC<2, band+0xDF0/0xDF1, class/band/vap flags), uid resolution FUN_000d6a1e / binding FUN_000961b6, and the
-  post-submit path (desc FUN_000b7334, cipher/rate FUN_000bcc58, ring link+doorbell FUN_000a7044) - whether the MAC class descriptor ring/
-  doorbell is configured by our driver or missing, with a ranked verdict + minimal A104 host-side fix + cheap read-only decider. Then A104
-  implements, audits, fires. Target: FromDS Protected CCMP data on air, client link RX rising, ping BOTH ways; then multi-client/WPA3/OpenWrt.
-* RX fully proven; PASS-FULL stable. Latest: module A103 799885a5/2,166,524/110, deploy 694ed194, patch 0072, report ce98ca18;
-  wave round376-a103; records REPORT 490, EV-665, D157, BENCH-LOG row 112; root 2dc78ce + this commit / opensource b5a8f51 + this commit.
+* **A105 fire (round378-a105 attempt 1) is VALID with A33 PASS-FULL** (client connected, eapol msg1/msg3, client_eapol_rx=1) and
+  confirmed the A103/A104 host chain is still complete (kick switch + per-post notify, cfg 0x322 validity, uid MAC), but two coupled
+  host-side blockers appeared:
+  (1) the deferred after-AUTHORIZED station re-post retried **40 times and every class-5 post (user_add g0/id7 + two 0x07D2) still
+  failed -110** waiting for its announce consumption (auth_repost=40/0 fail=1 last_err=-110; dmesg FAILED (-110) after retries);
+  (2) the **DP slot pool wedged: quarantined=16/16**, dropped(full) climbing, so the box pings were dropped at the slot allocator and
+  no data posts were even attempted (DTX posts flat 19). Monitor stayed EAPOL-only; client link RX flat; ping 0; A53 W7 0/0.
+* **Next (A106-decode in flight, host-only):** (a) decode the class-5 HCC announce-consumption wait so the station-keying family posts
+  reliably at AUTHORIZED time (wait for announce drain + backoff/jitter, or re-time/re-carrier the posts); (b) fix the DP slot pool
+  quarantine/recover logic so recovered/timeout slots return to the free pool (16/16 quarantined blocks all data posts); (c) name whether
+  the two are coupled (e.g. the re-post retry loop / hap.lock holding stalling the DP completion work). Then A106 implements, independent
+  audit, audited fire. Target: station record created (fw-submit S+0x190 nonzero), submit counter moving per data post, FromDS Protected
+  CCMP data on air, client link RX rising, ping BOTH ways; then multi-client/WPA3/OpenWrt.
+* RX fully proven; stable. Latest: module A105 5810594a/2,176,372/110, deploy 80958240, patch 0074, report 912ce7b7; wave round378-a105;
+  records REPORT 493, EV-668, D160, BENCH-LOG row 115; root 813d280 + this commit / opensource 795eb1d + this commit.
 
 ## Bench state
 
