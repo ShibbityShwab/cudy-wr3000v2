@@ -56,15 +56,18 @@ static void puts_s(const char *s)
 
 __attribute__((used, noinline)) void _start_c(long argc, char **argv)
 {
-    int n, i, fd, ifidx = -1, sent = 0;
-    unsigned char da[6], sa[6], frame[64];
+    int n, i, fd, ifidx = -1, sent = 0, flen;
+    unsigned char da[6], sa[6], frame[256];
     unsigned char req[40];
     unsigned char sll[32];
 
-    if (argc < 5) { puts_s("usage: bench-unicast-send IFACE DA SA COUNT\n"); sys6(SYS_exit, 2, 0, 0, 0, 0, 0); }
+    if (argc < 5) { puts_s("usage: bench-unicast-send IFACE DA SA COUNT [LEN]\n"); sys6(SYS_exit, 2, 0, 0, 0, 0, 0); }
     if (parse_mac(argv[2], da) || parse_mac(argv[3], sa)) { puts_s("bad mac\n"); sys6(SYS_exit, 2, 0, 0, 0, 0, 0); }
     n = atoi_s(argv[4]);
     if (n < 1) n = 1;
+    flen = (argc >= 6) ? atoi_s(argv[5]) : 64;
+    if (flen < 60) flen = 60;
+    if (flen > 256) flen = 256;
     fd = (int)sys6(SYS_socket, AF_PACKET, SOCK_RAW, 0x0008, 0, 0, 0); /* htons(0x0800) on LE */
     if (fd < 0) { puts_s("socket failed\n"); sys6(SYS_exit, 1, 0, 0, 0, 0, 0); }
     {
@@ -74,7 +77,7 @@ __attribute__((used, noinline)) void _start_c(long argc, char **argv)
         if (sys6(SYS_ioctl, fd, SIOCGIFINDEX, (long)req, 0, 0, 0) < 0) { puts_s("SIOCGIFINDEX failed\n"); sys6(SYS_exit, 1, 0, 0, 0, 0, 0); }
         ifidx = (int)((unsigned int)req[16] | ((unsigned int)req[17] << 8) | ((unsigned int)req[18] << 16) | ((unsigned int)req[19] << 24));
     }
-    for (i = 0; i < 64; i++) frame[i] = 0;
+    for (i = 0; i < 256; i++) frame[i] = 0;
     for (i = 0; i < 6; i++) frame[i] = da[i];
     for (i = 0; i < 6; i++) frame[6 + i] = sa[i];
     frame[12] = 0x08; frame[13] = 0x00;
@@ -87,7 +90,7 @@ __attribute__((used, noinline)) void _start_c(long argc, char **argv)
     sll[11] = 6;
     for (i = 0; i < 6; i++) sll[12 + i] = da[i];
     for (i = 0; i < n; i++) {
-        long rc = sys6(SYS_sendto, fd, (long)frame, 64, 0, (long)sll, 20);
+        long rc = sys6(SYS_sendto, fd, (long)frame, flen, 0, (long)sll, 20);
         if (rc >= 0) sent++;
         { volatile int spin; for (spin = 0; spin < 200000; spin++) ; }
     }
