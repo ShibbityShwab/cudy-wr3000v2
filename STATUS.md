@@ -18,21 +18,21 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* **A105 fire (round378-a105 attempt 1) is VALID with A33 PASS-FULL** (client connected, eapol msg1/msg3, client_eapol_rx=1) and
-  confirmed the A103/A104 host chain is still complete (kick switch + per-post notify, cfg 0x322 validity, uid MAC), but two coupled
-  host-side blockers appeared:
-  (1) the deferred after-AUTHORIZED station re-post retried **40 times and every class-5 post (user_add g0/id7 + two 0x07D2) still
-  failed -110** waiting for its announce consumption (auth_repost=40/0 fail=1 last_err=-110; dmesg FAILED (-110) after retries);
-  (2) the **DP slot pool wedged: quarantined=16/16**, dropped(full) climbing, so the box pings were dropped at the slot allocator and
-  no data posts were even attempted (DTX posts flat 19). Monitor stayed EAPOL-only; client link RX flat; ping 0; A53 W7 0/0.
-* **Next (A106-decode in flight, host-only):** (a) decode the class-5 HCC announce-consumption wait so the station-keying family posts
-  reliably at AUTHORIZED time (wait for announce drain + backoff/jitter, or re-time/re-carrier the posts); (b) fix the DP slot pool
-  quarantine/recover logic so recovered/timeout slots return to the free pool (16/16 quarantined blocks all data posts); (c) name whether
-  the two are coupled (e.g. the re-post retry loop / hap.lock holding stalling the DP completion work). Then A106 implements, independent
-  audit, audited fire. Target: station record created (fw-submit S+0x190 nonzero), submit counter moving per data post, FromDS Protected
-  CCMP data on air, client link RX rising, ping BOTH ways; then multi-client/WPA3/OpenWrt.
-* RX fully proven; stable. Latest: module A105 5810594a/2,176,372/110, deploy 80958240, patch 0074, report 912ce7b7; wave round378-a105;
-  records REPORT 493, EV-668, D160, BENCH-LOG row 115; root 813d280 + this commit / opensource 795eb1d + this commit.
+* **A106a is CONFIRMED in a valid fire** (round379-a106b re-frozen module e25ac639, attempt 2): `frame_post posted=275 refused=0
+  timeout=0 coalesced=0 bad=8` - the commit-coalescing TOCTOU is closed and the H2D lane no longer closes spuriously. A106b (ap_mlme
+  wait/backoff/posted_mask) is in the same module and the wrapper is audited, but on this boot the after-AUTHORIZED re-post **never
+  fired** (`auth_repost=0/0 fail=0 aid=0 mask=0x0 lane_closed=0`), and the A96 warm block shows the box pings dropped at the **peer
+  gate** (`DTX0 posts=6 completed=2 dropped(peer)=30 -> 32`, quarantined=4 free=16), monitor EAPOL only, client link RX flat, ping 0.
+  A33 result was not captured in the tail (run ended early in the results phase).
+* **Next (A106c + hook verification):** (1) implement A106c (DP slot quarantine reclaim `hdtx_reclaim_bucket`, HDTX_QUARANTINE_MAX=8
+  + dropped_quarantined, status free = pool - in_flight - quarantined + reclaimed/qcount + real user w/r, wire-ready fail-fast, kick
+  starved counter); (2) add a read-only `change_station` witness/counter (sta_flags_set/mask, ap_mlme on, station found) and verify or
+  repair the AUTHORIZED republish delivery - if hostapd does not deliver STA_FLAG_AUTHORIZED here, trigger the republish from the
+  add_station/authorized latch hostapd actually calls; (3) re-fire with a valid client and read `frame_post coalesced=0`, `auth_repost`,
+  and `fw-submit station_rec0 (S+0x190)` together. Target: station record created -> submit counter moving per data post -> FromDS
+  Protected CCMP data on air -> client link RX rising -> ping BOTH ways; then multi-client/WPA3/OpenWrt.
+* RX fully proven; PASS-FULL repeatable. Latest: module A106a+A106b e25ac639/2,179,772/110, deploy aea70381, patches 0075(amended)+0076,
+  wave round379-a106b; records REPORT 495, EV-670, D163, BENCH-LOG row 117; root e3d3cc1 + this commit / opensource 9a533d7 + this commit.
 
 ## Bench state
 
