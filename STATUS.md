@@ -18,17 +18,15 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* **The normal DATA TXQ posts and completes box->client data frames but the MAC never transmits them** (A96 attempt2, VALID evidence:
-  DTX posts 37->39, completed 31->32, protected 35->37, dropped(peer)=0; monitor flat at the 2 EAPOL frames; client link RX flat 7048/58).
-  The data-TX descriptor/class/rate/key/user context is the wall. (When the client is not in the AP station table the same frames are dropped
-  earlier at the peer gate: A96 attempt1, dropped(peer) 30->32.) The class-5 mirror carrier radiates only a few 98-B frames intermittently
-  (A80/A85/A86) and is a separate path; the client never receives them usefully.
-* **Next (A97, decode, no blind fires):** diff the data-TX ring descriptor (hdtx_mpdu_params: class/tid/user/rate/flags; dp TX ring slot fields)
-  against the class-5 EAPOL descriptor that DOES radiate and the stock descriptor layout; find the field that makes the MAC drop a data MPDU after
-  fetch (rate/format id, TXQ block/auth flag, BA/TID state, class byte); also re-check in_flight completion timing / TXQ block-user binding. Then
-  a driver patch + audited fire.
-* RX remains fully proven (fw4 wlan0 accept + static ARP + client PS off). PASS-FULL WPA2 stable. Then: ping both ways, multi-client, WPA3,
-  OpenWrt/DTS/docs.
+* **The DP TXQ lane accepts and completes vendor-exact plaintext-Ethernet MSDUs but never transmits them** (A98, round371-a98: DTX posts
+  42->44, completed 32->34 after two box pings, TXE ctl eth_len|0x00200000 bit-identical to the vendor; monitor flat at the 2 EAPOL
+  frames, client link RX flat, box ping 0 replies). The host side is now vendor-exact per the A97 descriptor decode - the missing element is
+  the firmware-side AP data-path context (the station/user/TXQ/rate/key objects the firmware needs to schedule a TXQ fetch).
+* **Next (host-only decode, no blind fires):** compare the vendor H2D AP-assoc station setup (the g0/id7 user_add family, the TXQ block
+  publish, the rate/BA objects, the 0x0078 key-context writes user+0x310 cipher/+0x311 keyindex) against ours to find the object the TXQ
+  scheduler needs; then a targeted H2D/driver change + audited fire. RX remains fully proven; PASS-FULL stable; the class-5 carrier
+  (intermittent protected-data radiation, never received) is not the path.
+* Then: ping both ways, multi-client, WPA3, OpenWrt/DTS/docs.
 
 ## Bench state
 
