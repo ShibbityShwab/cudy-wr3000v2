@@ -18,18 +18,17 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* **The data plane is one step from air:** A97 decode fixed the host TX shape (plaintext Ethernet MSDU); A99 added the cfg-0x0320
-  per-(band,vap) TX-user-MAC H2D post (CONFIRMED posted: `band_ctx_320>=1`, 0 refused) so the assembler has a uid source; A100 removed
-  A40's rptr early stop so the per-post g0/id22 notify cadence runs. A100 fire: `kick{switch=1 frames=5 notifies=4 pending=4
-  retries=0 err=-16}` = the notify posts return EBUSY and 4 stay pending; DTX posts 41->43, completed 31->32, but no new frame on air,
-  client link RX flat, ping 0 replies. So the firmware scheduler FUN_0008f120 still never builds/queues a TX request.
-* **Next (A101, decode-first):** a100-decode (host-only, in flight) is decoding why the g0/id22 notify returns -EBUSY (H2D ring vs
-  HCC handler-slot gate vs firmware state) and what FUN_0008f120 actually needs - id22 body/variant/ordering, whether stock ever sends
-  id22 from the host (A6: no vendor-.ko call sites, userspace/WAL origin), and what normally drives the scheduler in stock (TXQ
-  publish/completion path or a firmware timer/arm). Then impl2 implements the minimal host-side fix, independent audit, audited fire.
-  Target: our-BSSID FromDS Protected CCMP data on air, client link RX rising, ping BOTH ways; then multi-client/WPA3/OpenWrt.
-* RX fully proven; PASS-FULL stable. Latest: module A100 060ac516/2,163,244/110, deploy b9e66e41, patch 0069, report dd9aabce;
-  waves round372-a99/round373-a100; records REPORT 484, EV-659, D151, BENCH-LOG row 106; root c33675f / opensource 60ae374.
+* **The host side is now complete and clean:** A97 vendor decode -> A98 vendor-exact plaintext-Ethernet DP MSDU; A99 cfg-0x0320 per-(band,vap)
+  TX-user-MAC H2D post (confirmed, `band_ctx_320>=1`); A100 F2 per-post notify cadence; A101 budget-exclusion + stock-exact id22 wire.
+  A101 fire: `kick{switch=1 frames=9 notifies=8 pending=0}` = the notify handshake is clean, and DTX posts/completed advance (39->41, 31->33) -
+  but no data frame radiates (monitor unchanged at the 2 pre-existing 98-B mirror probes; client RX flat; ping 0; A53 W7 0/0).
+* **Next (A102, decode-first):** a101-decode (host-only) traces the firmware HAL request build (class-1 builder CA 0xec8a8 -> assembler
+  FUN_000ef2a8) to find where `u16[req+0x22] & 0x3f80` (per-user count, the scheduler silent-skip condition from the A100 decode) comes from -
+  the per-TID pending-bytes/TXQ state our `dp_txrx_txq_publish` writes, the user object fields, or the 0x320/current-user-MAC path - compares it
+  with our TXQ publish params (user, tid, count, sn, bytes) and the user_add/0x320 fields, names the exact mismatch; then impl2 implements A102
+  and we fire. Target: FromDS Protected CCMP data on air, client link RX rising, ping BOTH ways; then multi-client/WPA3/OpenWrt.
+* RX fully proven; PASS-FULL stable. Latest: module A101 b4626d73/2,163,332/110, deploy c3892f87, patch 0070, report 0863094f;
+  wave round374-a101; records REPORT 486, EV-661, D153, BENCH-LOG row 108; root c748a4d + this commit / opensource 8efa94a + this commit.
 
 ## Bench state
 
