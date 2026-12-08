@@ -18,15 +18,18 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* **A99 confirmed the cfg-0x0320 user-MAC fix landed** (`ap-mlme user_cfg w: band_ctx=6/0 band_ctx_320=2`, 0 refused) - but the
-  data TXQ still never reaches the air (DTX posts 37->39, completed 31->32; monitor only EAPOL; client link RX flat; ping 0). Per the
-  A98 decode the missing piece is the **TX-schedule notify**: the g0/id22 notify handler (CA 0x8F668) is the only caller of scheduler
-  FUN_0008f120, and our A40 mode-1 cadence stops early (`r>0 -> kick_phase=3`), so this boot sent switch=1, notify=0.
-* **Next (A100 = F2, being implemented):** remove A40's `r>0` early stop so one g0/id22 notify follows every user-keyed DP-ring post
-  (bounded 8/association, 32 attempts, HDTX_KICK_DRAIN_MS drain; keep the direct-vs-vendor notify choice); no other change; params 110.
-  Then wave round373-a100 -> audit -> fire. Expected: kick notifies rise per post, scheduler builds the TX request, monitor shows
-  our-BSSID FromDS data (Protected+CCMP), client link RX rises, ping both ways. RX fully proven; PASS-FULL stable.
-* Then: multi-client, WPA3, OpenWrt/DTS/docs.
+* **The data plane is one step from air:** A97 decode fixed the host TX shape (plaintext Ethernet MSDU); A99 added the cfg-0x0320
+  per-(band,vap) TX-user-MAC H2D post (CONFIRMED posted: `band_ctx_320>=1`, 0 refused) so the assembler has a uid source; A100 removed
+  A40's rptr early stop so the per-post g0/id22 notify cadence runs. A100 fire: `kick{switch=1 frames=5 notifies=4 pending=4
+  retries=0 err=-16}` = the notify posts return EBUSY and 4 stay pending; DTX posts 41->43, completed 31->32, but no new frame on air,
+  client link RX flat, ping 0 replies. So the firmware scheduler FUN_0008f120 still never builds/queues a TX request.
+* **Next (A101, decode-first):** a100-decode (host-only, in flight) is decoding why the g0/id22 notify returns -EBUSY (H2D ring vs
+  HCC handler-slot gate vs firmware state) and what FUN_0008f120 actually needs - id22 body/variant/ordering, whether stock ever sends
+  id22 from the host (A6: no vendor-.ko call sites, userspace/WAL origin), and what normally drives the scheduler in stock (TXQ
+  publish/completion path or a firmware timer/arm). Then impl2 implements the minimal host-side fix, independent audit, audited fire.
+  Target: our-BSSID FromDS Protected CCMP data on air, client link RX rising, ping BOTH ways; then multi-client/WPA3/OpenWrt.
+* RX fully proven; PASS-FULL stable. Latest: module A100 060ac516/2,163,244/110, deploy b9e66e41, patch 0069, report dd9aabce;
+  waves round372-a99/round373-a100; records REPORT 484, EV-659, D151, BENCH-LOG row 106; root c33675f / opensource 60ae374.
 
 ## Bench state
 
