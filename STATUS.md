@@ -18,17 +18,21 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* **The host side is now complete and clean:** A97 vendor decode -> A98 vendor-exact plaintext-Ethernet DP MSDU; A99 cfg-0x0320 per-(band,vap)
-  TX-user-MAC H2D post (confirmed, `band_ctx_320>=1`); A100 F2 per-post notify cadence; A101 budget-exclusion + stock-exact id22 wire.
-  A101 fire: `kick{switch=1 frames=9 notifies=8 pending=0}` = the notify handshake is clean, and DTX posts/completed advance (39->41, 31->33) -
-  but no data frame radiates (monitor unchanged at the 2 pre-existing 98-B mirror probes; client RX flat; ping 0; A53 W7 0/0).
-* **Next (A102, decode-first):** a101-decode (host-only) traces the firmware HAL request build (class-1 builder CA 0xec8a8 -> assembler
-  FUN_000ef2a8) to find where `u16[req+0x22] & 0x3f80` (per-user count, the scheduler silent-skip condition from the A100 decode) comes from -
-  the per-TID pending-bytes/TXQ state our `dp_txrx_txq_publish` writes, the user object fields, or the 0x320/current-user-MAC path - compares it
-  with our TXQ publish params (user, tid, count, sn, bytes) and the user_add/0x320 fields, names the exact mismatch; then impl2 implements A102
-  and we fire. Target: FromDS Protected CCMP data on air, client link RX rising, ping BOTH ways; then multi-client/WPA3/OpenWrt.
-* RX fully proven; PASS-FULL stable. Latest: module A101 b4626d73/2,163,332/110, deploy c3892f87, patch 0070, report 0863094f;
-  wave round374-a101; records REPORT 486, EV-661, D153, BENCH-LOG row 108; root c748a4d + this commit / opensource 8efa94a + this commit.
+* **Host TX path is now fully vendor-exact and the per-post notify is armed, but A102 fire exposed two independent blockers:**
+  (1) the g0/id23 TX-schedule **switch post is refused (-16) on every retry** (`data_tx: TX-schedule switch (g0 id 0x23) refused (-16)`
+  ~1/s in dmesg), so the kick work never sends the switch/notify (`kick{phase=0 switch=0 frames=0 notifies=0 pending=8 err=-16}`);
+  (2) the new read-only deciders show `fw-pending=0x00000a44` nonzero, `fw-usermac`=STA MAC and `fw-class` low byte 1 (both correct),
+  but **`fw-valid0=0`** - the firmware per-TID validity byte at `0x1A8480+0xAE` was never set to 1 by our cfg-0x321 post.
+  A96 warm block still shows DTX posts 39->41 / completed 31->33 with dropped=0, but the monitor stays at EAPOL only, client link RX
+  flat (9462/77), box ping 0, A53 W7 0/0.
+* **Next (A102-decode in flight, host-only):** (a) which H2D gate returns EBUSY for the switch on every retry (announce_inflight stuck,
+  DUP gate marking a refused switch as sent, A101 budget/gate interaction) and the minimal fix (e.g. send the switch once from the
+  AP-association/AP-start path in process context, clear DUP on failure, fix the inflight release); (b) decode the cfg-0x321 handler branch
+  conditions that write the TID validity byte to 1 (required body[12] slot / body[14..17] u32 / body[18..19] u16 rate-format values,
+  action/state requirements) and the exact body to send for TID0. Then A103 implements both fixes, independent audit, audited fire.
+  Target: FromDS Protected CCMP data on air, client link RX rising, ping BOTH ways; then multi-client/WPA3/OpenWrt.
+* RX fully proven; PASS-FULL stable. Latest: module A102 0a198cc2/2,164,212/110, deploy 184f278f, patch 0071, report cec7276c;
+  wave round375-a102; records REPORT 488, EV-663, D155, BENCH-LOG row 110; root 72a1715 + this commit / opensource a77442e + this commit.
 
 ## Bench state
 
