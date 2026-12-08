@@ -18,15 +18,15 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* **The DP TXQ lane accepts and completes vendor-exact plaintext-Ethernet MSDUs but never transmits them** (A98, round371-a98: DTX posts
-  42->44, completed 32->34 after two box pings, TXE ctl eth_len|0x00200000 bit-identical to the vendor; monitor flat at the 2 EAPOL
-  frames, client link RX flat, box ping 0 replies). The host side is now vendor-exact per the A97 descriptor decode - the missing element is
-  the firmware-side AP data-path context (the station/user/TXQ/rate/key objects the firmware needs to schedule a TXQ fetch).
-* **Next (host-only decode, no blind fires):** compare the vendor H2D AP-assoc station setup (the g0/id7 user_add family, the TXQ block
-  publish, the rate/BA objects, the 0x0078 key-context writes user+0x310 cipher/+0x311 keyindex) against ours to find the object the TXQ
-  scheduler needs; then a targeted H2D/driver change + audited fire. RX remains fully proven; PASS-FULL stable; the class-5 carrier
-  (intermittent protected-data radiation, never received) is not the path.
-* Then: ping both ways, multi-client, WPA3, OpenWrt/DTS/docs.
+* **A99 confirmed the cfg-0x0320 user-MAC fix landed** (`ap-mlme user_cfg w: band_ctx=6/0 band_ctx_320=2`, 0 refused) - but the
+  data TXQ still never reaches the air (DTX posts 37->39, completed 31->32; monitor only EAPOL; client link RX flat; ping 0). Per the
+  A98 decode the missing piece is the **TX-schedule notify**: the g0/id22 notify handler (CA 0x8F668) is the only caller of scheduler
+  FUN_0008f120, and our A40 mode-1 cadence stops early (`r>0 -> kick_phase=3`), so this boot sent switch=1, notify=0.
+* **Next (A100 = F2, being implemented):** remove A40's `r>0` early stop so one g0/id22 notify follows every user-keyed DP-ring post
+  (bounded 8/association, 32 attempts, HDTX_KICK_DRAIN_MS drain; keep the direct-vs-vendor notify choice); no other change; params 110.
+  Then wave round373-a100 -> audit -> fire. Expected: kick notifies rise per post, scheduler builds the TX request, monitor shows
+  our-BSSID FromDS data (Protected+CCMP), client link RX rises, ping both ways. RX fully proven; PASS-FULL stable.
+* Then: multi-client, WPA3, OpenWrt/DTS/docs.
 
 ## Bench state
 
