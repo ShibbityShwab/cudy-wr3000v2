@@ -1,43 +1,40 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-08 10:15 (real host clock). PASS-FULL WPA2 remains achieved/repeatable. The data-plane wall is
-now localized to ONE missing source: the AP never emits unicast data frames toward the client.
+**Updated:** 2026-12-08 11:55 (real host clock). PASS-FULL WPA2 remains achieved/repeatable. Data plane: protected
+unidirectional paths are proven; the remaining gaps are the netif_rx/stack handoff for RX and the class-5 TX stall.
 
 ## Proven
 
 * Clean-room hi5622 driver completes the WPA2 4-way (class-5 EAPOL mirror TX + DP RX eth lane + AP-start window);
-  client CONNECTED with CCMP PTK/GTK (A33/A52/A53/A55 PASS-FULL, repeatable). Current fire line: ctl=0 ntm=2
-  rvc=1 urie=5 rate_probe=2, DATA_TX_CCMP=0/1, DATA_TX_USER=1, params 110.
-* Client->AP data lane works (sta-ops data_eth advances; client IPv4/ARP MSDUs delivered to the AP netdev).
-* Mirror capture/post path is healthy: A75 diag `enq_mcast=9 enq_unprot=2 post_ok=11 build_fail=0 post_fail=0`;
-  the FIFO is concurrency-safe (A74b) and the CCMP MIC-8 path is verified (A69) when DATA_TX_CCMP=1.
-* Class-5 carrier: no Protected-data-unprotected issue at the mirror - multicast/protected frames are posted;
-  the A70 STA-user lever (user id in ctl[9..10]) is wired and witnessed (`user=`), pending a unicast source.
+  client CONNECTED with CCMP PTK/GTK (A33/A52/A53/A55 PASS-FULL, repeatable). Fire line: ctl=0 ntm=2 rvc=1 urie=5
+  rate_probe=2, DATA_TX_CCMP=1, DATA_TX_USER=1, params 110.
+* **Protected AP->client data RADIATES** (A80/A82: monitor prot_to_client=5-6, prot_client_extiv=5-6, min=max=98).
+  Mirror path: user id + SW CCMP MIC-8 + FIFO (A78/A74b) and posts accepted; class-5 TX radiates ~one frame then stalls.
+* **Client->AP protected data reaches the driver eth lane** (A82 rx-eth-wit ring: three 0x08000062 IPv4 98-B MSDUs).
+* Client->AP ACK/RX of the client protected unicast frames reaches the driver; the kernel Icmp path still shows
+  InMsgs/InEchos=0 - netif_rx/stack handoff or AP netdev identity is the remaining RX question (A83 planned witness).
+* Static-ARP tools (bench-set-arp-arm) and the guaranteed-unicast generator (bench-unicast-send-arm) work on the box;
+  host system wpa_supplicant must be stopped before a fire (A81 attempt5 connected first-try after 4 duds).
 
-## Current wall (REPORT 459/460, EV-636/637, D127/D128)
+## Current gaps (REPORT 471/472, EV-646/647, D138/D139)
 
-* A75: `enq_uni=0` - NO unicast protected frame ever reaches hdtx_send/mirror capture, while post path is fine.
-  The AP kernel never replied to the client ARP/ICMP (box ARP cache empty after the traffic step), so no
-  unicast AP->client frame exists to mirror. The client->AP direction works.
-* A75 fire wrapper hung overnight at `wait $BOX` (ssh stuck >8h in S state) after the rung finished; box was
-  healthy (uptime continuous). Evidence recovered from box-out.log. Wrapper needs ssh keepalive/timeout hardening.
+* RX: client ICMP echo MSDUs are delivered to the driver but the kernel does not see ICMP input -> netif_rx return-code
+  witness + dev-name/ifindex (A83) to decide stack handoff vs AP netdev identity/address.
+* TX: class-5 protected frames radiate only the first of repeated sends -> per-send hcc/completion state and a post
+  cadence/kick fix (A83 HCCS snapshots).
+* A83 attempts 1-2 dudded (no auth/assoc; and a boot/deploy race after a reboot-trigger failure) - retry on a clean boot
+  with an explicit box-reachability wait before starting the wrapper.
 
-## Next action (requires operator at bench)
+## Next action (final round)
 
-1. Wrapper hardening: ssh ServerAliveInterval/ConnectTimeout, kill stuck ssh, timeout the `wait $BOX`, and a
-   rung-level watchdog - so an unattended/hung fire cannot leave the harness stuck.
-2. Box-side TX instrumentation after client connect: `ip -s link show wlan0`, `/proc/net/arp`,
-   `/proc/net/snmp` Icmp/Arp before/after the client ping, plus the A75 enq counters - determine why the AP kernel
-   does not generate ARP/ICMP replies toward the client (netdev local-delivery / AP-mode stack question).
-3. Guaranteed unicast generator: e.g. box sends a raw unicast data frame to the client (AF_PACKET/echo server) so
-   the mirror gets a unicast Protected frame; then re-test the A70 user lever + FIFO with the wire witness.
-4. After the data plane: multi-client/robustness, WPA3 (needs firmware BIP/mgmt-crypto decode), OpenWrt
-   target/DTS/image + docs/upstream.
+1. Clean-boot A83 retry: confirm `/proc/uptime` fresh + box reachable before launching; host system supplicant stopped.
+2. Read A83 SNMP0->SNMP1 Ip/Icmp/Udp deltas + A83 RXW0/RXW1 + A83 DEV + A83 HCCS; then close RX via netif_rx/dev
+   fix and TX via class-5 cadence.
+3. After the data plane: multi-client/robustness, WPA3 (needs firmware BIP/mgmt-crypto decode), OpenWrt target/DTS/
+   image + docs/upstream.
 
 ## Bench state
 
-* Bench link PASS; recovery TFTP armed; UART capture stopped; no leftover host fire processes.
-* Box is up (uptime continuous since the A75 boot); its module keepalive budget is exhausted (harmless);
-  wlan0 on the host is persistently NetworkManager-unmanaged (conf.d 99-bench-wlan0-unmanaged.conf).
-* Last frozen fire: round348-a75 (module 3ab7c2e5/2,156,524/110, deploy 7bfca35b/656,300/110, patch 0062).
-* Latest records: REPORT 460, EV-637, DECISIONS D128, BENCH-LOG row 86; root 94943d4 / opensource 6c2b1da.
+* Bench link PASS; recovery TFTP armed; UART capture stopped; no leftover host fire processes; host wpa_supplicant stopped.
+* Box up on the A82b module (16ed38d3/2,157,940/110, deploy 96a8000d/657,052/110, patch 0064).
+* Latest records: REPORT 472, EV-647, D139, BENCH-LOG row 94; root 0ce66b9 / opensource 945969c.
