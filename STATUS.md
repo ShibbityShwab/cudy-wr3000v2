@@ -18,22 +18,28 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* *** MILESTONE 2026-12-09: TX DATA PLANE DELIVERED *** The clean-room hi5622 driver now completes the full data path.
-  A111 fire (round385-a111, module `20be382a`, attempt 7): A33 4-way `msg1+msg3+connected=1`; **A96 PING RES:
-  `2 packets transmitted, 2 packets received, 0% packet loss` from 192.168.99.2 (RTT 191-290 ms)** - the box ICMP
-  requests go through the stock firmware DP/MAC path and the client answers; A69 MON `prot_to_client=39
-  prot_client_extiv=39` (39 protected CCMP ExtIV frames to the client, keyid 2) with `fromds_client_prot=39` back;
-  A96 DTX `posts=39 completed=33 protected=37 free=10 u1t0 w=33 r=33`; A111 deciders show the class ring active
-  (`dSched=709 err=ok`; producer advanced, status followed; fw-node `n33=0x70 nib=7`; ring tokens present).
-  Combined with PASS-FULL WPA2 (A33/A52/A53/A55) and the RX data plane (A85/A86/A88/A92), the original mission
-  target - the missing firmware TX path for the clean-room driver - **is delivered**.
-* **Bench item added to RUNBOOK:** when the client shows `SME: Authentication timed out` on clean box boots, reset the
-  host MT7922/mt7921e adapter (`modprobe -r mt7921e; modprobe mt7921e`, then `nmcli ... managed no` + bench-link PASS).
-  Six duds preceded the working run; the reset is what changed.
-* **Next:** (1) confirm repeatability with a second valid fire (same host-adapter-reset procedure); (2) multi-client /
-  robustness (two stations, reconnect, rate/keepalive checks); (3) WPA3 only after a firmware BIP/encrypted-mgmt
-  decode; (4) OpenWrt target/DTS/image + docs/upstream. Records: REPORT 507, EV-682, D175, BENCH-LOG row 129;
-  root 2e7179e + this commit / opensource eee6c5d + this commit.
+* *** TX DATA PLANE ACHIEVED (first occurrence) - repeatability blocked by an intermittent firmware DP wedge. ***
+  A111 fire attempt 7 (round385-a111, module 20be382a) completed the mission target: A33 4-way, A96 PING 2/2 replies
+  (0% loss), A69 `prot_to_client=39 prot_client_extiv=39` protected CCMP frames, class-ring deciders active.
+* **Wedge blocker (A112 decode):** the firmware DP class-ring consumer sometimes never processes the first DP-data-class
+  node(s) on a boot; the 2-deep per-AC DF counter (`dfd`, gate CA 0xEF2A8) sticks at 2 and the host TXQ pump is
+  back-pressured. No host notify/register kick recovers it; only band teardown resets dfd (FUN_00092d28) but does not
+  reset the class-ring ctrl/MAC consumer and is unproven as a cure (A115 decode).
+* **Host-side gates now correct:** A112 witness-gated DP probe (fail-closed, one-post rule, in-flight cap) classifies
+  wedge boots fast and clean (`state=3 fail=1 nofetch=1`, pool intact, no 16-slot ratchet); A114 second probe kick fires
+  from the host-visible 4/4 completion even when hostapd never delivers AUTHORIZED (confirmed in A114 fire: attempt1 dud
+  and attempt3 valid 4-way both kicked; attempt3 was a wedge boot so it failed closed); A113-1 ingress depth 32 + split
+  counters show a clean ingress (rxq_full=0, rx_auth_ing=1, auth_rsp_tx=1 when the client connects).
+* **Owner decision needed (A112-4 proposal, next/trackA/A112-4-firmware-proposal.md):** approve building/bench-testing the
+  read-only instrumented F1b firmware (fw-RAM counters for push/refuse/ring-write/doorbell/TX-done/reap + last-8 node
+  CAs/nibbles) to pin-point the wedge, or keep host-only repeatability attempts, or approve the optional default-off
+  one-shot cfg 0x0516 experiment on wedge boots. No firmware change is applied without that approval.
+* **Bench note:** the wrapper has been overrunning on client duds (auth-timeout retry loop); bound each fire with
+  `timeout 600` from now on and preserve each attempt in `prior-dud/attemptN/`. Mandatory host mt7921e reset before
+  every fire (RUNBOOK).
+* Latest: module A114-fix 0d140407/2,216,076/110, deploy c06236f1, patches 0075-0085; waves round385-a111 (success),
+  round386-a112, round387-a113, round388-a114; records REPORT 507-514, EV-682-689, D175-182, BENCH-LOG rows 129-136;
+  root cba29a7 + this commit / opensource ff75d5a + this commit.
 
 ## Bench state
 
