@@ -18,27 +18,34 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* *** TX DATA PLANE PROVEN (attempt-7 class) / REPEATABILITY BLOCKED BY A BOOT-DEPENDENT FIRMWARE DP STALL. ***
-  Deliverable: `opensource/docs/incoming/wifi-emission-control/next/trackA/TX-DATA-PLANE-PROOF.md` (sha 4f534a02) -
-  round385-a111 attempt 7: A33 PASS-FULL, A96 ping 2/2 both ways (0% loss), A69 prot_to_client=39 protected CCMP
-  ExtIV frames, class-ring deciders active. Honest caveat: n=1 healthy boot of its class; probe-era boots: 1 PASS-but-
-  no-air (A112 witness gate passed yet prot_to_client=0/ping 0/2), ~5 wedge boots (dfd stuck, rptr frozen, host-
-  unrecoverable), plus client duds (host mt7921e reset procedure).
-* **EXPERT DECISION ADOPTED (D187; memo build/audit/expert-decision-2026-12-09.md sha 3388fdd2): the wedge lane is
-  FROZEN.** At most two host-only fires were run on the frozen A115-fix5 package (both done: fire 1 = first probe-era
-  PASS but no air; fire 2 = wedge boot with cfg 0x0516 committed exactly once and the handler run confirmed
-  (`b146c 0->1`) yet the re-probe failed - second handler-run-confirmed negative for cfg 0x0516). Decisions: reject the
-  cfg 0x0515 teardown+re-init experiment; defer the A112-4 read-only firmware-instrumentation proposal (re-open only
-  if the driver must ship as a reliable AP or a data-plane lane needs the bench); record the limitation honestly;
-  **move to the host-only lanes**: (i) WPA3 BIP/encrypted-mgmt firmware decode (in flight: a116-wpa3-bip-decode),
-  (ii) OpenWrt target/DTS/image + docs/upstream packaging. When a later data-plane session next needs the bench,
-  FIRST land the strict probe-first gate (patch 0087: while PENDING *drop* non-probe DP posts instead of only capping;
-  kick the probe at the peer-bound edge instead of 300 ms after the 4/4) + audit, then ONE attended fire.
-* **Bench:** host MT7922/mt7921e reset is mandatory before every fire (RUNBOOK); bound every fire with `timeout 600`;
-  preserve each attempt in its own `prior-*` subdir. Latest: module A115-fix5 `b023a606`/2,228,996/111, deploy
-  `23ea9b89`/684,232; waves round385-a111 (success), round386-a112, round387-a113, round388-a114, round389-a115;
-  records REPORT 507-518, EV-682-693, D175-187, BENCH-LOG rows 129-140; root 887c875 + this commit / opensource
-  42009d8 + this commit.
+* **TX data plane proven (attempt-7 class; deliverable: `next/trackA/TX-DATA-PLANE-PROOF.md`, sha 4f534a02);
+  wedge lane FROZEN per expert decision D187** - probe-era repeatability remains boot-dependent (1 probe-PASS-but-no-air,
+  ~5 wedge boots, duds); cfg 0x0516 experiment negative twice (second time with handler-run proof b146c 0->1); cfg 0x0515
+  rejected; A112-4 firmware instrumentation deferred; strict probe-first gate (patch 0088) queued for the next data-plane
+  session.
+* **WPA3-SAE + PMF lane (D189/D190): bring-up package READY to fire.** Firmware decode (a116a/a116b): IGTK keyid 4/5
+  suites 6 (BIP-CMAC-128, hostapd PMF default) / 13 supported via mgmt mask 0x3840; GCMP-128/256 data ciphers supported;
+  BIP-GMAC 11/12 NOT (WPA3-192 out); SAE is host-side; firmware does no 802.11w software -> host runs 802.11w. A118
+  patch 0087 (module `6de1b06c`/2,230,844/111, deploy `a20df192`/685,080, report sha 4a4e9406, patch sha 67c1f379)
+  forwards non-OPEN/SHARED auth to cfg80211/hostapd for SAE and sets the Protected bit on robust mgmt for MFP STAs
+  (fail-closed); IGTK suite 6 -> 0x0078/0x0079 verified; KAT 28/28, harness 55/55; configs in build/hostapd-fixtures/.
+  NEXT: freeze round390-a118 (unchanged audited A33 fire line + A118 module + WPA3 hostapd conf + SAE supplicant profile),
+  audit, ONE attended fire; acceptance A33 SAE 4-way PASS/CTRL-EVENT-CONNECTED, A69 protected mgmt (P bit, +16 B MMIE),
+  add_key idx=4 cipher=0xfac06 + set_default_mgmt_key idx=4 cipher=0x6 (defmgmt_ok=1), client ping/RX (healthy boot).
+  Known gaps: HW MMIE append unproven on-air; RX MMIE enforcement absent (bring-up only); RSNXE absent -> sae_pwe=0;
+  A115 wedge can still fail ping.
+* **OpenWrt PR-1 package REFRESHED (D188/D191; A119):** the target scaffold already existed (hisilicon/luofu 77 files,
+  715-line DTS, image recipe, 66-patch stack incl. the v2 30-patch form). PR-1 is ready to post modulo owner-only gates:
+  (a) real legal name/e-mail for the kernel DCO Signed-off-by + MAINTAINERS entry, (b) owner approval of the v2 30-patch
+  form as the posted form; plus one attended bench gate: boot a target-built image on inactive pair B (recovery armed,
+  Path-B bootstrap) and run platform_do_upgrade with rollback test. The rebuilt L0 image is 6,267,199 B sha 27d2b9fe
+  (deterministic, CONFIG_WERROR=y, never booted/NOT FLASHABLE; delta vs old L0 b991f4c4 = the five PR-gate CMDLINE
+  changes + removed bench base-files).
+* **Bench:** host MT7922/mt7921e reset mandatory before every fire; bound every fire with `timeout 600`; preserve each
+  attempt in its own `prior-*` subdir. Latest: tree HEAD module A118 `6de1b06c`/111 params (base A115-fix5 preserved at
+  /tmp/a118/baseline-art/); waves round385-a111 (success), round386-a112, round387-a113, round388-a114, round389-a115;
+  records REPORT 507-522, EV-682-697, D175-191, BENCH-LOG rows 129-140; root 41a26cc + this commit / opensource
+  dc75952 + this commit.
 
 ## Bench state
 
