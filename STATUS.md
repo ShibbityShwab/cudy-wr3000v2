@@ -18,28 +18,27 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* *** TX DATA PLANE PROVEN (attempt-7 class) / REPEATABILITY BLOCKED BY A FIRMWARE DP WEDGE. *** On healthy boots the
-  clean-room driver completes the mission target: A33 PASS-FULL, A96 ping 2/2 both ways, A69 prot_to_client=39 protected
-  CCMP ExtIV frames, class-ring deciders active (round385-a111 attempt 7). On wedge boots the firmware DP class-ring
-  consumer never processes the first DP-data-class node(s): dfd sticks, host TXQ pump is back-pressured, no protected data
-  radiates. The A112 witness-gated probe + A114 4/4 kick detect this fast and cleanly (`state=3 fail=1 nofetch=1`, pool intact,
-  no quarantine ratchet); A113-1 keeps ingress clean (depth 32, split counters); A112-fix/A113-1/A114/A114-fix are audited.
-* **Owner-approved cfg 0x0516 experiment: EXECUTED AND NEGATIVE (definitive).** A115-fix5 fire (round389-a115, module
-  `b023a606`, wedge_recover=1): the cfg 0x0516 frame was committed successfully exactly once (`cfg0516_ret=0
-  recov_committed=1 recov_retries=0`, gap-aware pacing worked) but the re-probe after 200 ms failed (`reprobe_ms=610
-  recov_fail=1`): restart snapshot before/after identical (`b146c=0/0`, `m0e_0f=1/5->1/5`, `bdb8=0x64/0x64`), rptr frozen
-  `0x1->0x1`, dfd `1->1`. So the flush does not cure the wedge (matches the A115 decode caveat: it only frees per-AC nodes/
-  zeroes the 2-deep DF counter, does not reset the class-ring ctrl/MAC consumer). Owner-approved scope honored.
-* **Pending owner choice for the wedge lane:** (1) continue host-only repeatability fires (safe, recommended); (2) approve a
-  new default-off/attended cfg 0x0515 flag!=0 teardown+re-init experiment (only decoded teardown+re-init-in-one-frame
-  candidate; not covered by D183; risk to band state); (3) approve the A112-4 read-only firmware-instrumentation proposal
-  (next/trackA/A112-4-firmware-proposal.md; binary work + flash/recovery plan; no behaviour change intended); (4) freeze the
-  wedge lane as documented and move to multi-client/robustness, WPA3 or OpenWrt. The successful path is unchanged and safe.
-* **Bench notes:** host MT7922/mt7921e reset is mandatory before every fire (RUNBOOK); bound every fire with `timeout 600`;
-  preserve each attempt in its own `prior-*` subdir (wave dirs are evidence). Latest: module A115-fix5
-  `b023a606`/2,228,996/111 params, deploy `23ea9b89`/684,232; waves round385-a111 (success), round386-a112, round387-a113,
-  round388-a114, round389-a115; records REPORT 507-517, EV-682-692, D175-186, BENCH-LOG rows 129-139; root 34285e1 + this
-  commit / opensource ae9bce2 + this commit.
+* *** TX DATA PLANE PROVEN (attempt-7 class) / REPEATABILITY BLOCKED BY A BOOT-DEPENDENT FIRMWARE DP STALL. ***
+  Deliverable: `opensource/docs/incoming/wifi-emission-control/next/trackA/TX-DATA-PLANE-PROOF.md` (sha 4f534a02) -
+  round385-a111 attempt 7: A33 PASS-FULL, A96 ping 2/2 both ways (0% loss), A69 prot_to_client=39 protected CCMP
+  ExtIV frames, class-ring deciders active. Honest caveat: n=1 healthy boot of its class; probe-era boots: 1 PASS-but-
+  no-air (A112 witness gate passed yet prot_to_client=0/ping 0/2), ~5 wedge boots (dfd stuck, rptr frozen, host-
+  unrecoverable), plus client duds (host mt7921e reset procedure).
+* **EXPERT DECISION ADOPTED (D187; memo build/audit/expert-decision-2026-12-09.md sha 3388fdd2): the wedge lane is
+  FROZEN.** At most two host-only fires were run on the frozen A115-fix5 package (both done: fire 1 = first probe-era
+  PASS but no air; fire 2 = wedge boot with cfg 0x0516 committed exactly once and the handler run confirmed
+  (`b146c 0->1`) yet the re-probe failed - second handler-run-confirmed negative for cfg 0x0516). Decisions: reject the
+  cfg 0x0515 teardown+re-init experiment; defer the A112-4 read-only firmware-instrumentation proposal (re-open only
+  if the driver must ship as a reliable AP or a data-plane lane needs the bench); record the limitation honestly;
+  **move to the host-only lanes**: (i) WPA3 BIP/encrypted-mgmt firmware decode (in flight: a116-wpa3-bip-decode),
+  (ii) OpenWrt target/DTS/image + docs/upstream packaging. When a later data-plane session next needs the bench,
+  FIRST land the strict probe-first gate (patch 0087: while PENDING *drop* non-probe DP posts instead of only capping;
+  kick the probe at the peer-bound edge instead of 300 ms after the 4/4) + audit, then ONE attended fire.
+* **Bench:** host MT7922/mt7921e reset is mandatory before every fire (RUNBOOK); bound every fire with `timeout 600`;
+  preserve each attempt in its own `prior-*` subdir. Latest: module A115-fix5 `b023a606`/2,228,996/111, deploy
+  `23ea9b89`/684,232; waves round385-a111 (success), round386-a112, round387-a113, round388-a114, round389-a115;
+  records REPORT 507-518, EV-682-693, D175-187, BENCH-LOG rows 129-140; root 887c875 + this commit / opensource
+  42009d8 + this commit.
 
 ## Bench state
 
