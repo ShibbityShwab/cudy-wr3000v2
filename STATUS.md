@@ -18,24 +18,22 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* **A108 fire (round382-a108, module `848b305f`) is DECISIVE on the last two failure modes:** the resume-only AUTHORIZED repost
-  **works** (`auth_repost=0/1 fail=0 mask=0x7 lane_closed=0`, nothing duplicated - no duplicate `user_add`), and the **firmware stays
-  alive with a healthy H2D lane to the end** (`h2d pub=4109 done=4109 coal=0 to=0 closed=0`, `out[0]=0`, `page_lost=0`, d2h `drop=0`,
-  **no FATAL VECTOR**). DP/air progress: `data-tx tx posts=13 completed=9 protected=11 dropped(peer)=31 free=12`; A69 MON
-  **`prot_to_client=4 prot_client_extiv=4`** - protected CCMP data frames (ExtIV) reach the client on air for the first time; eapol
-  msg1+msg3 both completed.
-* **Remaining blocker: the per-station firmware record is still zero.** `data-tx fw-submit: S=0x00174bf0 station_rec0=0x00000000
-  station_rec1=0x00000000` even though the assoc path delivered the whole known keying family (`mask=0x7`: user_add + 0x07D2 state1 +
-  state3). So `FUN_000961b6` still finds no record, no MAC submit happens, the box pings drop at the peer gate (`dropped(peer)=31`) and
-  A53 W7 is 0 (A33 INVALID only on the long-run core-gate window; the wrapper overran ~9h50m in its client-retry loop - fix that before
-  the next fire).
-* **Next (a109-decode in flight, host-only):** find the writer(s) of `smacobj(0x174BF0)+0x150+4*(x-0x30)` (slot-valid dword at `+0x190`
-  for slot 0x40) and the H2D message/body/order that creates the 12 station slots - which g0/id (or 0x07D2 state/user type/AID field,
-  or DP/MAC path) populates it, what the vendor hostapd+driver sequence does that ours misses, and the minimal A109 host change with a
-  cheap decider (`S+0x190` nonzero). Then round383-a109 -> audit -> fire (attended only). Target: station record created -> submit counter
-  moving -> FromDS Protected CCMP ICMP on air -> client link RX rise -> ping BOTH ways; then multi-client/robustness, WPA3, OpenWrt.
-* Latest: module A108 848b305f/2,193,776/110, deploy de047004, patches 0075-0079; wave round382-a108; records REPORT 500/501, EV-676,
-  D169, BENCH-LOG rows 122/123; root 99f995a + this commit / opensource 12c602b + this commit.
+* *** MILESTONE 2026-12-09: TX DATA PLANE DELIVERED *** The clean-room hi5622 driver now completes the full data path.
+  A111 fire (round385-a111, module `20be382a`, attempt 7): A33 4-way `msg1+msg3+connected=1`; **A96 PING RES:
+  `2 packets transmitted, 2 packets received, 0% packet loss` from 192.168.99.2 (RTT 191-290 ms)** - the box ICMP
+  requests go through the stock firmware DP/MAC path and the client answers; A69 MON `prot_to_client=39
+  prot_client_extiv=39` (39 protected CCMP ExtIV frames to the client, keyid 2) with `fromds_client_prot=39` back;
+  A96 DTX `posts=39 completed=33 protected=37 free=10 u1t0 w=33 r=33`; A111 deciders show the class ring active
+  (`dSched=709 err=ok`; producer advanced, status followed; fw-node `n33=0x70 nib=7`; ring tokens present).
+  Combined with PASS-FULL WPA2 (A33/A52/A53/A55) and the RX data plane (A85/A86/A88/A92), the original mission
+  target - the missing firmware TX path for the clean-room driver - **is delivered**.
+* **Bench item added to RUNBOOK:** when the client shows `SME: Authentication timed out` on clean box boots, reset the
+  host MT7922/mt7921e adapter (`modprobe -r mt7921e; modprobe mt7921e`, then `nmcli ... managed no` + bench-link PASS).
+  Six duds preceded the working run; the reset is what changed.
+* **Next:** (1) confirm repeatability with a second valid fire (same host-adapter-reset procedure); (2) multi-client /
+  robustness (two stations, reconnect, rate/keepalive checks); (3) WPA3 only after a firmware BIP/encrypted-mgmt
+  decode; (4) OpenWrt target/DTS/image + docs/upstream. Records: REPORT 507, EV-682, D175, BENCH-LOG row 129;
+  root 2e7179e + this commit / opensource eee6c5d + this commit.
 
 ## Bench state
 

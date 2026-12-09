@@ -307,3 +307,22 @@ commit. A session that changes a live doc without an entry is incomplete.
 ## The soft cycle
 
 See `BENCH-FACTS.md` "The soft cycle" - `tools/rsh.sh 'sync; sync; reboot -f'` gives a fresh boot in ~30 s; the physical recovery door is still required (human at the bench).
+
+## Host client adapter (MT7922/mt7921e) reset
+
+The bench client radio is the host MT7922 (driver `mt7921e`, PCI `0000:01:00.0`). After many fires
+its firmware state can degrade into `SME: Authentication timed out` (client sends Auth, never gets a
+response) even when the box AP and monitor are healthy and every box boot is clean. Before a fire, if
+a fresh box boot shows the client failing to authenticate (or after a dud streak), reset the host
+adapter - it is a host-side reset, not a box flash:
+
+```
+sudo systemctl stop wpa_supplicant; for p in $(pgrep -x wpa_supplicant); do kill -9 $p; done
+sudo modprobe -r mt7921e; sleep 2; sudo modprobe mt7921e; sleep 4
+sudo nmcli device set wlan0 managed no
+tools/bench-link.sh
+```
+
+The interface index changes on reload (e.g. 99 -> 186); re-run `tools/bench-link.sh` and confirm PASS
+before firing. This reset made the difference on 2026-12-09 between six client-auth duds and the run
+that delivered the TX data plane (round385-a111 attempt 7).
