@@ -18,23 +18,24 @@ TX class-5 protected-data carrier identified as a hard limitation; the next cons
 
 ## Current wall / next
 
-* **A106c-ii package is frozen and independently audited FINAL GO** (module `d9ae3bef`/2,184,976/110, deploy `0a2b1600`,
-  patch 0077 amended 4 files `6e553e90`: cap relax `HDTX_QUARANTINE_MAX=HDTX_POOL_DEPTH` + no `d->failed` on overflow,
-  `hook{change/auth/on/found/repost/staflip}` witness in the ap-mlme wire row, second republish trigger at the `sta_ops`
-  authorized 0->1 edge; B1 validated `hdtx_idx_count` retained; wave `round380-a106c` re-frozen + smoke PROV-PASS for this module).
-* **But the three fires attempted on it were non-valid client runs**: attempt1 A33 PASS-STEP (msg1=1 msg3=0), attempt2 A33 INVALID
-  (msg1=2 msg3=0, A96 EMPTY), attempt3 A33 PARTIAL-UNCONFIRMED (msg1=4 msg3=0, client_eapol_rx=0, A96 EMPTY) - each fresh boot,
-  bench link PASS, recovery door READY, host `wpa_supplicant` stopped. The box posted+completed EAPOL msg1 but the client never sent
-  msg3, i.e. a **client-side 4-way stall**, not a driver regression (the A106b fire and the first A106c fire had valid msg1+msg3 runs).
-  No A106c-ii deciders could be read.
-* **Next bench window:** reset the host client cleanly (kill any wpa_supplicant, confirm the pre-start client config/log freshness), then
-  fire `round380-a106c` until A33 PASS-FULL and read the A106c-ii deciders: `data_tx failed=0 dropped_quarantined=0 quarantined<=pool
-  reclaimed/qcount`; ap-mlme wire `hook{change>0 auth>0 on>0 found>0}` -> `repost/staflip>0` -> `auth_repost ok>=1 mask=0x7`; then
-  `fw-submit station_rec0 (S+0x190) != 0`; then FromDS Protected CCMP on air, client link RX rise, ping BOTH ways (A53 W7). If the
-  4-way stalls persist across fresh-boot pairs, investigate the client msg3 path (host wpa_supplicant config/PMF, A33 window/keepalive
-  timing) before more fires. Then multi-client/robustness, WPA3 (after firmware BIP/encrypted-mgmt decode), OpenWrt/DTS/image/docs.
-* RX fully proven; PASS-FULL repeatable. Latest: patch 0075 (A106a) + 0076 (A106b) + 0077 (A106c+A106c-ii); records REPORT 496/497,
-  EV-671/672, D164/165, BENCH-LOG rows 118/119; root 989ccba + this commit / opensource 828338b + this commit.
+* **A108 fire (round382-a108, module `848b305f`) is DECISIVE on the last two failure modes:** the resume-only AUTHORIZED repost
+  **works** (`auth_repost=0/1 fail=0 mask=0x7 lane_closed=0`, nothing duplicated - no duplicate `user_add`), and the **firmware stays
+  alive with a healthy H2D lane to the end** (`h2d pub=4109 done=4109 coal=0 to=0 closed=0`, `out[0]=0`, `page_lost=0`, d2h `drop=0`,
+  **no FATAL VECTOR**). DP/air progress: `data-tx tx posts=13 completed=9 protected=11 dropped(peer)=31 free=12`; A69 MON
+  **`prot_to_client=4 prot_client_extiv=4`** - protected CCMP data frames (ExtIV) reach the client on air for the first time; eapol
+  msg1+msg3 both completed.
+* **Remaining blocker: the per-station firmware record is still zero.** `data-tx fw-submit: S=0x00174bf0 station_rec0=0x00000000
+  station_rec1=0x00000000` even though the assoc path delivered the whole known keying family (`mask=0x7`: user_add + 0x07D2 state1 +
+  state3). So `FUN_000961b6` still finds no record, no MAC submit happens, the box pings drop at the peer gate (`dropped(peer)=31`) and
+  A53 W7 is 0 (A33 INVALID only on the long-run core-gate window; the wrapper overran ~9h50m in its client-retry loop - fix that before
+  the next fire).
+* **Next (a109-decode in flight, host-only):** find the writer(s) of `smacobj(0x174BF0)+0x150+4*(x-0x30)` (slot-valid dword at `+0x190`
+  for slot 0x40) and the H2D message/body/order that creates the 12 station slots - which g0/id (or 0x07D2 state/user type/AID field,
+  or DP/MAC path) populates it, what the vendor hostapd+driver sequence does that ours misses, and the minimal A109 host change with a
+  cheap decider (`S+0x190` nonzero). Then round383-a109 -> audit -> fire (attended only). Target: station record created -> submit counter
+  moving -> FromDS Protected CCMP ICMP on air -> client link RX rise -> ping BOTH ways; then multi-client/robustness, WPA3, OpenWrt.
+* Latest: module A108 848b305f/2,193,776/110, deploy de047004, patches 0075-0079; wave round382-a108; records REPORT 500/501, EV-676,
+  D169, BENCH-LOG rows 122/123; root 99f995a + this commit / opensource 12c602b + this commit.
 
 ## Bench state
 
