@@ -19,9 +19,17 @@ Two tracks, deliberately separated:
    hi5622 Wi-Fi driver on this unit (the vendor-userspace hybrid line is history). Live state and
    the next action: `WHERE-WE-ARE.md` -> `STATUS.md` -> `DECISIONS.md`.
 2. **Upstream submission** (`opensource/docs/ROADMAP-OPENWRT.md`): own OpenWrt target,
-   clean-room drivers, accepted in `openwrt/openwrt`. **Not on track today**: no target,
-   DTS, image recipe or driver series exists, and the Wi-Fi + LAN-switch + GPL source
-   questions are open. Do not present bench gates as upstream progress.
+   clean-room drivers, accepted in `openwrt/openwrt`. **The target scaffold already exists**
+   (`opensource/target-skeleton/` = `hisilicon/luofu`, 77 files; board DTS; image recipe; 66-patch
+   stack incl. the v2 30-patch review form; see `opensource/upstream/SUBMISSION-STATUS.md` and
+   `incoming/upstream2/`, `upstream-v4/VERIFY-COMPILE.md`, `upstream-v4/VERIFY-IMAGE.md`). It is
+   **not upstream progress yet**: no target PR is posted/accepted, no target-built image has ever
+   booted on the device end to end (Path A rootfs-only bench install was executed; Path B bootstrap
+   never run), Wi-Fi has no upstreamable driver (closed firmware) and stays research-only, the GPL
+   source request is unanswered, and the published submodule history is not clean (publication NOT
+   READY). Do not present bench gates as upstream progress. The a117 lane audit (REPORT 519,
+   DECISIONS D188) sets the next deliverable: PR-1 posting-package refresh, then one attended Path-B
+   bootstrap acceptance.
 
 This repository is an **intentionally public research notebook** (`PUBLISH.md`): the ledger,
 tools, negative results and analysis are published on purpose; the curated public repos are this
