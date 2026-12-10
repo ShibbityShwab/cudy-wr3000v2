@@ -1,6 +1,6 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-13 (real host clock). **TX data plane PROVEN** (deliverable locked); **WPA3-SAE lane: host levers exhausted, carrier-lane 4/4 silent, deliverable finalisation in progress (D275)**.
+**Updated:** 2026-12-13 (real host clock). **TX data plane PROVEN** (deliverable locked); **WPA3-SAE lane CLOSED as documented negative (D276; final report published), deliverable finalisation complete.**
 
 ## Proven (locked deliverables)
 
@@ -39,14 +39,15 @@
   selftest `3fde14b4` 53/53; manifest `7c70c6a0` (audited GO). Prior waves round457-a118fix59, round458-a118fix60.
 * Records: REPORT through 615, DECISIONS through D275, BENCH-LOG through 234, root d181f0e / opensource a7152da3.
 
-## Next action (D275: bounded fire-hunt + deliverable finalisation in parallel)
+## Next action (D276: deliverables finalised; owner gates remain)
 
-1. **Fire-hunt (bounded):** carrier-lane (CLS5_MGMT_CLASS=1 + WEDGE_RECOVER=1 + CLS5_LANE=1) and default mirror-path
-   fires, preserving every attempt, until a radiating boot (A69 eapol_to_client>=1 + hostapd Message 1/4 ->
-   4-way -> AP-STA-CONNECTED/AUTHORIZED/client CONNECTED) or N consecutive silents -> D273 close-the-lane.
-2. **Deliverable finalisation (in progress):** STATUS.md refreshed (this file); consolidate the WPA3-lane negative
-   (V1/V2/V5 + carrier-lane evidence, cls5qd matrix) with the proven TX data-plane proof into the deliverable set;
-   refresh EVIDENCE-INDEX; list owner-only gates below.
+1. **WPA3-SAE lane CLOSED (D276):** final report **\`opensource/docs/incoming/wifi-emission-control/WPA3-SAE-LANE-FINAL.md\`**
+   (sha 486029e0) - positives, the full negative chain (V1/V2/V5 + option-A carrier lane 5/5 silent, all wire-verified,
+   cls5qd proof the CA 0x60860 fallback is not taken) and the firmware decode. No host-side lever remains.
+2. **TX data plane PROVEN and locked:** \`next/trackA/TX-DATA-PLANE-PROOF.md\` present (5339 B, sha 4f534a02...,
+   round385-a111 attempt7: A33 PASS-FULL, A96 ping 2/2, A69 prot_to_client=39; boot-intermittency caveat).
+3. **Records current:** REPORT through 618, EVIDENCE-INDEX through EV-790, DECISIONS through D276,
+   BENCH-LOG through 237; root 93ee345 / opensource 4e0f62f0.
 3. **Owner-only gates (OpenWrt PR-1, D188/D191):** (a) real legal name/e-mail for kernel DCO Signed-off-by + MAINTAINERS;
    (b) approve the v2 30-patch posted form; (c) one attended Path-B bootstrap install on inactive pair B (recovery armed)
    + platform_do_upgrade rollback test. Rebuilt L0 image 6,267,199 B sha 27d2b9fe (NOT FLASHABLE, never booted).
