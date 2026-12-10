@@ -1,6 +1,6 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-13 (real host clock). **TX data plane PROVEN** (deliverable locked); **WPA3-SAE lane CLOSED as documented negative (D276; final report published); ORIGINAL 0x0B delivery defect FULLY CHARACTERISED and FIRMWARE-SIDE CLOSED (D284: R1/R2/R3 all ruled out).**
+**Updated:** 2026-12-10 (harness wall clock; host-clock year anomaly noted; older entries carry goal-framing dates). **TX data plane PROVEN** (deliverable locked); **WPA3-SAE lane CLOSED as documented negative (D276; final report published); ORIGINAL 0x0B delivery defect FULLY CHARACTERISED and FIRMWARE-SIDE CLOSED (D284: R1/R2/R3 all ruled out).**
 
 ## Proven (locked deliverables)
 
@@ -54,15 +54,20 @@
    kick (D284, r3=1/1/0/1 executed once) ALL FAIL to restore delivery => no host-side lever remains; the defect is firmware-side
    frame-class routing/delivery for subtype 0x0B. Remaining option: a firmware patch (explicit owner approval required, out of scope
    by default). Evidence: waves round462-a118fix64 (R1) and round463-a118fix65 (R3); REPORT 624-626.
-4. **Current package:** A118-fix65 - module 7ed2c3ee/2,353,760/121 params, deploy 38bf888a/736,960/121, patch 0088 0dee3795,
-   report 142f3011 (redacted; fix66b-corrected), pins 012b70b1 (redacted); full KAT 28/28 (A68 120/120), harness 55/55.
-   **HOST-SIDE FILTER/BITMAP LANE CLOSED (fix66 decode, memo ff925cdb):** the mgmt RX filter is a plain subtype bitmask
-   (bitmap = global_stypes | interface_stypes, hi5622_mgmt.c:618; firmware tests (filter>>subtype)&1 at CA 0x918EC);
-   filt=0x3c15 includes bit 11 = subtype 0x0B (0x3c15 & 1<<11 = 0x800), coverage NOT boot-state-dependent => an R4
-   filter-forwarding variant would be a no-op OR of an already-set bit and was correctly not implemented. Precisely:
-   R1 NOT APPLICABLE (rearm=0/0/0/0 early-out), R2 NOT IMPLEMENTED, R3 executed exactly once (r3=1/1/0/1) and insufficient
-   => the no-auth evidence is downstream of the filter: firmware-side 0x0B frame-class routing/host-list handling.
-5. **Records current:** REPORT through 626, EVIDENCE-INDEX through EV-791, DECISIONS through D284,
+4. **Current package:** A118-fix71b - module bffe25d5/2,356,664/121 params, deploy 9fe0d0bd/738,200/121, patch 0088 0a412953,
+   report 6fe97435 (redacted), pins 39467b84 (redacted); full KAT 28/28 (A68 122/122), harness 55/55.
+   **0x0B HOST-SIDE LANE STOPPED (D296, decisive):** with range-validated read-only instrumentation the g1 item[20]/[21]
+   counters read ZERO across the entire genuine no-auth boot (final n=144 and all 23 in-window samples; pointer chain
+   g1=0x001191b8 valid, not fail-closed), while chip501=0x02, lastauth=0/0/0 and the A16 RXCTX cc counters were static 0
+   => the frames never reached the firmware-local g1 id0x14/0x15 report path and were not dropped at the observed
+   CRX-builder/forward gates => the 0x0B drop is PRE-CLASS/LOG-FREE in the firmware MAC/RX intake. SPLIT/local-report
+   hypothesis REFUTED. Precisely: R1 NOT APPLICABLE, R2 NOT IMPLEMENTED, R3 executed once and insufficient, filter/bitmap
+   lane closed (subtype 0x0B bit already set), SPLIT refuted => not addressable read-only; no host driver work remains,
+   and a firmware patch would be speculative surgery into MAC/RX intake (OWNER APPROVAL only, out of scope by default).
+5. **Records current:** REPORT through 638, EVIDENCE-INDEX through EV-795, DECISIONS through D296, BENCH-LOG through 258;
+   root 949acc3 / opensource f3a9c78e; OpenWrt PR-1 preparation published (ROADMAP-OPENWRT-PR1-CHECKLIST.md sha 9be638e8)
+   with the owner fill-ins (legal name + non-noreply e-mail; v2 30-patch form approval; PR-A content scope A/B; Path-B
+   bootstrap + rollback bench gate). REPORT through 626, EVIDENCE-INDEX through EV-791, DECISIONS through D284,
    BENCH-LOG through 245; root 6280d41 / opensource 433dcf89.
 3. **Owner-only gates (OpenWrt PR-1, D188/D191):** (a) real legal name/e-mail for kernel DCO Signed-off-by + MAINTAINERS;
    (b) approve the v2 30-patch posted form; (c) one attended Path-B bootstrap install on inactive pair B (recovery armed)
