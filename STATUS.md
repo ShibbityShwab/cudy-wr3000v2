@@ -55,7 +55,13 @@
    frame-class routing/delivery for subtype 0x0B. Remaining option: a firmware patch (explicit owner approval required, out of scope
    by default). Evidence: waves round462-a118fix64 (R1) and round463-a118fix65 (R3); REPORT 624-626.
 4. **Current package:** A118-fix65 - module 7ed2c3ee/2,353,760/121 params, deploy 38bf888a/736,960/121, patch 0088 0dee3795,
-   report f2a6051f (redacted), pins 4067f497 (redacted); full KAT 28/28 (A68 120/120), harness 55/55.
+   report 142f3011 (redacted; fix66b-corrected), pins 012b70b1 (redacted); full KAT 28/28 (A68 120/120), harness 55/55.
+   **HOST-SIDE FILTER/BITMAP LANE CLOSED (fix66 decode, memo ff925cdb):** the mgmt RX filter is a plain subtype bitmask
+   (bitmap = global_stypes | interface_stypes, hi5622_mgmt.c:618; firmware tests (filter>>subtype)&1 at CA 0x918EC);
+   filt=0x3c15 includes bit 11 = subtype 0x0B (0x3c15 & 1<<11 = 0x800), coverage NOT boot-state-dependent => an R4
+   filter-forwarding variant would be a no-op OR of an already-set bit and was correctly not implemented. Precisely:
+   R1 NOT APPLICABLE (rearm=0/0/0/0 early-out), R2 NOT IMPLEMENTED, R3 executed exactly once (r3=1/1/0/1) and insufficient
+   => the no-auth evidence is downstream of the filter: firmware-side 0x0B frame-class routing/host-list handling.
 5. **Records current:** REPORT through 626, EVIDENCE-INDEX through EV-791, DECISIONS through D284,
    BENCH-LOG through 245; root 6280d41 / opensource 433dcf89.
 3. **Owner-only gates (OpenWrt PR-1, D188/D191):** (a) real legal name/e-mail for kernel DCO Signed-off-by + MAINTAINERS;
