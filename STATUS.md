@@ -1,6 +1,6 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-13 (real host clock). **TX data plane PROVEN** (deliverable locked); **WPA3-SAE lane CLOSED as documented negative (D276; final report published), deliverable finalisation complete.**
+**Updated:** 2026-12-13 (real host clock). **TX data plane PROVEN** (deliverable locked); **WPA3-SAE lane CLOSED as documented negative (D276; final report published); ORIGINAL 0x0B delivery defect FULLY CHARACTERISED and FIRMWARE-SIDE CLOSED (D284: R1/R2/R3 all ruled out).**
 
 ## Proven (locked deliverables)
 
@@ -46,8 +46,18 @@
    cls5qd proof the CA 0x60860 fallback is not taken) and the firmware decode. No host-side lever remains.
 2. **TX data plane PROVEN and locked:** \`next/trackA/TX-DATA-PLANE-PROOF.md\` present (5339 B, sha 4f534a02...,
    round385-a111 attempt7: A33 PASS-FULL, A96 ping 2/2, A69 prot_to_client=39; boot-intermittency caveat).
-3. **Records current:** REPORT through 618, EVIDENCE-INDEX through EV-790, DECISIONS through D276,
-   BENCH-LOG through 237; root 93ee345 / opensource 4e0f62f0.
+3. **ORIGINAL 0x0B DELIVERY DEFECT - FIRMWARE-SIDE CLOSED (D284):** firmware->host unicast mgmt auth (subtype 0x0B) delivery is
+   boot-class dependent. Characterisation: healthy msg1 boots deliver auth=2-5 (seen=17 ok=17 drop=0, filt=0x3c15 fv=1);
+   no-auth boots deliver the same 17 mgmt frames with a VALID filter but ZERO auth-subtype frames (auth=0,
+   auth_to_client=0 vs auth_from_client=15), while the firmware deposit path is live (dmesg dr0 in/deposited/notify=227/227/227,
+   enable=1) and A27 routing words read w115=0x00/w40=0. R1 filter re-arm (D282), R2 per-VAP config (D282) and R3 H2D liveness
+   kick (D284, r3=1/1/0/1 executed once) ALL FAIL to restore delivery => no host-side lever remains; the defect is firmware-side
+   frame-class routing/delivery for subtype 0x0B. Remaining option: a firmware patch (explicit owner approval required, out of scope
+   by default). Evidence: waves round462-a118fix64 (R1) and round463-a118fix65 (R3); REPORT 624-626.
+4. **Current package:** A118-fix65 - module 7ed2c3ee/2,353,760/121 params, deploy 38bf888a/736,960/121, patch 0088 0dee3795,
+   report f2a6051f (redacted), pins 4067f497 (redacted); full KAT 28/28 (A68 120/120), harness 55/55.
+5. **Records current:** REPORT through 626, EVIDENCE-INDEX through EV-791, DECISIONS through D284,
+   BENCH-LOG through 245; root 6280d41 / opensource 433dcf89.
 3. **Owner-only gates (OpenWrt PR-1, D188/D191):** (a) real legal name/e-mail for kernel DCO Signed-off-by + MAINTAINERS;
    (b) approve the v2 30-patch posted form; (c) one attended Path-B bootstrap install on inactive pair B (recovery armed)
    + platform_do_upgrade rollback test. Rebuilt L0 image 6,267,199 B sha 27d2b9fe (NOT FLASHABLE, never booted).
