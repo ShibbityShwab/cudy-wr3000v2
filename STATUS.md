@@ -31,3 +31,16 @@
 1. **Owner decision: Option 1 (firmware lane) or Option 2 (boot-quality retry protocol).**
 2. Either way: prepare the read-only firmware-lane emission-variance investigation plan (per-boot firmware event/UART log-id capture around AP start, extended register pack beyond the current capable set) and queue it for audit.
 3. DP ICMP follow-up and round468 A/B with boot-class logging remain queued.
+
+## EH2 firmware-lane update (2026-12-12 22:15, after D355)
+
+* **EH2 read-only package audited GO and fired 3 times** (wave round470-a111-eh2, wrapper f13ef27d, rung 497f44d0, campaign v3 24d4e18b; C2/C5-arm/C6 UNAVAILABLE-by-design; selftests 53/0,12/0,6/0,9/0; auditor clean sandbox accepted).
+* **Boots:** E1 FAIL/quiet (A50 165/111, A33 FAIL no EAPOL post, band_ctx 0/0) - E2 PASS-FULL (A33 connected=1, A50 998/426, band_ctx 4/0, DP posts=42/49 completed=34/41) - E3 PASS-STEP (msg1=1 msg3=0, A50 184/146, band_ctx 8/0).
+* **Analysis:** sub-3 counters state[0x60]/[0x68] scale with activity (6/12 < 25/52 < 53/110) and are NOT class discriminators; C3 SMAC bandctx 0x4118B0 pattern and C4 AC0-list-live track the failure class but reflect AP data-path ACTIVITY (symptom), not a repeatable stuck-state. MAC+0x8C4/+0x920=0 in all classes. C8-OAM frames=0 (host-side delivered-D2H-buffer read hook missing).
+* **Decoder15 go/no-go applied: NO-GO for a firmware-patch plan on this evidence.** Next: implement the host-side D2H delivered-buffer/OAM-log payload hook (firmware log ids 0x103 vs 0x11C), re-run EH2 FAIL/PASS capture, re-apply go/no-go; in parallel continue the M1 retry-protocol v3 campaign (counted 0/4 so far).
+
+## Next action
+
+1. Build the host-side D2H delivered-buffer read / OAM-log payload hook (C8-OAM real capture) and re-run the EH2 FAIL/PASS capture; then re-apply decoder15 go/no-go (firmware patch only with written plan + audit + owner approval).
+2. Continue M1 retry-protocol v3 counted attempts (client PCI reset + PS off verified per boot) to establish the honest scope-A rate.
+3. DP ICMP follow-up and round468 A/B with boot-class logging remain queued.
