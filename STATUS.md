@@ -1,31 +1,35 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-11. **OWNER DIRECTIVE D297: upstream (OpenWrt/kernel) PARKED until our own local firmware is completely working.** **OWNER DECISIONS 2026-12-11: SCOPE = A (D332) and the BOUNDED FIRMWARE-SIDE PATH IS AUTHORIZED (D333).** Primary plan: `opensource/docs/incoming/wifi-emission-control/LOCAL-FIRMWARE-COMPLETENESS.md`; campaign sheet `LOCAL-FIRMWARE-CAMPAIGN-2026-12-11.md`; decision brief `LOCAL-FIRMWARE-DECISION-BRIEF.md`.
+**Updated:** 2026-12-12 20:05. **OWNER DIRECTIVE D297: upstream (OpenWrt/kernel) PARKED until our own local firmware is completely working. OWNER DECISIONS: SCOPE = A (D332: WPA2 4-way completes + EAPOL on air + client CONNECTED + reboot/recovery on stock firmware; data plane + WPA3 are documented firmware-side blockers) and the BOUNDED FIRMWARE-SIDE LANE is AUTHORIZED (D333).**
 
-## Scope A - the definition of "completely working" (owner-approved)
+## Scope A - where we are (honest)
 
-* **WPA2 4-way completes + EAPOL on air + client CONNECTED + reboot/recovery reliability on stock firmware.**
-* **Bidirectional data (ping) and WPA3 are OUT of the stock-firmware gate** - they are documented firmware-side blockers and are targets of the authorized firmware lane:
-  * DP TX rptr/consumer stall: driver completes only when the device per-user TX-cell rptr advances; on a GOOD boot sessions showed posts=16 completed=0 full=27 (REPORT 672/673).
-  * 0x0B pre-class RX drop: host lane CLOSED (D276/D296); decoder consensus says pre-class/log-free in firmware (D312/D313/D317).
+* **The box can and does deliver scope-A success:** on PASS-FULL boots the proven-env A111 baseline (module `20be382a`/2,202,536/110, deploy `da61e79f`/673,912/110, F1b, `PROOF_ENV ctl=0/ntm=2`) shows EAPOL msg1 on air, **WPA2 4-way complete, client CONNECTED=1**, A52 VALID-AP=1, A50 beacons high (900-1200, ap_beacons 420-490), data-tx completions 34+.
+* **Reliability is NOT yet scope-A "completely working" (>=9/10).** The boot lottery is now largely characterised:
+  * **Client-side factors (fixed by protocol v2b):** the workstation **MT7922** adapter degrades under repeated module-level reloads -> **PCI-level reset** (remove/rescan/modprobe, new ifindex) restores it; and its **802.11 power save must be OFF** (it was ON; it can revert on reload/interface-up) -> set and verify `Power save: off` every boot (REPORT 695/699, D348/D350).
+  * **Residual box-side emission-variance class remains:** with client factors corrected (PCI reset + PS off + fresh boot), a low-emission boot still occurred (A9: ap_beacons=21, msg1 posted but client received nothing), while others pass (A8 PASS). The decoder15 emission-health memo (ea11c267) shows AP arm/template/interval state identical in HIGH/LOW boots and the A50 count difference is partly measurement pollution (neighbor-rate collapse/host load) + box/firmware activity.
+  * **Honest v2b rate so far: 1/2** (A8 PASS, A9 FAIL); overall today with all protocol versions: 4 PASS-FULL boots observed (fire74/earlier, M1-A6, EC-B1, A8) vs many duds before the client corrections.
 
-## Proven state (the baseline for scope A)
+## Latest instrumentation / packages
 
-* **Proven-env A111 baseline** (module `20be382a`/2,202,536/110, deploy `da61e79f`/673,912/110, patch 0082 `a3c58ddf`, F1b; orchestration `build/audit/a118fix72/stage-fire-restore-a111.sh` `75241bf3`, PROOF_ENV MGMT_CTL_PARITY=0 / DATA_TX_NOTIFY_MODE=2): a **GOOD boot** shows **EAPOL msg1 ON AIR** (MONPCAP 131-B FromDS hdr24 `aaaa03000000888e`), **WPA2 4-way COMPLETE**, **client connected=1**, A52 VALID-AP=1, A28 witness src=direct.
-* Boot-class distribution (proven-env, measured): **GOOD 2 / no-air 2 / assoc-no-4way 2 / client-dud 1** (client-dud = original 0x0B pre-class class, client "SME: Authentication timed out").
-* Live A118 driver (restored after every A111 fire): module `bffe25d5`/2,356,664/121, deploy `9fe0d0bd`/738,200/121, patch 0088 `0a412953`; KAT 28/28, harness 55/55.
+* **Emission-health wave** `build/linux-kbuild/waves/round469-a111-emission` (wrapper `6a194190`/184,677 with round469 allowlist; rung `8aa475dc`/67,286 read-only EH ladder+D4/D9; pins/F1b/PROOF_ENV unchanged v14; WAVE-DIFF `81aa0930`; STAGE-MANIFEST `2cbeae9d`; selftests a55 53/0, witness 12/0, duration 6/0, beacon 9/0) + audited orchestration `build/audit/a118fix83/stage-fire-restore-a111-emission.sh` `ac4b4cef` (stage A111 pair, verify pins, timeout 600, preserve attempt, restore live A118 pair on every exit) + campaign driver `d5865598`.
+* **2-class emission fire COMPLETE (D349):** HIGH boot (PCI reset) = PASS-FULL, beacons=991/ap=428; LOW boot (module-only reload) = PASS-STEP, beacons=165/ap=134, msg3=0; **EH snapshots byte-identical** (band0_trx 0x40, self 0xf00, mask 0xf00, b1_trx 0x33, mac8c4=0, mac920=0, savedmask 0), D9 f3 11 vs 4, H2D announce identical => LOW fails at client->AP msg2/msg3 (client TX state); no firmware emission gate implicated by captured rows.
 
-## Authorized firmware lane (D333) - bounded
+## Other proven / decided
 
-* Patches on the already-staged **F1b** image (stock + 89-byte diff) targeting (1) DP TX rptr/consumer stall, (2) pre-class 0x0B admission drop.
-* Every changed image needs: written patch plan -> independent audit -> recovery-gated fire (inactive pair B, no blind writes, human at bench); decoder15 follow-up memo on the DP TX fetch consumer is in flight (`build/audit/a118fix79-dp-txfetch-decode.md`).
+* **0x0B pre-class RX drop:** firmware-side (D296/D312/D313/D317); host lane closed; top suspects SMAC producer mask bit2 / per-VAP chain state; H2D table cannot reach pre-class RX.
+* **DP data plane:** A111+fix80 `cfgpost_wait` eliminated band_ctx refusals (A49 8/0 vs 6/2) and produced nonzero DP completions, but round468's 4-way is unproven; **ICMP still fails on PASS-FULL boots** (ping rc=1; client_to_ap was 3 on one PASS boot) - DP RX/TX asymmetry follow-up.
+* **WPA3-SAE lane CLOSED** as documented negative (D276) - needs the 0x0B firmware path if ever reopened.
 
-## Instrument / next host-side step
+## Package pins / records / bench
 
-* Wave v13 (`round467-a111-rebaseline`, rung `debed4ca`): adds **DP-COMPL in-window sampler + classification** (NO_SUBMIT / SUBMITTED_NO_COMPLETION / COMPLETION_OK / DROPS_FULL) at the A96/ping phase; staged sandbox `d73eaaa8`.
-* Next: **audit v13 -> GOOD-boot classification fire** (repeat until GOOD) to confirm the DP stall in-window; then **A118-baseline boot-0 qualification** (A118-fix71b + PROOF_ENV + fix75/fix76 instrument) and the **M1 rate campaign** under scope A.
+* Live A118 driver: module `bffe25d5`/2,356,664/121, deploy `9fe0d0bd`/738,200/121, patch 0088 `0a412953`; KAT 28/28, harness 55/55; canonical tree module `bffe25d5`; fix80 pair staged in artifacts-fix80 (`b67b6e91`/`88ff3a6a`, 122).
+* A111 baseline pair staged at build/audit/a118fix72/artifacts (`20be382a`/`da61e79f`, 110); A111+fix80 pair in stockparity/artifacts-a111fix80 (`28edbe0a`/`1787bfc7`, 111).
+* Records: REPORT through **700**, DECISIONS through **D350**, BENCH-LOG through **320**, campaign sheet has per-boot rows.
+* Bench: `NO_SUPPLICANT`, bench-link PASS, recovery door READY; UART read-only; every fire attempt preserved; live A118 pair restored after every A111/A111+fix80 fire; no flash writes ever performed.
 
-## Records / bench
+## Next action
 
-* REPORT through **674**, DECISIONS through **D333**, BENCH-LOG through **294**, EVIDENCE-INDEX via `tools/gen-ledger-index.py`; root `6aff66e` / opensource `863b3d8d` (pushed, check-repo PASS).
-* Bench: `NO_SUPPLICANT`, bench-link PASS, recovery door READY; UART read-only; no flash writes performed; every fire attempt preserved and the live A118 state restored.
+1. **Cold REST cycle on the box** (power off several minutes), then re-run the v2b protocol; if the low-emission class disappears after rest, record bench-hygiene rest rule; if it persists, capture LOW/HIGH **EH D3-D9 rows** with the clean client protocol (round469 wave) and compare box-side state.
+2. Then either (a) reach the scope-A rate with the corrected protocol and run the formal 10-boot campaign, or (b) take the honest rate + firmware-lane need to the owner if the box-side emission variance persists.
+3. DP ICMP follow-up and round468-A/B with boot-class logging remain queued.
