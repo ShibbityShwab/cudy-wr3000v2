@@ -44,3 +44,18 @@
 1. Build the host-side D2H delivered-buffer read / OAM-log payload hook (C8-OAM real capture) and re-run the EH2 FAIL/PASS capture; then re-apply decoder15 go/no-go (firmware patch only with written plan + audit + owner approval).
 2. Continue M1 retry-protocol v3 counted attempts (client PCI reset + PS off verified per boot) to establish the honest scope-A rate.
 3. DP ICMP follow-up and round468 A/B with boot-class logging remain queued.
+
+## Latest (2026-12-13 11:35) - OAM channel decoded: BOOT-ONLY; pivot to runtime sampler
+
+* **OAM dev-log channel fully captured & decoded** (instrumented pair `02a66b74`/2,203,096/110 + deploy `ba3949df`/674,192/110; ring 512 + SNAP 64; wave `round471-a111-oam` wrapper `291b0257` rung `2b40df70` with 31 dense read-only rd_decode snapshots + merge/dedupe C8-OAM; a51-audited; orchestration `build/audit/a118fix86`).
+  * PASS-FULL boot fire #4: **11 unique g=4 id=0 chunks**, frames_found=352 across all snapshots; FAIL boots: 4-6 chunks.
+  * Parsed records are **BOOT/INIT only**: global log seq <=71; ids 0x058/0x05e/0x065/0x06c init family, 0x1b0/0x283/0x3a8/0x40e/0xa75/0x54f, 0x798/0x7e2/0x372/0x16c, 0x401/0x3b5/0x342/0x558/0x5d9/0x94b etc.
+  * **Targeted runtime per-TBTT ids 0x113 / 0x103 / 0x11C / 0x370 never appear** - a per-TBTT runtime log would emit thousands of records; seq <=71 confirms boot-only. **The OAM channel cannot satisfy the log-based firmware go/no-go** (D360).
+* **M1 retry protocol v3 counted tally: 6 PASS-FULL / 14 counted attempts** (R4,R7,R8,R9,R10,R11 PASS; 8 counted FAIL; 3 LOW/DUD discarded). FAIL signatures: PARTIAL-TX (data-tx completed=0) and PASS-STEP msg3=0; PASS correlate with high AP emission.
+
+## Next action (plan)
+
+1. **Runtime-counter sampler wave (read-only, new evidence path):** sample sub-3/wheel/gate counters at ~2 Hz during AP/client phase on FAIL vs PASS boots - state[0x60]/[0x68] (CA 0x15DF38/0x15DF40), state[1]/[0x34]/[0xD], ctx+0x5C0/0x5C4 if derivable, MAC+0x8C4/MAC+0x920, per-slot arm, all-10-AC rings, SMAC band0 entry CA 0x416480 + bandctx CA 0x4118B0, +0xCB9 cadence - to catch the wedge moment. Audit then fire FAIL+PASS.
+2. **Continue M1 scope-A rate** (target 10-15 more counted attempts; classify/record).
+3. **Host-side DP levers** from b2 memo `af928008`: W7 parser fix (busybox "3 packets received"), mirror-policy default-off param (stop mirroring non-EAPOL data into class-5), H2D keys `0x2BD` selector byte / `0x00E3` rate word / `0x0320` TX user MAC (all host-only default-off) - test whether dead-class data emission can be repaired host-side.
+4. **UART/on-box firmware tracing or a speculative firmware-patch plan only with explicit owner approval** (with the caveat that runtime evidence is indirect).
