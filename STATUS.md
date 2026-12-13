@@ -11,7 +11,7 @@
 * **Data plane RX is proven.** A88: the box receives the client's protected ICMP echoes and answers them (Icmp InMsgs/InEchos 0->6, OutEchoReps 0->3).
 * **Data plane TX is intermittent, not impossible.** The class-5 mirror carrier with host CCMP has delivered decryptable protected unicast to the client (A77ccmp1 first light; A80 six 98-B protected FromDS frames on air, ExtIV set) and stalls after a few frames on other boots (A82 one frame then flat; A88 none that run). The DP MSDU-ring path still quarantines (D331/D373).
 * **Crypto is fixed.** CCMP MIC-8 AAD/PN construction is mac80211-correct and verified (A69/A68b); the client decrypts our protected mirror frames.
-* **Latest OpenWrt base + device Wi-Fi integration:** the image builds from main `afb0e47` (Linux 6.18.67) with `kmod-hi5622-wifi 6.18.67-r1` and a packaged device Wi-Fi policy (`/etc/config/hi5622`, `/etc/modprobe.d/hi5622.conf`, `/usr/sbin/hi5622-load`, `/etc/init.d/hi5622`, `/etc/hi5622/hostapd-wpa2.conf`, `/etc/rc.d/S96hi5622`); container 7,076,160 B sha `fc4369ba...` (host-only; not booted).
+* **Latest OpenWrt base + device Wi-Fi integration:** the image builds from main `afb0e47` (Linux 6.18.67) with `kmod-hi5622-wifi 6.18.67-r1` and a packaged device Wi-Fi policy (`/etc/config/hi5622`, `/etc/modprobe.d/hi5622.conf`, `/usr/sbin/hi5622-load`, `/etc/init.d/hi5622`, `/etc/hi5622/hostapd-wpa2.conf`, `/etc/rc.d/S96hi5622`); container 7,076,160 B sha `fc4369ba...`, **byte-reproducible** (forced rebuild identical) and **accepted by the device's `sysupgrade -T`** (structural only; not booted).
 
 ## The open work
 
