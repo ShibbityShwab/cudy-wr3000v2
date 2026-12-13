@@ -33,4 +33,5 @@
 2. On a PASS-FULL boot judge: `uni_user=4 uni_nouser=0`, class-5 protected FromDS on air (`prot_to_client>0`), A96 box->client and A67 client->AP ping. If data flows, harden pacing and move Wi-Fi into standard OpenWrt config.
 3. **Post-flash lane ready:** wave `round480-d374b-6718` + `dp-d374b-6718-driver.sh` (refuses unless the box runs 6.18.67) are prepared for the data-plane ladder on the booted image. The boot test is now **one command** after the owner's go: `sysupgrade -n /tmp/sysupgrade-test.bin` (image already staged on the box, sha `fc4369ba`, fail-closed inactive-pair-A install, pair B kept as fallback).
 4. **Next gate: boot-test the latest integrated image** (recovery-gated, owner-attended): push the local-only firmware, flash the `fc4369ba...` container, verify OpenWrt userspace/Ethernet/AP via `hi5622-load`, then the data-plane attempt. Procedure: `opensource/docs/incoming/wifi-full-function/BOOT-TEST-RUNBOOK-2026-12-13.md`.
-5. Records: ledger/decisions/evidence updated per fire; commit both repos.
+5. **Plans ready:** `RELIABILITY-PLAN-2026-12-13.md` (R1 boots, R2 sysupgrade round-trip, R3 recovery drill, R4 data-plane) and `STANDARD-WIFI-MODE.md` (netifd/wpad design; the direct-hostapd path stays default until the standard path passes a PASS-FULL boot).
+6. Records: ledger/decisions/evidence updated per fire; commit both repos.
