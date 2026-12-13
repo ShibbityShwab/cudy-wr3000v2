@@ -23,13 +23,14 @@
 ## Bench state (2026-12-13 23:40)
 
 * Bench link PASS; recovery door READY (UDP 69, recovery.bin md5 bc40580943e8a9865bb8288d3294f687); UART read-only capture stopped; no host leftovers.
-* Box is in a persistent LOW-emission boot class: six consecutive D374b attempts (ap_beacons 9/6/9 warm, 7 on the owner's cold-rest boot, 7 warm, 9 after a settle period) with no client auth. The D346/D353 cold rest did not restore activity this bench period; the D374b fix is unexercised on a PASS-FULL boot (bench-period limitation, not a fix negative). No more LOW fires this session.
+* Box is in a persistent LOW/no-auth boot class: seven consecutive D374b attempts (ap_beacons 9/6/9/7/7/9/12; the last saw 32 client auth attempts, one AP response, no auth completion). The D346/D353 cold rest did not restore it; the D374b fix is unexercised on a PASS-FULL boot (bench-period limitation, not a fix negative). No more LOW fires this session; a host reboot / longer cold rest is the next lever.
 * D374b package is built, audited host-side and staged: module `7e26906a`/2,359,652/125, deploy `330b3c29`/740,092/125; wave `round479-d374b`; orchestration `build/audit/a118fix99/stage-fire-restore-d374b.sh`; frozen round478 untouched; host A118 pair restored after every fire.
 * Every attempt preserved under `build/audit/a118fix99/fire-attempt-*`; D374/D374b record in `build/audit/a118fix99/REPORT.md`.
 
 ## Next action
 
-1. **Resume the D374b data-plane test when the bench yields a PASS-FULL boot** (a fresh bench period; attempt 6 was the sixth LOW). Do not count LOW boots as a fix negative.
+1. **Resume the D374b data-plane test when the bench yields a PASS-FULL boot** (a host reboot / longer cold rest, then a fresh bench period; attempt 7 was the seventh LOW). Do not count LOW boots as a fix negative.
 2. On a PASS-FULL boot judge: `uni_user=4 uni_nouser=0`, class-5 protected FromDS on air (`prot_to_client>0`), A96 box->client and A67 client->AP ping. If data flows, harden pacing and move Wi-Fi into standard OpenWrt config.
-3. **Next gate: boot-test the latest integrated image** (recovery-gated, owner-attended): push the local-only firmware, flash the `fc4369ba...` container, verify OpenWrt userspace/Ethernet/AP via `hi5622-load`, then the data-plane attempt. Procedure: `opensource/docs/incoming/wifi-full-function/BOOT-TEST-RUNBOOK-2026-12-13.md`.
-4. Records: ledger/decisions/evidence updated per fire; commit both repos.
+3. **Post-flash lane ready:** wave `round480-d374b-6718` + `dp-d374b-6718-driver.sh` (refuses unless the box runs 6.18.67) are prepared for the data-plane ladder on the booted image.
+4. **Next gate: boot-test the latest integrated image** (recovery-gated, owner-attended): push the local-only firmware, flash the `fc4369ba...` container, verify OpenWrt userspace/Ethernet/AP via `hi5622-load`, then the data-plane attempt. Procedure: `opensource/docs/incoming/wifi-full-function/BOOT-TEST-RUNBOOK-2026-12-13.md`.
+5. Records: ledger/decisions/evidence updated per fire; commit both repos.
