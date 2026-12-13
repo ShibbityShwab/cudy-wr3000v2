@@ -1,17 +1,10 @@
 # WHERE WE ARE (one screen)
 
-**Updated:** 2026-12-06 13:30. Bench reversal, Phase 8.
+**Updated:** 2026-12-13 20:05. Local-firmware lane (scope A, D332); upstream parked (D297).
 
-* **MAJOR MILESTONE (A49 fire): the data-class TX path submits.** The HCC g0-id2 band-context
-  fix (0x2BD selector + 0x321 block MAC) made the firmware HAL builder submit (5825) and the
-  per-station-user ring consume frames (rptr=3); hostapd EAPOL-Key msg1 RING/DMA-completed 3x
-  (131 B MPDUs queued), but AIR DELIVERY IS UNPROVEN (A50 corrected the earlier overclaim - the
-  completion is a device-rptr read and the client saw no EAPOL).
-* Closed before it: D2H deposit (F1b), auth TX (A28), auth+assoc (A30), data-TX lane (A33),
-  queue key (A34/A35), per-STA context (A37), schedule handshake (A39-A41), band stage
-  (A43-A49).
-* Remaining wall: the client associates but never processes/answers msg1 (no EAPOL-Key RX,
-  no msg2). A50 is analyzing delivery vs processing and will design a fire with a client-side
-  802.11/EAPOL capture on the host wlan0.
-* Next: A50 result -> either finish the 4-way (then PASS-STEP/FULL) or the indicated minimal
-  default-off rate-context/IE-parity fix (params 106) + audit + one fire.
+* **What works:** on a high-activity boot, our 6.18.60 image + A118 driver (module `bffe25d5`/121) starts the AP, puts EAPOL msg1 on air, completes the WPA2 4-way and connects the client (A33 PASS-FULL).
+* **What does not:** boot-class variance (LOW-emission boots fail at msg1/client auth) and high-activity boots that stall at msg3=0. Honest M1 retry-v3 rate: **7 PASS-FULL / 21 counted attempts**. Data plane (ping) stays a documented firmware-side blocker beyond scope A; WPA3 is out of scope (documented negative).
+* **Firmware-patch lane:** NO-GO on current evidence (D368). The firmware OAM dev-log channel is boot-only (D360).
+* **Last experiment (corrected):** the owner-approved host levers (`data_tx_mirror`, `ap_mlme_rate_word`) did apply, but all 7 fires were non-PASS-FULL, so the data-plane test never ran; the 4-way msg3 wall did not move. See REPORT 741 / D371 - the earlier "data-plane negative" over-reached and is retracted for that half.
+* **Next:** owner decision A/B/C/D (D371); A (recommended) = finish the lever test under retry protocol v3 until one PASS-FULL boot, then judge A96/A53 W7.
+* **Bench:** link PASS, recovery READY, box up on our image (running F3-2 lever module; host A118 pair restored), attempts preserved.
