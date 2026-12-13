@@ -31,5 +31,5 @@
 
 1. **Resume the D374b data-plane test when the bench yields a PASS-FULL boot** (a fresh bench period; attempt 6 was the sixth LOW). Do not count LOW boots as a fix negative.
 2. On a PASS-FULL boot judge: `uni_user=4 uni_nouser=0`, class-5 protected FromDS on air (`prot_to_client>0`), A96 box->client and A67 client->AP ping. If data flows, harden pacing and move Wi-Fi into standard OpenWrt config.
-3. **Next gate: boot-test the latest integrated image** (recovery-gated, owner-attended): push the local-only firmware, flash the `fc4369ba...` container, verify OpenWrt userspace/Ethernet/AP via `hi5622-load`, then the data-plane attempt.
+3. **Next gate: boot-test the latest integrated image** (recovery-gated, owner-attended): push the local-only firmware, flash the `fc4369ba...` container, verify OpenWrt userspace/Ethernet/AP via `hi5622-load`, then the data-plane attempt. Procedure: `opensource/docs/incoming/wifi-full-function/BOOT-TEST-RUNBOOK-2026-12-13.md`.
 4. Records: ledger/decisions/evidence updated per fire; commit both repos.
