@@ -1,10 +1,11 @@
 # WHERE WE ARE (one screen)
 
-**Updated:** 2026-12-13 20:05. Local-firmware lane (scope A, D332); upstream parked (D297).
+**Updated:** 2026-12-13 21:45. Local-firmware lane (scope A, D332); upstream parked (D297).
 
 * **What works:** on a high-activity boot, our 6.18.60 image + A118 driver (module `bffe25d5`/121) starts the AP, puts EAPOL msg1 on air, completes the WPA2 4-way and connects the client (A33 PASS-FULL).
-* **What does not:** boot-class variance (LOW-emission boots fail at msg1/client auth) and high-activity boots that stall at msg3=0. Honest M1 retry-v3 rate: **7 PASS-FULL / 21 counted attempts**. Data plane (ping) stays a documented firmware-side blocker beyond scope A; WPA3 is out of scope (documented negative).
-* **Firmware-patch lane:** NO-GO on current evidence (D368). The firmware OAM dev-log channel is boot-only (D360).
-* **Last experiment (corrected):** the owner-approved host levers (`data_tx_mirror`, `ap_mlme_rate_word`) did apply, but all 7 fires were non-PASS-FULL, so the data-plane test never ran; the 4-way msg3 wall did not move. See REPORT 741 / D371 - the earlier "data-plane negative" over-reached and is retracted for that half.
-* **Next:** owner decision A/B/C/D (D371); A (recommended) = finish the lever test under retry protocol v3 until one PASS-FULL boot, then judge A96/A53 W7.
-* **Bench:** link PASS, recovery READY, box up on our image (running F3-2 lever module; host A118 pair restored), attempts preserved.
+* **What does not:** boot-class variance (LOW-emission boots fail at msg1/client auth) and the honest M1 rate is 7 PASS-FULL / 21 counted attempts. The data plane is dead: the AP->client protected-data TX leg stalls (D331), re-confirmed on a valid connected boot even with the host levers applied (D373).
+* **Firmware-patch lane:** NO-GO on current evidence (D368); the firmware OAM dev-log channel is boot-only (D360).
+* **Host levers:** CLOSED NEGATIVE for the data plane (REPORT 742 / D373). mirror=1 + rate_word=1 applied on a PASS-FULL boot (client connected), yet ping fails both ways (A96 0/2, A67 0/3, W7 0/0) and DP data-tx is 8 posted / 2 completed / 6 quarantined; the client received only EAPOL/MSDU frames.
+* **Cold rest:** four consecutive LOW boots did not clear with warm reboots; a power cycle restored activity (AP beacons 11 -> 107 -> 488). Use it when the bench goes low.
+* **Next:** owner decision (D373): continue the M1 reliability record / new bounded 4-way robustness patch / accept the scope-A limitation.
+* **Bench:** link PASS, recovery READY, box up on our image (F3 lever module loaded; host A118 pair restored), all attempts preserved.
