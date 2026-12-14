@@ -1,6 +1,6 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-14 09:05 +0700.
+**Updated:** 2026-12-14 09:30 +0700.
 
 **OWNER DIRECTIVE D374 (2026-12-13): finish the project = a fully functioning latest-OpenWrt firmware with our own clean-room drivers. D297's upstream park is superseded and D332 scope A is widened: bidirectional data plane, standard OpenWrt Wi-Fi integration, the latest OpenWrt base and end-to-end boot/sysupgrade/recovery are in scope. WPA3 stays a target, not the gate. No firmware patch and no flash without their own decision; recovery door armed before every fire; every attempt preserved.**
 
@@ -11,7 +11,7 @@
 * **Data plane RX is proven.** A88: the box receives the client's protected ICMP echoes and answers them (Icmp InMsgs/InEchos 0->6, OutEchoReps 0->3).
 * **Data plane TX is intermittent, not impossible.** The class-5 mirror carrier with host CCMP has delivered decryptable protected unicast to the client (A77ccmp1 first light; A80 six 98-B protected FromDS frames on air, ExtIV set) and stalls after a few frames on other boots (A82 one frame then flat; A88 none that run). The DP MSDU-ring path still quarantines (D331/D373).
 * **Crypto is fixed.** CCMP MIC-8 AAD/PN construction is mac80211-correct and verified (A69/A68b); the client decrypts our protected mirror frames.
-* **Latest OpenWrt base + device Wi-Fi integration:** the image builds from main `afb0e47` (Linux 6.18.67) with `kmod-hi5622-wifi 6.18.67-r1` and a packaged device Wi-Fi policy (`/etc/config/hi5622`, `/etc/modprobe.d/hi5622.conf`, `/usr/sbin/hi5622-load`, `/etc/init.d/hi5622`, `/etc/hi5622/hostapd-wpa2.conf`, `/etc/rc.d/S96hi5622`); container 7,076,160 B sha `fc4369ba...`, byte-reproducible and sysupgrade-checked, **but its first boot FAILED** (D381: Linux 6.18.67 hangs at early memory init). Root causes identified (D382): (a) `ARCH_FORCE_MAX_ORDER` was 10 instead of the validated 11 (the latest generic config dropped the symbol; I added the Kconfig default 10), (b) the image's baked `ubi.mtd=rootfsb` + `CMDLINE_FORCE=y` is incompatible with the standard A/B install to pair A. Fixed image (MAX_ORDER=11, pair-B cmdline) built: sha `bdf88806...`.
+* **Latest OpenWrt base + device Wi-Fi integration:** the image builds from main `afb0e47` (Linux 6.18.67) with `kmod-hi5622-wifi 6.18.67-r1` and a packaged device Wi-Fi policy (`/etc/config/hi5622`, `/etc/modprobe.d/hi5622.conf`, `/usr/sbin/hi5622-load`, `/etc/init.d/hi5622`, `/etc/hi5622/hostapd-wpa2.conf`, `/etc/rc.d/S96hi5622`); container 7,076,160 B sha `fc4369ba...`, byte-reproducible and sysupgrade-checked, **but its first boot FAILED** (D381: Linux 6.18.67 hangs at early memory init). Root causes identified (D382): (a) `ARCH_FORCE_MAX_ORDER` was 10 instead of the validated 11 (the latest generic config dropped the symbol; I added the Kconfig default 10), (b) the image's baked `ubi.mtd=rootfsb` + `CMDLINE_FORCE=y` is incompatible with the standard A/B install to pair A. Two fixed images (MAX_ORDER=11, same Wi-Fi policy) built: pair-A `2f4fd25a...` (cmdline rootfsa, standard A/B path) and pair-B `bdf88806...` (cmdline rootfsb, stock-telnet path); saved under `build/audit/a118fix99/images/`.
 
 ## The open work
 
@@ -23,7 +23,7 @@
 ## Bench state (2026-12-13 23:40)
 
 * Bench link PASS; recovery door READY (UDP 69, recovery.bin md5 bc40580943e8a9865bb8288d3294f687); UART read-only capture stopped; no host leftovers.
-* **BOX STILL HUNG ON THE FAILED 6.18.67 BOOT** (since 2026-12-13 ~23:37; unreachable at 192.168.1.1 and 192.168.10.1; a read-only UART capture is armed and empty). Pair B (the 6.18.60 working image) is intact; selector a, env bootflag b. Recovery is physical: power-cycle first; if the failed pair repeats, RESET+TFTP `recovery.bin`; recovery door READY. The fixed image `bdf88806...` is built and ready for the pair-B stock-telnet path once the box is back.
+* **BOX STILL HUNG ON THE FAILED 6.18.67 BOOT** (since 2026-12-13 ~23:37; unreachable at 192.168.1.1 and 192.168.10.1; a read-only UART capture is armed and empty). Pair B (the 6.18.60 working image) is intact; selector a, env bootflag b. Recovery is physical: power-cycle first; if the failed pair repeats, RESET+TFTP `recovery.bin`; recovery door READY. Both fixed images are built; the runbook selects the path by the recovered state (pair-A variant for the standard A/B from pair B, pair-B variant for stock-telnet after a TFTP recovery).
 * D374b package is built, audited host-side and staged: module `7e26906a`/2,359,652/125, deploy `330b3c29`/740,092/125; wave `round479-d374b`; orchestration `build/audit/a118fix99/stage-fire-restore-d374b.sh`; frozen round478 untouched; host A118 pair restored after every fire.
 * Every attempt preserved under `build/audit/a118fix99/fire-attempt-*`; D374/D374b record in `build/audit/a118fix99/REPORT.md`.
 
