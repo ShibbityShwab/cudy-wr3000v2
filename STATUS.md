@@ -1,6 +1,6 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-14 00:30 +0700.
+**Updated:** 2026-12-14 09:05 +0700.
 
 **OWNER DIRECTIVE D374 (2026-12-13): finish the project = a fully functioning latest-OpenWrt firmware with our own clean-room drivers. D297's upstream park is superseded and D332 scope A is widened: bidirectional data plane, standard OpenWrt Wi-Fi integration, the latest OpenWrt base and end-to-end boot/sysupgrade/recovery are in scope. WPA3 stays a target, not the gate. No firmware patch and no flash without their own decision; recovery door armed before every fire; every attempt preserved.**
 
@@ -11,7 +11,7 @@
 * **Data plane RX is proven.** A88: the box receives the client's protected ICMP echoes and answers them (Icmp InMsgs/InEchos 0->6, OutEchoReps 0->3).
 * **Data plane TX is intermittent, not impossible.** The class-5 mirror carrier with host CCMP has delivered decryptable protected unicast to the client (A77ccmp1 first light; A80 six 98-B protected FromDS frames on air, ExtIV set) and stalls after a few frames on other boots (A82 one frame then flat; A88 none that run). The DP MSDU-ring path still quarantines (D331/D373).
 * **Crypto is fixed.** CCMP MIC-8 AAD/PN construction is mac80211-correct and verified (A69/A68b); the client decrypts our protected mirror frames.
-* **Latest OpenWrt base + device Wi-Fi integration:** the image builds from main `afb0e47` (Linux 6.18.67) with `kmod-hi5622-wifi 6.18.67-r1` and a packaged device Wi-Fi policy (`/etc/config/hi5622`, `/etc/modprobe.d/hi5622.conf`, `/usr/sbin/hi5622-load`, `/etc/init.d/hi5622`, `/etc/hi5622/hostapd-wpa2.conf`, `/etc/rc.d/S96hi5622`); container 7,076,160 B sha `fc4369ba...`, **byte-reproducible** (forced rebuild identical) and **accepted by the device's `sysupgrade -T`** (structural only; not booted).
+* **Latest OpenWrt base + device Wi-Fi integration:** the image builds from main `afb0e47` (Linux 6.18.67) with `kmod-hi5622-wifi 6.18.67-r1` and a packaged device Wi-Fi policy (`/etc/config/hi5622`, `/etc/modprobe.d/hi5622.conf`, `/usr/sbin/hi5622-load`, `/etc/init.d/hi5622`, `/etc/hi5622/hostapd-wpa2.conf`, `/etc/rc.d/S96hi5622`); container 7,076,160 B sha `fc4369ba...`, byte-reproducible and sysupgrade-checked, **but its first boot FAILED** (D381: Linux 6.18.67 hangs at early memory init). Root causes identified (D382): (a) `ARCH_FORCE_MAX_ORDER` was 10 instead of the validated 11 (the latest generic config dropped the symbol; I added the Kconfig default 10), (b) the image's baked `ubi.mtd=rootfsb` + `CMDLINE_FORCE=y` is incompatible with the standard A/B install to pair A. Fixed image (MAX_ORDER=11, pair-B cmdline) built: sha `bdf88806...`.
 
 ## The open work
 
@@ -23,7 +23,7 @@
 ## Bench state (2026-12-13 23:40)
 
 * Bench link PASS; recovery door READY (UDP 69, recovery.bin md5 bc40580943e8a9865bb8288d3294f687); UART read-only capture stopped; no host leftovers.
-* **BOX HUNG ON THE NEW 6.18.67 KERNEL.** The owner-approved boot test ran: the fail-closed A/B sysupgrade wrote and read back pair A (kernel md5 dfdbad17..., rootfsa UBI#/UBI! PEB0), moved the selector to a, and rebooted. U-Boot booted Linux-6.18.67 from kernela; the kernel hung at early memory init (last line `On node 0, zone Normal: 256 pages in unavailable ranges`), no SSH, no watchdog reset in ~50 s. Pair B (the 6.18.60 working image) is intact; selector a, env bootflag b. Recovery is physical (power-cycle, then RESET+TFTP recovery.bin if pair a repeats); recovery door READY.
+* **BOX STILL HUNG ON THE FAILED 6.18.67 BOOT** (since 2026-12-13 ~23:37; unreachable at 192.168.1.1 and 192.168.10.1; a read-only UART capture is armed and empty). Pair B (the 6.18.60 working image) is intact; selector a, env bootflag b. Recovery is physical: power-cycle first; if the failed pair repeats, RESET+TFTP `recovery.bin`; recovery door READY. The fixed image `bdf88806...` is built and ready for the pair-B stock-telnet path once the box is back.
 * D374b package is built, audited host-side and staged: module `7e26906a`/2,359,652/125, deploy `330b3c29`/740,092/125; wave `round479-d374b`; orchestration `build/audit/a118fix99/stage-fire-restore-d374b.sh`; frozen round478 untouched; host A118 pair restored after every fire.
 * Every attempt preserved under `build/audit/a118fix99/fire-attempt-*`; D374/D374b record in `build/audit/a118fix99/REPORT.md`.
 
@@ -31,7 +31,7 @@
 
 1. **Resume the D374b data-plane test when the bench yields a PASS-FULL boot** (a host reboot / longer cold rest, then a fresh bench period; attempt 7 was the seventh LOW). Do not count LOW boots as a fix negative.
 2. On a PASS-FULL boot judge: `uni_user=4 uni_nouser=0`, class-5 protected FromDS on air (`prot_to_client>0`), A96 box->client and A67 client->AP ping. If data flows, harden pacing and move Wi-Fi into standard OpenWrt config.
-3. **RECOVERY FIRST:** power-cycle the box; if it boots the failed pair a again, RESET+TFTP `recovery.bin` (recovery card). Then diagnose the 6.18.67 early-boot hang (patches 002/003 TEXT_OFFSET, 063-065 SMP, the config delta, the built-in cmdline) before any reflash. The post-flash 6.18.67 lane stays prepared but is unusable until the image boots.
+3. **RECOVERY FIRST (owner, physical):** power-cycle the box and report the UART; if the failed pair a repeats, RESET+TFTP `recovery.bin`. Then install the fixed image `bdf88806...` via the pair-B stock-telnet path (the standard A/B path needs a pair-A-cmdline image or a cmdline fix). The post-flash 6.18.67 lane stays prepared but is unusable until an image boots.
 4. **Next gate: boot-test the latest integrated image** (recovery-gated, owner-attended): push the local-only firmware, flash the `fc4369ba...` container, verify OpenWrt userspace/Ethernet/AP via `hi5622-load`, then the data-plane attempt. Procedure: `opensource/docs/incoming/wifi-full-function/BOOT-TEST-RUNBOOK-2026-12-13.md`.
 5. **Plans ready:** `RELIABILITY-PLAN-2026-12-13.md` (R1 boots, R2 sysupgrade round-trip, R3 recovery drill, R4 data-plane) and `STANDARD-WIFI-MODE.md` (netifd/wpad design; the direct-hostapd path stays default until the standard path passes a PASS-FULL boot).
 6. Records: ledger/decisions/evidence updated per fire; commit both repos.
