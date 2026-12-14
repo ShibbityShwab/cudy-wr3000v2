@@ -105,3 +105,4 @@ conclusion. Read before a device action.
     was the `.config` group captured in `cca5be5` (COMPILE_TEST, SLAB, TRACING/FTRACE,
     FRAME_POINTER/UNWINDER). Record the config with every slice and treat a config change as a
     fire-class variable, not a build detail.
+- **2026-12-14 (owner): do not stop between goal rounds when the goal is active and the next step is known.** The owner flagged repeated turn-end status reports as stopping without a decision. Once a fix is built and deployed, continue to the next experiment in the same session; only end the turn on a genuine blocker that needs the human (bench action, missing private information) or when the objective is achieved.
