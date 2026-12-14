@@ -30263,3 +30263,5 @@ NEXT: the packet is frozen and independently audited; the only open item is the 
 ## 2026-12-15 10:25 (host clock; ROUND 91 WINDOW 103: THE CLIENT DID NOT ASSOCIATE (AP rx frames=0; stations=0; ap_ready=0 this boot; data_tx idle). The client adapter/supplicant association remains the gate; the 4-way window is pending. RECORD: this entry; ledger 1,884; STATUS updated. STATE: box UP on 6.18.67 pair A with e7f08f76, data_tx_timeout_ms=10000.
 
 ## 2026-12-15 10:40 (host clock; ROUND 92 WINDOW 104: THE CLIENT DID NOT ASSOCIATE (AP rx frames=0; stations=0; ap_ready=1, data_tx idle). The client adapter/supplicant association remains the gate; the 4-way window is pending. RECORD: this entry; ledger 1,885; STATUS updated. STATE: box UP on 6.18.67 pair A with e7f08f76, data_tx_timeout_ms=10000.
+
+## 2026-12-15 10:55 (host clock; ROUND 93 WINDOW 105: THE CLIENT DID NOT ASSOCIATE (AP rx frames=0; stations=0; ap_ready=1, data_tx idle). The client adapter/supplicant association remains the gate; the 4-way window is pending. RECORD: this entry; ledger 1,886; STATUS updated. STATE: box UP on 6.18.67 pair A with e7f08f76, data_tx_timeout_ms=10000.
