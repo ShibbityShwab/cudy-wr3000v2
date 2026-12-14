@@ -1,6 +1,6 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-15 02:55 +0700.
+**Updated:** 2026-12-15 03:10 +0700.
 
 **OWNER DIRECTIVE D374 (2026-12-13): finish the project = a fully functioning latest-OpenWrt firmware with our own clean-room drivers. D297's upstream park is superseded and D332 scope A is widened: bidirectional data plane, standard OpenWrt Wi-Fi integration, the latest OpenWrt base and end-to-end boot/sysupgrade/recovery are in scope. WPA3 stays a target, not the gate. No firmware patch and no flash without their own decision; recovery door armed before every fire; every attempt preserved.**
 
