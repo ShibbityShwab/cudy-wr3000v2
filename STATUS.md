@@ -1,12 +1,12 @@
 # STATUS (one page, <=80 lines)
 
-**Updated:** 2026-12-14 09:30 +0700.
+**Updated:** 2026-12-14 09:45 +0700.
 
 **OWNER DIRECTIVE D374 (2026-12-13): finish the project = a fully functioning latest-OpenWrt firmware with our own clean-room drivers. D297's upstream park is superseded and D332 scope A is widened: bidirectional data plane, standard OpenWrt Wi-Fi integration, the latest OpenWrt base and end-to-end boot/sysupgrade/recovery are in scope. WPA3 stays a target, not the gate. No firmware patch and no flash without their own decision; recovery door armed before every fire; every attempt preserved.**
 
 ## What is proven today
 
-* **OpenWrt with our drivers boots.** The box runs OpenWrt SNAPSHOT r0-27663a0, target `hisilicon/luofu`, profile `cudy,wr3000-v2`, with our clean-room Linux 6.18.60 kernel and `hi5622_wifi` driver; SSH, overlay, Ethernet and the AP come up (installed image from the `wifi-image-integration` release-line lineage).
+* **Latest-OpenWrt boot PASSED (2026-12-14):** the fixed pair-A image (`2f4fd25a`, MAX_ORDER=11, cmdline rootfsa) booted on the device: `uname -r` 6.18.67, `r0-afb0e472`, overlay mounted, br-lan (eth0/1/2) + WAN eth3 generated, SSH over the bench link. The Wi-Fi AP came up after the A118 boot ladder: wiphy `phy2`, `wlan0` AP, hostapd **AP-ENABLED** (SSID `cudy-ap-test`). The loader/options bugs are fixed in the image source (`hi5622-load` now insmods with the corrected options and runs the ladder; the rebuilt image is pending). **Air blocker:** the host client scan sees 14 other BSS but not our AP - the AP's beacon/mgmt TX is in the LOW-emission class; no WPA2/data sample yet.
 * **WPA2 AP + client.** EAPOL msg1 on air + WPA2 4-way + client CONNECTED is proven on PASS-FULL boots (A33). M1 retry-v3 count: **7 PASS-FULL / 21 counted attempts** (REPORT 737/742); LOW-emission boots still fail at msg1/msg3 and a cold rest is the working recovery.
 * **Data plane RX is proven.** A88: the box receives the client's protected ICMP echoes and answers them (Icmp InMsgs/InEchos 0->6, OutEchoReps 0->3).
 * **Data plane TX is intermittent, not impossible.** The class-5 mirror carrier with host CCMP has delivered decryptable protected unicast to the client (A77ccmp1 first light; A80 six 98-B protected FromDS frames on air, ExtIV set) and stalls after a few frames on other boots (A82 one frame then flat; A88 none that run). The DP MSDU-ring path still quarantines (D331/D373).
@@ -23,7 +23,7 @@
 ## Bench state (2026-12-13 23:40)
 
 * Bench link PASS; recovery door READY (UDP 69, recovery.bin md5 bc40580943e8a9865bb8288d3294f687); UART read-only capture stopped; no host leftovers.
-* **BOX STILL HUNG ON THE FAILED 6.18.67 BOOT** (since 2026-12-13 ~23:37; unreachable at 192.168.1.1 and 192.168.10.1; a read-only UART capture is armed and empty). Pair B (the 6.18.60 working image) is intact; selector a, env bootflag b. Recovery is physical: power-cycle first; if the failed pair repeats, RESET+TFTP `recovery.bin`; recovery door READY. Both fixed images are built; the runbook selects the path by the recovered state (pair-A variant for the standard A/B from pair B, pair-B variant for stock-telnet after a TFTP recovery).
+* **Box is UP on the fixed 6.18.67 image (pair A).** The owner's power-cycle fell back to pair B (6.18.60); the fail-closed A/B sysupgrade then installed the fixed pair-A image (`2f4fd25a`), which booted end-to-end. Pair B (6.18.60) remains intact as the fallback. The AP is up; the next tests are the WPA2 client 4-way and the bidirectional data plane. The firmware (F1b + wifi_block) was pushed to `/lib/firmware/hi_wifi/`; the module is loaded with the corrected 125-param line.
 * D374b package is built, audited host-side and staged: module `7e26906a`/2,359,652/125, deploy `330b3c29`/740,092/125; wave `round479-d374b`; orchestration `build/audit/a118fix99/stage-fire-restore-d374b.sh`; frozen round478 untouched; host A118 pair restored after every fire.
 * Every attempt preserved under `build/audit/a118fix99/fire-attempt-*`; D374/D374b record in `build/audit/a118fix99/REPORT.md`.
 
